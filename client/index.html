@@ -469,11 +469,19 @@ async function getUsuarios(){return dbAll('usuarios')}
 async function renderUserList(){
   const usuarios=await getUsuarios();
   const div=document.getElementById('userList');
-  if(!usuarios.length){
-    div.innerHTML='<div class="sub">Nenhum usuario cadastrado. Crie o primeiro!</div>';
+
+  // Não mostrar Owner na lista pública
+  const publicos=usuarios.filter(u=>u.role!=='owner');
+
+  // Só mostrar lembrados (se houver lista de lembrados)
+  const lembrados=JSON.parse(localStorage.getItem('tasukete_lembrados')||'[]');
+  const aMostrar=lembrados.length>0 ? publicos.filter(u=>lembrados.includes(u.id)) : publicos;
+
+  if(!aMostrar.length){
+    div.innerHTML='<div class="sub">Nenhum usuário salvo. Digite sua matrícula abaixo ou use "Primeiro acesso".</div>';
     return;
   }
-  div.innerHTML=usuarios.map(u=>`
+  div.innerHTML=aMostrar.map(u=>`
     <div class="login-user" style="position:relative;" onclick="loginComMatricula('${u.matricula}')">
       <div class="login-avatar">${u.nome.charAt(0).toUpperCase()}</div>
       <div class="login-info">
