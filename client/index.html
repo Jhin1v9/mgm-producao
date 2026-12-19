@@ -306,7 +306,10 @@ label{font-size:11px;color:var(--mut);display:block;margin-bottom:4px;
       <div>Paradas<br><b id="nPar">0</b></div>
     </div>
   </div>
-  <button class="btn-big btn-gray" style="margin-top:12px;" onclick="mostrarRelatorio()">
+  <button class="btn-big btn-gray" style="margin-top:12px;" onclick="window.open('mapa-fabrica.html','_blank')">
+    <span class="ic" data-ic="grid"></span>VER MAPA DA FÁBRICA
+  </button>
+  <button class="btn-big btn-gray" style="margin-top:8px;" onclick="mostrarRelatorio()">
     <span class="ic" data-ic="history"></span>VER RELATÓRIO
   </button>
   <button class="btn-big btn-gray" style="margin-top:8px;" onclick="fimDeTurno()">
@@ -327,15 +330,10 @@ label{font-size:11px;color:var(--mut);display:block;margin-bottom:4px;
     </div>
     <div id="rMotivoWrap" style="display:none">
       <label>Motivo da parada *</label>
-      <select id="rMotivo">
+      <select id="rMotivo" onchange="handleNovoMotivo()">
         <option value="">— selecionar —</option>
-        <option>Ajuste de pontos</option>
-        <option>Manutencao robo</option>
-        <option>Falta de material</option>
-        <option>Limpeza</option>
-        <option>Teste/ensaio</option>
-        <option>Outro</option>
       </select>
+      <div class="sub" style="margin-top:4px;">Selecione ou cadastre um novo motivo</div>
     </div>
     <label>Comentario (opcional)</label>
     <input id="rComent" placeholder="Ex: orelha torta, linha 57" autocomplete="off">
@@ -464,7 +462,7 @@ function renderIcons(root){(root||document).querySelectorAll('[data-ic]').forEac
 /* ================= IndexedDB ================= */
 let db;
 function openDB(){return new Promise((res,rej)=>{
-  const r=indexedDB.open('tasukete',5);
+  const r=indexedDB.open('tasukete',6);
   r.onupgradeneeded=e=>{
     const d=e.target.result;
     if(!d.objectStoreNames.contains('pecas')) d.createObjectStore('pecas',{keyPath:'id'});
@@ -475,6 +473,7 @@ function openDB(){return new Promise((res,rej)=>{
     if(!d.objectStoreNames.contains('logs')) d.createObjectStore('logs',{keyPath:'id'});
     if(!d.objectStoreNames.contains('turnos')) d.createObjectStore('turnos',{keyPath:'id'});
     if(!d.objectStoreNames.contains('turno_usuarios')) d.createObjectStore('turno_usuarios',{keyPath:'id'});
+    if(!d.objectStoreNames.contains('motivos_parada')) d.createObjectStore('motivos_parada',{keyPath:'id'});
   };
   r.onsuccess=e=>{db=e.target.result;res()};
   r.onerror=rej;
@@ -809,7 +808,7 @@ async function refreshContador(){
   }
 }
 
-function registrar(tipo){
+async function registrar(tipo){
   editReg={id:uuid(),tipo,pecaId:sess.peca.id,pecaNome:sess.peca.nome,
     robo:sess.robo,mesa:sess.mesa,turno:turnoAtual(),ts:Date.now(),dia:hoje(),
     userId:sess.user.id,userNome:sess.user.nome,
@@ -831,6 +830,7 @@ function registrar(tipo){
   const isDef=tipo==='defeito',isPar=tipo==='parada';
   document.getElementById('rPontoWrap').style.display=isDef?'block':'none';
   document.getElementById('rMotivoWrap').style.display=isPar?'block':'none';
+  if(isPar) await renderMotivosParada();
   if(isDef){
     const pts=sess.peca.pontos||[];
     document.getElementById('rPonto').innerHTML='<option value="">— selecionar —</option>'+
@@ -1552,6 +1552,60 @@ MESA;'+rel.mesa.nome+';Total;'+rel.mesa.total+';Meta;'+rel.mesa.meta+';'+rel.mes
 
   await registrarLog('exportacao', sess.user.nome+' exportou relatório do turno', {turnoId:rel.turno.id});
   toast('Relatório exportado!');
+}
+
+/* ================= MOTIVOS DE PARADA ================= */
+async function getMotivosParada(){
+  const motivos=await dbAll('motivos_parada');
+  if(motivos.length===0){
+    // Criar motivos padrão
+    const padrao=[
+      {id:uuid(),nome:'Ajuste de pontos',icone:'wrench',cor:'#f59e0b',ativo:true},
+      {id:uuid(),nome:'Manutenção robô',icone:'settings',cor:'#dc2626',ativo:true},
+      {id:uuid(),nome:'Falta de material',icone:'package',cor:'#3b82f6',ativo:true},
+      {id:uuid(),nome:'Limpeza',icone:'brush',cor:'#10b981',ativo:true},
+      {id:uuid(),nome:'Fio da solda enrolou',icone:'alert',cor:'#ef4444',ativo:true},
+      {id:uuid(),nome:'Tocha desgastada',icone:'tool',cor:'#f97316',ativo:true},
+      {id:uuid(),nome:'Outro',icone:'help',cor:'#6b7280',ativo:true}
+    ];
+    for(const m of padrao){
+      await dbPut('motivos_parada',m);
+    }
+    return padrao;
+  }
+  return motivos.filter(m=>m.ativo);
+}
+
+async function cadastrarMotivoParada(nome,icone,cor){
+  const motivo={id:uuid(),nome,icone:icone||'alert',cor:cor||#dc2626,ativo:true,createdAt:Date.now()};
+  await dbPut('motivos_parada',motivo);
+  await registrarLog('cadastro_motivo', sess.user.nome+' cadastrou motivo: '+nome, {motivo:nome});
+  return motivo;
+}
+
+async function renderMotivosParada(){
+  const motivos=await getMotivosParada();
+  const select=document.getElementById('rMotivo');
+  if(!select)return;
+
+  select.innerHTML='<option value="">— selecionar —</option>'+
+    motivos.map(m=>'<option value="'+m.nome+'">'+m.nome+'</option>').join('')+
+    '<option value="__novo__">+ Cadastrar novo motivo...</option>';
+}
+
+async function handleNovoMotivo(){
+  const select=document.getElementById('rMotivo');
+  if(select.value==='__novo__'){
+    const nome=prompt('Nome do novo motivo de parada:');
+    if(nome&&nome.trim()){
+      await cadastrarMotivoParada(nome.trim());
+      await renderMotivosParada();
+      select.value=nome.trim();
+      toast('Motivo cadastrado: '+nome);
+    } else {
+      select.value='';
+    }
+  }
 }
 
 /* ================= BOOT ================= */
