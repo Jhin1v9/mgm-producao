@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { supabase, isSupabaseConfigured } from '../lib/supabase'
 
 export const useDispositivosStore = defineStore('dispositivos', {
   state: () => ({
@@ -190,6 +191,45 @@ export const useDispositivosStore = defineStore('dispositivos', {
     async verificarAutorizacao(usuarioId) {
       const info = await this.coletarInfoDispositivo()
 
+      // TENTAR SUPABASE PRIMEIRO (compartilhado entre aparelhos)
+      if (isSupabaseConfigured()) {
+        try {
+          const { data, error } = await supabase
+            .from('dispositivos')
+            .select('*')
+            .eq('device_id', info.deviceId)
+            .eq('user_id', usuarioId)
+            .eq('ativo', true)
+            .single()
+
+          if (!error && data) {
+            return { autorizado: true, dispositivo: data }
+          }
+
+          // Não achou este dispositivo - ver se usuário tem OUTROS autorizados
+          const { data: outros } = await supabase
+            .from('dispositivos')
+            .select('*')
+            .eq('user_id', usuarioId)
+            .eq('ativo', true)
+            .neq('device_id', info.deviceId)
+
+          if (outros && outros.length > 0) {
+            return {
+              autorizado: false,
+              motivo: 'outro_dispositivo',
+              dispositivoAtual: outros[0],
+              novoDispositivo: info
+            }
+          }
+
+          return { autorizado: false, motivo: 'primeiro_acesso', novoDispositivo: info }
+        } catch (e) {
+          console.log('[DISP] Supabase erro, fallback IndexedDB:', e.message)
+        }
+      }
+
+      // FALLBACK: IndexedDB local
       return new Promise((resolve) => {
         const request = indexedDB.open('tasukete', 9)
         request.onupgradeneeded = (e) => {
@@ -259,6 +299,33 @@ export const useDispositivosStore = defineStore('dispositivos', {
         autorizadoEm: Date.now(),
         ativo: true,
         ultimoAcesso: Date.now()
+      }
+
+      // Salvar no Supabase (compartilhado)
+      if (isSupabaseConfigured()) {
+        try {
+          await supabase.from('dispositivos').upsert({
+            device_id: info.deviceId,
+            user_id: usuarioId,
+            tipo: info.tipo,
+            nome_amigavel: info.nomeAmigavel,
+            ip: info.ip,
+            user_agent: info.userAgent,
+            platform: info.platform,
+            screen_width: info.screenWidth,
+            screen_height: info.screenHeight,
+            bateria: info.bateria,
+            conexao: info.conexao,
+            autorizado: true,
+            autorizado_por: autorizadoPor,
+            autorizado_em: new Date().toISOString(),
+            ativo: true,
+            ultimo_acesso: new Date().toISOString()
+          }, { onConflict: 'device_id' })
+          console.log('[DISP] Salvo no Supabase')
+        } catch (e) {
+          console.log('[DISP] Supabase erro:', e.message)
+        }
       }
 
       await this.salvarDispositivo(dispositivo)
