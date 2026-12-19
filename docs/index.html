@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#eef0f3">
 <title>Tasukete Robots</title>
 <style>
@@ -11,12 +11,30 @@
   --txt:#1c2330; --mut:#67707e;
   --orange:#e87722; --orange-d:#c95f14;
   --green:#16a34a; --red:#dc2626; --yellow:#d97706;
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bottom:env(safe-area-inset-bottom,0px);
+  --safe-left:env(safe-area-inset-left,0px);
+  --safe-right:env(safe-area-inset-right,0px);
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 body{font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--txt);
   min-height:100vh;max-width:640px;margin:0 auto;user-select:none;
-  font-variant-numeric:tabular-nums}
-.view{display:none;min-height:100vh;flex-direction:column;padding:14px}
+  font-variant-numeric:tabular-nums;
+  touch-action:manipulation;
+  overscroll-behavior:none;
+  -webkit-user-select:none;
+  -webkit-tap-highlight-color:transparent;
+  -webkit-touch-callout:none;
+  position:fixed;
+  width:100%;
+  height:100%;
+  overflow:hidden;
+  -webkit-text-size-adjust:100%}
+.view{display:none;min-height:100vh;flex-direction:column;
+  padding:calc(14px + var(--safe-top)) calc(14px + var(--safe-right)) calc(14px + var(--safe-bottom)) calc(14px + var(--safe-left));
+  padding-bottom:calc(20px + var(--safe-bottom));
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch}
 .view.on{display:flex}
 h1,h2,.brand{font-family:'Arial Narrow',Arial,Helvetica,sans-serif;
   text-transform:uppercase;letter-spacing:.08em}
@@ -25,7 +43,13 @@ h1{font-size:24px}
 .card{background:var(--card);border:1px solid var(--border);border-radius:10px;
   padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(28,35,48,.06)}
 button{font-family:inherit;border:none;cursor:pointer;border-radius:10px;
-  font-weight:bold;text-transform:uppercase;letter-spacing:.04em}
+  font-weight:bold;text-transform:uppercase;letter-spacing:.04em;
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+  min-height:44px;
+  min-width:44px;
+  padding:12px 20px;
+  transition:transform .1s,opacity .1s}
 .btn-big{width:100%;padding:18px;font-size:16px;margin-bottom:10px;color:#fff;
   display:flex;align-items:center;justify-content:center;gap:10px}
 .btn-green{background:var(--green)} .btn-red{background:var(--red)}
@@ -34,8 +58,13 @@ button{font-family:inherit;border:none;cursor:pointer;border-radius:10px;
 .btn-mini{padding:9px 14px;font-size:12px;background:var(--card2);color:var(--txt);
   border:1px solid var(--border);display:inline-flex;align-items:center;gap:6px}
 button:active{transform:scale(.98)}
-input,select{width:100%;padding:13px;font-size:16px;border-radius:8px;
-  border:1px solid var(--border);background:var(--card2);color:var(--txt);margin-bottom:10px}
+input,select{width:100%;padding:16px;font-size:16px;border-radius:8px;
+  border:1px solid var(--border);background:var(--card2);color:var(--txt);margin-bottom:10px;
+  touch-action:manipulation;
+  -webkit-appearance:none;
+  appearance:none;
+  user-select:text;
+  -webkit-user-select:text}
 label{font-size:11px;color:var(--mut);display:block;margin-bottom:4px;
   text-transform:uppercase;letter-spacing:.06em}
 /* brand */
@@ -44,6 +73,17 @@ label{font-size:11px;color:var(--mut);display:block;margin-bottom:4px;
   display:flex;align-items:center;justify-content:center;color:#fff;flex:0 0 auto}
 .brand-name{font-size:26px;font-weight:bold;color:var(--txt);line-height:1}
 .brand-tag{font-size:11px;color:var(--mut);letter-spacing:.14em;text-transform:uppercase}
+/* login */
+.login-box{max-width:400px;margin:0 auto;padding-top:40px}
+.login-user{display:flex;align-items:center;gap:12px;padding:14px;margin-bottom:10px;
+  background:var(--card);border:1px solid var(--border);border-radius:10px;cursor:pointer}
+.login-user:hover{border-color:var(--orange)}
+.login-user.sel{border-color:var(--orange);background:#fff5eb}
+.login-avatar{width:44px;height:44px;border-radius:50%;background:var(--orange);
+  display:flex;align-items:center;justify-content:center;color:#fff;font-weight:bold;font-size:18px}
+.login-info{flex:1}
+.login-name{font-weight:bold;font-size:15px}
+.login-role{font-size:11px;color:var(--mut);text-transform:uppercase}
 /* PIN */
 .pin-display{font-size:34px;letter-spacing:14px;text-align:center;padding:16px;
   background:var(--card);border:1px solid var(--border);border-radius:10px;
@@ -96,11 +136,14 @@ label{font-size:11px;color:var(--mut);display:block;margin-bottom:4px;
 .sec-title{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:bold;
   text-transform:uppercase;letter-spacing:.06em;color:var(--txt);margin:14px 0 6px}
 .sec-title:first-child{margin-top:0}
+.user-tag{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;
+  background:var(--card);border:1px solid var(--border);border-radius:20px;
+  font-size:12px;font-weight:bold}
 </style>
 </head>
 <body>
 
-<!-- LOGIN -->
+<!-- LOGIN: SELEÇÃO DE USUÁRIO -->
 <div class="view on" id="v-login">
   <div class="brand-row">
     <div class="brand-mark"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/></svg></div>
@@ -109,24 +152,78 @@ label{font-size:11px;color:var(--mut);display:block;margin-bottom:4px;
       <div class="brand-tag">Gestao de Producao — Solda Robotizada FANUC</div>
     </div>
   </div>
-  <div class="sub" style="margin-top:12px">Digite seu PIN para entrar</div>
+  <div class="sub" style="margin-top:16px">Quem está produzindo hoje?</div>
+  <div id="userList"></div>
+  <div class="card" style="margin-top:14px;">
+    <label>OU digite sua matrícula:</label>
+    <input id="matriculaInput" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Ex: 2838" style="font-size:24px;text-align:center;letter-spacing:4px;" onkeydown="if(event.key==='Enter')document.getElementById('btnLoginMatricula').click()">
+    <button id="btnLoginMatricula" class="btn-big btn-green" onclick="loginPelaMatriculaInput()">
+      <span class="ic" data-ic="check"></span>ENTRAR
+    </button>
+  </div>
+  <button class="btn-big btn-gray" style="margin-top:10px" onclick="show('v-escolhermatricula')">
+    <span class="ic" data-ic="user"></span>Primeiro acesso? Escolha sua matrícula
+  </button>
+  <button class="btn-big btn-orange" style="margin-top:10px" onclick="show('v-novousuario')">
+    <span class="ic" data-ic="plus"></span>Novo usuário (Admin)
+  </button>
+</div>
+
+<!-- LOGIN: PIN DO USUÁRIO SELECIONADO -->
+<div class="view" id="v-pin">
+  <div class="topbar">
+    <button class="btn-mini" onclick="show('v-login')"><span class="ic" data-ic="back"></span>Voltar</button>
+    <div class="user-tag" id="pinUserName">—</div>
+  </div>
+  <div class="sub">Digite seu PIN</div>
   <div class="pin-display" id="pinDisplay">____</div>
-  <div class="pin-pad">
+  <div class="pin-pad" style="grid-template-columns:repeat(3,1fr);gap:8px;">
     <button onclick="pinAdd(1)">1</button><button onclick="pinAdd(2)">2</button><button onclick="pinAdd(3)">3</button>
     <button onclick="pinAdd(4)">4</button><button onclick="pinAdd(5)">5</button><button onclick="pinAdd(6)">6</button>
     <button onclick="pinAdd(7)">7</button><button onclick="pinAdd(8)">8</button><button onclick="pinAdd(9)">9</button>
-    <button onclick="pinClear()">C</button><button onclick="pinAdd(0)">0</button><button onclick="pinDel()">&lt;</button>
+    <button onclick="pinClear()" style="background:#dc2626;color:#fff;">C</button>
+    <button onclick="pinAdd(0)">0</button>
+    <button onclick="pinDel()" style="background:#4b5563;color:#fff;">⌫</button>
   </div>
+  <button class="btn-big btn-green" style="margin-top:12px;" onclick="login()">
+    <span class="ic" data-ic="check"></span>ENTRAR
+  </button>
   <div class="sub" id="loginMsg" style="margin-top:12px;text-align:center"></div>
+</div>
+
+<!-- NOVO USUÁRIO -->
+<div class="view" id="v-novousuario">
+  <div class="topbar">
+    <button class="btn-mini" onclick="show('v-login')"><span class="ic" data-ic="back"></span>Voltar</button>
+    <h1>Novo usuario</h1>
+  </div>
+  <div class="card">
+    <label>Nome completo *</label>
+    <input id="nuNome" placeholder="Ex: Abner Gabriel" autocomplete="off">
+    <label>Funcao *</label>
+    <select id="nuRole">
+      <option value="operario">Operario</option>
+      <option value="supervisor">Supervisor</option>
+      <option value="admin">Admin</option>
+    </select>
+    <label>NÚMERO DE MATRÍCULA *</label>
+    <input id="nuMatricula" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="Ex: 2838" autocomplete="off" style="font-size:24px;text-align:center;letter-spacing:4px;">
+    <div class="sub" style="margin-top:4px;">Número único do operário (crachá)</div>
+  </div>
+  <button class="btn-big btn-orange" onclick="criarUsuario()">
+    <span class="ic" data-ic="check"></span>Criar usuario
+  </button>
 </div>
 
 <!-- SETUP -->
 <div class="view" id="v-setup">
   <div class="topbar">
-    <h1>Producao</h1>
+    <div>
+      <h1>Producao</h1>
+      <div class="user-tag" style="margin-top:4px"><span class="ic" data-ic="user" data-s="14"></span><span id="setupUserName">—</span></div>
+    </div>
     <button class="btn-mini" onclick="logout()"><span class="ic" data-ic="logout"></span>Sair</button>
   </div>
-  <div class="sub" id="setupUser"></div>
   <div class="card">
     <div class="sec-title"><span class="ic" data-ic="factory" data-s="16"></span>Robo</div>
     <div id="robChips"></div>
@@ -164,7 +261,10 @@ label{font-size:11px;color:var(--mut);display:block;margin-bottom:4px;
 <div class="view" id="v-contador">
   <div class="topbar">
     <button class="btn-mini" onclick="show('v-setup')"><span class="ic" data-ic="back"></span>Voltar</button>
-    <h1 id="cTitulo">—</h1>
+    <div>
+      <h1 id="cTitulo">—</h1>
+      <div class="user-tag" style="margin-top:2px"><span class="ic" data-ic="user" data-s="12"></span><span id="cUserName">—</span></div>
+    </div>
     <button class="btn-mini" onclick="show('v-hist')"><span class="ic" data-ic="history"></span>Hoje</button>
   </div>
   <div class="meta-bar">
@@ -227,6 +327,30 @@ label{font-size:11px;color:var(--mut);display:block;margin-bottom:4px;
   <div id="histList"></div>
 </div>
 
+<!-- ESCOLHER MATRÍCULA (PRIMEIRO ACESSO) -->
+<div class="view" id="v-escolhermatricula">
+  <div class="topbar">
+    <button class="btn-mini" onclick="show('v-login')"><span class="ic" data-ic="back"></span>Voltar</button>
+    <h1>Primeiro acesso</h1>
+  </div>
+  <div class="sub">Escolha seu número de matrícula. Este número será seu login único.</div>
+  <div class="card">
+    <label>NOME COMPLETO *</label>
+    <input id="emNome" placeholder="Ex: Abner Gabriel Ribeiro Mendes" autocomplete="off">
+    <label>ESCOLHA SUA MATRÍCULA *</label>
+    <input id="emMatricula" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="Ex: 2838" style="font-size:28px;text-align:center;letter-spacing:6px;">
+    <div class="sub" style="margin-top:4px;">Escolha um número de 1 a 6 dígitos que você memorize fácil</div>
+    <label>FUNÇÃO *</label>
+    <select id="emRole">
+      <option value="operario">Operário</option>
+      <option value="supervisor">Supervisor</option>
+    </select>
+  </div>
+  <button class="btn-big btn-green" onclick="criarUsuarioComMatriculaEscolhida()">
+    <span class="ic" data-ic="check"></span>CONFIRMAR MINHA MATRÍCULA
+  </button>
+</div>
+
 <!-- ADMIN -->
 <div class="view" id="v-admin">
   <div class="topbar"><button class="btn-mini" onclick="show('v-setup')"><span class="ic" data-ic="back"></span>Voltar</button><h1>Admin</h1></div>
@@ -245,8 +369,10 @@ label{font-size:11px;color:var(--mut);display:block;margin-bottom:4px;
     <div class="sub" id="syncStatus" style="margin-top:8px"></div>
   </div>
   <div class="card">
-    <label>Pins de acesso</label>
-    <div class="sub">Operario padrao: 1234 - Supervisor: 9999 - Admin: 0000</div>
+    <label>Usuarios cadastrados</label>
+    <div id="adminUserList"></div>
+  </div>
+  <div class="card">
     <button class="btn-big btn-red" onclick="resetApp()"><span class="ic" data-ic="trash"></span>Resetar tudo (apaga pecas e registros)</button>
   </div>
 </div>
@@ -254,7 +380,7 @@ label{font-size:11px;color:var(--mut);display:block;margin-bottom:4px;
 <div class="toast" id="toast"></div>
 
 <script>
-/* ================= LUCIDE ICONS (inline, offline) ================= */
+/* ================= LUCIDE ICONS ================= */
 const ICONS={
  check:'<path d="M20 6 9 17l-5-5"/>',
  x:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
@@ -272,7 +398,8 @@ const ICONS={
  factory:'<path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/>',
  package:'<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73Z"/><path d="M12 22V12"/><polyline points="3.29 7 12 12 20.71 7"/><path d="m7.5 4.27 9 5.15"/>',
  grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
- refresh:'<path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M8 16H3v5"/>'
+ refresh:'<path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M8 16H3v5"/>',
+ user:'<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>'
 };
 function icon(n,s=20){return `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]||''}</svg>`}
 function renderIcons(root){(root||document).querySelectorAll('[data-ic]').forEach(el=>{
@@ -281,12 +408,13 @@ function renderIcons(root){(root||document).querySelectorAll('[data-ic]').forEac
 /* ================= IndexedDB ================= */
 let db;
 function openDB(){return new Promise((res,rej)=>{
-  const r=indexedDB.open('tasukete',1);
+  const r=indexedDB.open('tasukete',2);
   r.onupgradeneeded=e=>{
     const d=e.target.result;
-    d.createObjectStore('pecas',{keyPath:'id'});
-    d.createObjectStore('registros',{keyPath:'id'});
-    d.createObjectStore('config',{keyPath:'k'});
+    if(!d.objectStoreNames.contains('pecas')) d.createObjectStore('pecas',{keyPath:'id'});
+    if(!d.objectStoreNames.contains('registros')) d.createObjectStore('registros',{keyPath:'id'});
+    if(!d.objectStoreNames.contains('config')) d.createObjectStore('config',{keyPath:'k'});
+    if(!d.objectStoreNames.contains('usuarios')) d.createObjectStore('usuarios',{keyPath:'id'});
   };
   r.onsuccess=e=>{db=e.target.result;res()};
   r.onerror=rej;
@@ -300,8 +428,9 @@ async function cfgGet(k,def){const r=await new Promise((res,rej)=>{const q=tx('c
 async function cfgSet(k,v){return dbPut('config',{k,v})}
 
 /* ================= ESTADO ================= */
-let sess=null;
+let sess=null; // {user: {id, nome, role, pin}, robo, mesa, peca}
 let editReg=null;
+let selUser=null; // usuário selecionado na tela de login
 
 /* ================= UI helpers ================= */
 function show(id){document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));
@@ -314,27 +443,101 @@ function turnoAtual(){const h=new Date().getHours();
   if(h>=6&&h<14)return'Matutino';if(h>=14&&h<22)return'Vespertino';return'Noturno'}
 function hoje(){return new Date().toISOString().slice(0,10)}
 
-/* ================= LOGIN ================= */
+/* ================= USUÁRIOS ================= */
+async function getUsuarios(){return dbAll('usuarios')}
+async function renderUserList(){
+  const usuarios=await getUsuarios();
+  const div=document.getElementById('userList');
+  if(!usuarios.length){
+    div.innerHTML='<div class="sub">Nenhum usuario cadastrado. Crie o primeiro!</div>';
+    return;
+  }
+  div.innerHTML=usuarios.map(u=>`
+    <div class="login-user" onclick="loginComMatricula('${u.matricula}')">
+      <div class="login-avatar">${u.nome.charAt(0).toUpperCase()}</div>
+      <div class="login-info">
+        <div class="login-name">${u.nome}</div>
+        <div class="login-role">${u.role} · Matrícula: ${u.matricula}</div>
+      </div>
+      <span class="ic" data-ic="back" data-s="18" style="transform:rotate(180deg)"></span>
+    </div>
+  `).join('');
+  renderIcons(div);
+}
+async function loginComMatricula(matricula){
+  pinBuf=matricula;
+  await login();
+}
+async function criarUsuario(){
+  const nome=document.getElementById('nuNome').value.trim();
+  const role=document.getElementById('nuRole').value;
+  let matricula=document.getElementById('nuMatricula').value.trim();
+
+  // Normalizar matrícula
+  matricula=String(matricula).replace(/^0+/, '').trim();
+
+  if(!nome){toast('Nome obrigatório');return}
+  if(!matricula||matricula.length<1){toast('Matrícula obrigatória');return}
+  if(matricula.length<2){toast('Matrícula deve ter no mínimo 2 dígitos');return}
+  if(matricula.length>6){toast('Matrícula deve ter no máximo 6 dígitos');return}
+
+  const usuarios=await getUsuarios();
+  if(usuarios.find(u=>u.nome.toLowerCase()===nome.toLowerCase())){toast('Nome já existe');return}
+  if(usuarios.find(u=>String(u.matricula).replace(/^0+/, '')===matricula)){toast('Matrícula já usada');return}
+
+  await dbPut('usuarios',{id:uuid(),nome,role,matricula,ativo:true,createdAt:Date.now()});
+  toast('Usuário criado!');vib(50);
+  document.getElementById('nuNome').value='';
+  document.getElementById('nuMatricula').value='';
+  show('v-login');renderUserList();
+}
+
+/* ================= LOGIN PIN ================= */
 let pinBuf='';
-function pinRender(){let s='';for(let i=0;i<4;i++)s+=(pinBuf[i]||'_')+' ';document.getElementById('pinDisplay').textContent=s.trim()}
-function pinAdd(n){if(pinBuf.length<4){pinBuf+=n;pinRender();if(pinBuf.length===4)setTimeout(login,150)}}
+const MATRICULA_LEN=6;
+function pinRender(){let s='';for(let i=0;i<MATRICULA_LEN;i++)s+=(pinBuf[i]||'_')+' ';document.getElementById('pinDisplay').textContent=s.trim()}
+function pinAdd(n){if(pinBuf.length<MATRICULA_LEN){pinBuf+=n;pinRender()}}
 function pinDel(){pinBuf=pinBuf.slice(0,-1);pinRender()}
 function pinClear(){pinBuf='';pinRender()}
 async function login(){
-  const pins=await cfgGet('pins',{operario:'1234',supervisor:'9999',admin:'0000'});
-  let role=null;
-  if(pinBuf===pins.operario)role='operario';
-  else if(pinBuf===pins.supervisor)role='supervisor';
-  else if(pinBuf===pins.admin)role='admin';
-  const msg=document.getElementById('loginMsg');
-  if(!role){msg.textContent='PIN invalido';vib([80,50,80]);pinBuf='';pinRender();return}
-  sess={user:role,robo:null,mesa:null,peca:null};
-  msg.textContent='';pinClear();
-  document.getElementById('setupUser').textContent='Logado como: '+role;
-  document.getElementById('btnAdmin').style.display=(role==='supervisor'||role==='admin')?'flex':'none';
-  await renderSetup();show('v-setup');vib(50);
+  let matricula=pinBuf;
+  if(!matricula||matricula.length<1){toast('Digite sua matrícula');return}
+
+  // Normalizar: remover zeros à esquerda e espaços
+  matricula=String(matricula).replace(/^0+/, '').trim();
+
+  const usuarios=await getUsuarios();
+  const user=usuarios.find(u=>String(u.matricula).replace(/^0+/, '')===matricula);
+
+  if(!user){
+    document.getElementById('loginMsg').textContent='Matrícula não encontrada';
+    vib([80,50,80]);pinBuf='';pinRender();
+    // Limpar input também
+    const mi=document.getElementById('matriculaInput');
+    if(mi)mi.value='';
+    return;
+  }
+
+  if(!user.ativo){
+    document.getElementById('loginMsg').textContent='Usuário desativado';
+    vib([80,50,80]);pinBuf='';pinRender();return;
+  }
+
+  try {
+    sess={user:user,robo:null,mesa:null,peca:null};
+    document.getElementById('loginMsg').textContent='';
+    pinClear();
+    document.getElementById('setupUserName').textContent=sess.user.nome;
+    document.getElementById('btnAdmin').style.display=(sess.user.role==='supervisor'||sess.user.role==='admin')?'flex':'none';
+    await renderSetup();show('v-setup');vib(50);
+    toast('Bem-vindo, '+sess.user.nome.split(' ')[0]+'!');
+  } catch(e) {
+    console.error('Erro no login:', e);
+    toast('Erro ao entrar. Tente novamente.');
+    pinBuf='';pinRender();
+  }
 }
-function logout(){sess=null;show('v-login')}
+function logout(){sess=null;selUser=null;show('v-login');renderUserList()}
 
 /* ================= SETUP ================= */
 async function renderSetup(){
@@ -357,6 +560,7 @@ async function selPeca(id){const pecas=await dbAll('pecas');sess.peca=pecas.find
 function startProducao(){
   if(!sess.robo||!sess.mesa||!sess.peca){toast('Selecione ROBO + MESA + PECA');vib([80,50,80]);return}
   document.getElementById('cTitulo').textContent=sess.peca.nome;
+  document.getElementById('cUserName').textContent=sess.user.nome;
   document.getElementById('turnoLbl').textContent=sess.robo+' / '+sess.mesa+' / '+turnoAtual();
   show('v-contador');refreshContador();
 }
@@ -384,11 +588,11 @@ async function salvarPeca(){
     const[inpL,inpN]=r.querySelectorAll('input');
     return inpL.value?{linha:inpL.value,nome:inpN.value.trim().toUpperCase()}:null
   }).filter(Boolean);
-  await dbPut('pecas',{id:uuid(),nome,foto,meta,pontos,createdAt:Date.now()});
+  await dbPut('pecas',{id:uuid(),nome,foto,meta,pontos,createdAt:Date.now(),createdBy:sess.user.nome});
   document.getElementById('cpNome').value='';document.getElementById('cpMeta').value='0';
   document.getElementById('cpFoto').value='';document.getElementById('cpPreview').style.display='none';
   document.getElementById('cpPontos').innerHTML='';
-  toast('Peca salva no arsenal');vib(50);show('v-setup');renderSetup();
+  toast('Peca salva');vib(50);show('v-setup');renderSetup();
 }
 
 /* ================= FOTO ================= */
@@ -438,7 +642,17 @@ async function refreshContador(){
 function registrar(tipo){
   editReg={id:uuid(),tipo,pecaId:sess.peca.id,pecaNome:sess.peca.nome,
     robo:sess.robo,mesa:sess.mesa,turno:turnoAtual(),ts:Date.now(),dia:hoje(),
+    userId:sess.user.id,userNome:sess.user.nome,
     foto:null,ponto:'',comentario:'',sync:'pendente'};
+
+  // BOA = 1 toque: pula tela, salva direto
+  if(tipo==='boa'){
+    dbPut('registros',editReg).then(()=>{
+      vib(60);toast('+1 BOA');
+      editReg=null;refreshContador();
+    });
+    return;
+  }
   document.getElementById('rTitulo').textContent=tipo.toUpperCase();
   document.getElementById('rFotoLbl').textContent=(tipo==='parada')?'Foto (opcional)':'Foto da peca *';
   document.getElementById('rFoto').value='';
@@ -480,7 +694,7 @@ async function renderHist(){
         <span class="badge b-${r.tipo==='defeito'?'def':r.tipo==='retrabalho'?'ret':r.tipo==='parada'?'par':'boa'}">${r.tipo}</span>
         ${r.ponto?'<span class="sub"> '+r.ponto+'</span>':''}
         ${r.motivo?'<span class="sub"> '+r.motivo+'</span>':''}
-        <div class="sub">${new Date(r.ts).toLocaleTimeString('pt-BR')}</div>
+        <div class="sub">${r.userNome||'—'} · ${new Date(r.ts).toLocaleTimeString('pt-BR')}</div>
       </div>
       <button class="btn-mini" onclick="apagarReg('${r.id}')"><span class="ic" data-ic="trash" data-s="14"></span></button>
     </div>`).join(''):'<div class="sub">Sem registros hoje.</div>';
@@ -488,13 +702,21 @@ async function renderHist(){
 }
 async function apagarReg(id){await dbDel('registros',id);renderHist();refreshContador()}
 
-/* ================= ADMIN / CSV / SYNC ================= */
+/* ================= ADMIN ================= */
 async function showAdmin(){
   document.getElementById('cfgApi').value=await cfgGet('api','');
   document.getElementById('cfgRobos').value=await cfgGet('robos','MGM-1,MGM-2,MGM-3');
   document.getElementById('cfgMesas').value=await cfgGet('mesas','G1,G2,G3,G4');
+  // Listar usuários
+  const usuarios=await getUsuarios();
+  document.getElementById('adminUserList').innerHTML=usuarios.map(u=>
+    `<div class="hist-row"><div><b>${u.nome}</b><div class="sub">${u.role} · PIN ${u.pin}</div></div>
+     <button class="btn-mini" onclick="apagarUser('${u.id}')"><span class="ic" data-ic="trash" data-s="14"></span></button></div>`
+  ).join('')||'<div class="sub">Nenhum usuario</div>';
+  renderIcons(document.getElementById('adminUserList'));
   show('v-admin');
 }
+async function apagarUser(id){await dbDel('usuarios',id);showAdmin()}
 async function salvarConfig(){
   await cfgSet('api',document.getElementById('cfgApi').value.trim());
   await cfgSet('robos',document.getElementById('cfgRobos').value);
@@ -504,8 +726,8 @@ async function salvarConfig(){
 async function exportarCSV(){
   const regs=(await dbAll('registros')).sort((a,b)=>a.ts-b.ts);
   if(!regs.length){toast('Sem registros');return}
-  const head='data;hora;turno;robo;mesa;peca;tipo;ponto;motivo;comentario;id\n';
-  const body=regs.map(r=>[r.dia,new Date(r.ts).toLocaleTimeString('pt-BR'),r.turno,r.robo,r.mesa,
+  const head='data;hora;turno;usuario;robo;mesa;peca;tipo;ponto;motivo;comentario;id\n';
+  const body=regs.map(r=>[r.dia,new Date(r.ts).toLocaleTimeString('pt-BR'),r.turno,r.userNome||'',r.robo,r.mesa,
     r.pecaNome,r.tipo,r.ponto||'',r.motivo||'',(r.comentario||'').replace(/;/g,','),r.id].join(';')).join('\n');
   const blob=new Blob(['\ufeff'+head+body],{type:'text/csv'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);
@@ -528,15 +750,58 @@ async function syncAgora(){
   }catch(e){st.textContent='Falha: '+e.message}
 }
 async function resetApp(){
-  if(!confirm('Apaga TODAS as pecas e registros deste aparelho. Continua?'))return;
-  await dbClear('pecas');await dbClear('registros');toast('Resetado');show('v-login');
+  if(!confirm('Apaga TODAS as pecas, registros e usuarios deste aparelho. Continua?'))return;
+  await dbClear('pecas');await dbClear('registros');await dbClear('usuarios');
+  toast('Resetado');show('v-login');renderUserList();
+}
+
+async function loginPelaMatriculaInput(){
+  let matricula=document.getElementById('matriculaInput').value.trim();
+  if(!matricula){toast('Digite sua matrícula');return}
+
+  // Normalizar
+  matricula=String(matricula).replace(/^0+/, '').trim();
+
+  // Feedback visual
+  const btn=document.getElementById('btnLoginMatricula');
+  const oldText=btn.innerHTML;
+  btn.innerHTML='<span class="ic" data-ic="refresh"></span>ENTRANDO...';
+  btn.disabled=true;
+
+  pinBuf=matricula;
+  await login();
+
+  // Restaurar botão
+  btn.innerHTML=oldText;
+  btn.disabled=false;
+}
+
+async function criarUsuarioComMatriculaEscolhida(){
+  const nome=document.getElementById('emNome').value.trim();
+  const matricula=document.getElementById('emMatricula').value.trim();
+  const role=document.getElementById('emRole').value;
+
+  if(!nome){toast('Nome obrigatório');return}
+  if(!matricula||matricula.length<1){toast('Escolha sua matrícula');return}
+  if(matricula.length>6){toast('Matrícula deve ter no máximo 6 dígitos');return}
+
+  const usuarios=await getUsuarios();
+  if(usuarios.find(u=>u.nome.toLowerCase()===nome.toLowerCase())){toast('Nome já existe');return}
+  if(usuarios.find(u=>u.matricula===matricula)){toast('Matrícula já usada. Escolha outra.');return}
+
+  await dbPut('usuarios',{id:uuid(),nome,role,matricula,ativo:true,createdAt:Date.now()});
+  toast('Matrícula '+matricula+' registrada!');vib(50);
+
+  // Logar automaticamente
+  pinBuf=matricula;
+  await login();
 }
 
 /* ================= BOOT ================= */
 (async()=>{await openDB();renderIcons();
   const obs=new MutationObserver(()=>{if(document.getElementById('v-hist').classList.contains('on'))renderHist()});
   obs.observe(document.getElementById('v-hist'),{attributes:true});
-  pinRender();
+  await renderUserList();
   window.addEventListener('online',syncAgora);
 })();
 </script>
