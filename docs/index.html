@@ -20,22 +20,22 @@
 body{font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--txt);
   min-height:100vh;max-width:640px;margin:0 auto;user-select:none;
   font-variant-numeric:tabular-nums;
-  touch-action:manipulation;
-  overscroll-behavior:none;
+  touch-action:pan-y;
+  overscroll-behavior-y:contain;
   -webkit-user-select:none;
   -webkit-tap-highlight-color:transparent;
   -webkit-touch-callout:none;
-  position:fixed;
-  width:100%;
-  height:100%;
-  overflow:hidden;
-  -webkit-text-size-adjust:100%}
+  -webkit-text-size-adjust:100%;
+  overflow-x:hidden;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch}
 .view{display:none;min-height:100vh;flex-direction:column;
   padding:calc(14px + var(--safe-top)) calc(14px + var(--safe-right)) calc(14px + var(--safe-bottom)) calc(14px + var(--safe-left));
   padding-bottom:calc(20px + var(--safe-bottom));
-  overflow-y:auto;
+  overflow-y:visible;
   -webkit-overflow-scrolling:touch}
-.view.on{display:flex}
+.view.on{display:flex;animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
 h1,h2,.brand{font-family:'Arial Narrow',Arial,Helvetica,sans-serif;
   text-transform:uppercase;letter-spacing:.08em}
 h1{font-size:24px}
@@ -474,13 +474,14 @@ async function renderUserList(){
     return;
   }
   div.innerHTML=usuarios.map(u=>`
-    <div class="login-user" onclick="loginComMatricula('${u.matricula}')">
+    <div class="login-user" style="position:relative;" onclick="loginComMatricula('${u.matricula}')">
       <div class="login-avatar">${u.nome.charAt(0).toUpperCase()}</div>
       <div class="login-info">
         <div class="login-name">${u.nome}</div>
         <div class="login-role">${u.role} · Matrícula: ${u.matricula}</div>
       </div>
-      <span class="ic" data-ic="back" data-s="18" style="transform:rotate(180deg)"></span>
+      <button onclick="event.stopPropagation();esquecerUsuario('${u.id}')" style="position:absolute;top:8px;right:8px;background:#fee2e2;border:none;color:#dc2626;width:28px;height:28px;border-radius:50%;font-weight:bold;cursor:pointer;font-size:14px;line-height:1;">×</button>
+      <span class="ic" data-ic="back" data-s="18" style="transform:rotate(180deg);margin-right:24px;"></span>
     </div>
   `).join('');
   renderIcons(div);
@@ -563,6 +564,9 @@ async function login(){
 
     // Salvar sessão no localStorage pra não perder
     localStorage.setItem('tasukete_sess', JSON.stringify({userId:user.id, ts:Date.now()}));
+
+    // Lembrar usuário (aparecer na lista da tela de login)
+    lembrarUsuario(user.id);
 
     document.getElementById('setupUserName').textContent=sess.user.nome;
     document.getElementById('btnAdmin').style.display=(sess.user.role==='supervisor'||sess.user.role==='admin'||sess.user.role==='owner')?'flex':'none';
@@ -971,6 +975,22 @@ async function renderLogs(){
       '</div>' +
     '</div>'
   ).join('');
+}
+
+function esquecerUsuario(id){
+  const lembrados=JSON.parse(localStorage.getItem('tasukete_lembrados')||'[]');
+  const novos=lembrados.filter(x=>x!==id);
+  localStorage.setItem('tasukete_lembrados',JSON.stringify(novos));
+  toast('Usuário removido da lista');
+  renderUserList();
+}
+
+function lembrarUsuario(id){
+  const lembrados=JSON.parse(localStorage.getItem('tasukete_lembrados')||'[]');
+  if(!lembrados.includes(id)){
+    lembrados.push(id);
+    localStorage.setItem('tasukete_lembrados',JSON.stringify(lembrados));
+  }
 }
 
 /* ================= BOOT ================= */
