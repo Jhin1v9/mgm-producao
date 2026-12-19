@@ -6,6 +6,7 @@ import Login from '../views/Login.vue'
 import Producao from '../views/Producao.vue'
 import Workspace from '../views/Workspace.vue'
 import Admin from '../views/Admin.vue'
+import Chat from '../views/Chat.vue'
 
 const routes = [
   { path: '/', redirect: '/login' },
@@ -27,6 +28,12 @@ const routes = [
     name: 'Admin', 
     component: Admin,
     meta: { requiresAuth: true, requiresAdmin: true }
+  },
+  { 
+    path: '/chat/:id?', 
+    name: 'Chat', 
+    component: Chat,
+    meta: { requiresAuth: true }
   },
 ]
 
