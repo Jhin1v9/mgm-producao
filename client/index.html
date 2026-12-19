@@ -3,167 +3,207 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#1a1a2e">
-<title>MGM Producao</title>
+<meta name="theme-color" content="#eef0f3">
+<title>Tasukete Robots</title>
 <style>
 :root{
-  --bg:#12121e; --card:#1e1e30; --card2:#262640; --txt:#eee; --mut:#9a9ab0;
-  --orange:#ff7a1a; --green:#22c55e; --red:#ef4444; --yellow:#eab308;
+  --bg:#eef0f3; --card:#ffffff; --card2:#f6f7f9; --border:#d5d9e0;
+  --txt:#1c2330; --mut:#67707e;
+  --orange:#e87722; --orange-d:#c95f14;
+  --green:#16a34a; --red:#dc2626; --yellow:#d97706;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 body{font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--txt);
-  min-height:100vh;max-width:640px;margin:0 auto;user-select:none}
+  min-height:100vh;max-width:640px;margin:0 auto;user-select:none;
+  font-variant-numeric:tabular-nums}
 .view{display:none;min-height:100vh;flex-direction:column;padding:14px}
 .view.on{display:flex}
-h1{font-size:20px;margin-bottom:4px}
+h1,h2,.brand{font-family:'Arial Narrow',Arial,Helvetica,sans-serif;
+  text-transform:uppercase;letter-spacing:.08em}
+h1{font-size:24px}
 .sub{color:var(--mut);font-size:12px;margin-bottom:14px}
-.card{background:var(--card);border-radius:12px;padding:14px;margin-bottom:12px}
-button{font-family:inherit;border:none;cursor:pointer;border-radius:12px;font-weight:bold}
-.btn-big{width:100%;padding:20px;font-size:20px;margin-bottom:10px;color:#fff}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;
+  padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(28,35,48,.06)}
+button{font-family:inherit;border:none;cursor:pointer;border-radius:10px;
+  font-weight:bold;text-transform:uppercase;letter-spacing:.04em}
+.btn-big{width:100%;padding:18px;font-size:16px;margin-bottom:10px;color:#fff;
+  display:flex;align-items:center;justify-content:center;gap:10px}
 .btn-green{background:var(--green)} .btn-red{background:var(--red)}
-.btn-yellow{background:var(--yellow);color:#111} .btn-gray{background:#3a3a55;color:#fff}
-.btn-orange{background:var(--orange);color:#111}
-.btn-mini{padding:8px 14px;font-size:13px;background:var(--card2);color:var(--txt)}
-input,select{width:100%;padding:14px;font-size:16px;border-radius:10px;border:1px solid #333;
-  background:var(--card2);color:var(--txt);margin-bottom:10px}
-label{font-size:12px;color:var(--mut);display:block;margin-bottom:4px}
+.btn-yellow{background:var(--yellow)} .btn-gray{background:#4b5563}
+.btn-orange{background:var(--orange)}
+.btn-mini{padding:9px 14px;font-size:12px;background:var(--card2);color:var(--txt);
+  border:1px solid var(--border);display:inline-flex;align-items:center;gap:6px}
+button:active{transform:scale(.98)}
+input,select{width:100%;padding:13px;font-size:16px;border-radius:8px;
+  border:1px solid var(--border);background:var(--card2);color:var(--txt);margin-bottom:10px}
+label{font-size:11px;color:var(--mut);display:block;margin-bottom:4px;
+  text-transform:uppercase;letter-spacing:.06em}
+/* brand */
+.brand-row{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.brand-mark{width:42px;height:42px;background:var(--orange);border-radius:8px;
+  display:flex;align-items:center;justify-content:center;color:#fff;flex:0 0 auto}
+.brand-name{font-size:26px;font-weight:bold;color:var(--txt);line-height:1}
+.brand-tag{font-size:11px;color:var(--mut);letter-spacing:.14em;text-transform:uppercase}
 /* PIN */
-.pin-display{font-size:34px;letter-spacing:12px;text-align:center;padding:16px;
-  background:var(--card);border-radius:12px;margin-bottom:14px;min-height:70px}
+.pin-display{font-size:34px;letter-spacing:14px;text-align:center;padding:16px;
+  background:var(--card);border:1px solid var(--border);border-radius:10px;
+  margin-bottom:14px;min-height:70px;color:var(--txt)}
 .pin-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.pin-pad button{padding:22px;font-size:24px;background:var(--card2);color:var(--txt)}
-.pin-pad button:active{background:var(--orange);color:#111}
-/* cards peca */
+.pin-pad button{padding:22px;font-size:24px;background:var(--card);color:var(--txt);
+  border:1px solid var(--border)}
+.pin-pad button:active{background:var(--orange);color:#fff}
+/* chips */
+.chip{display:inline-block;padding:10px 16px;border-radius:6px;background:var(--card);
+  border:1px solid var(--border);margin:4px;cursor:pointer;font-size:14px;font-weight:bold}
+.chip.sel{background:var(--orange);border-color:var(--orange);color:#fff}
+/* pecas */
 .peca-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.peca-card{background:var(--card2);border-radius:12px;padding:10px;text-align:center;cursor:pointer}
-.peca-card img{width:100%;height:90px;object-fit:cover;border-radius:8px}
+.peca-card{background:var(--card2);border:1px solid var(--border);border-radius:10px;
+  padding:10px;text-align:center;cursor:pointer}
+.peca-card img{width:100%;height:90px;object-fit:cover;border-radius:6px}
 .peca-card .nome{font-weight:bold;margin-top:6px;font-size:14px}
 .peca-card.sel{outline:3px solid var(--orange)}
-.chip{display:inline-block;padding:10px 16px;border-radius:20px;background:var(--card2);
-  margin:4px;cursor:pointer;font-size:14px}
-.chip.sel{background:var(--orange);color:#111;font-weight:bold}
 /* contador */
-.meta-bar{background:var(--card);border-radius:12px;padding:12px;margin-bottom:12px}
-.meta-num{font-size:26px;font-weight:bold}
-.meta-track{height:12px;background:#333;border-radius:6px;margin-top:8px;overflow:hidden}
+.meta-bar{background:var(--card);border:1px solid var(--border);border-radius:10px;
+  padding:12px;margin-bottom:12px}
+.meta-num{font-size:28px;font-weight:bold}
+.meta-track{height:12px;background:#e2e5ea;border-radius:6px;margin-top:8px;overflow:hidden}
 .meta-fill{height:100%;background:var(--green);width:0%;transition:width .3s}
 .meta-fill.warn{background:var(--yellow)} .meta-fill.bad{background:var(--red)}
 .contador-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.contador-grid button{padding:34px 10px;font-size:22px;color:#fff;border-radius:16px}
+.contador-grid button{padding:30px 10px;font-size:16px;color:#fff;border-radius:12px;
+  display:flex;flex-direction:column;align-items:center;gap:8px}
 .c-boa{background:var(--green)} .c-def{background:var(--red)}
-.c-ret{background:var(--yellow);color:#111} .c-par{background:#3a3a55}
+.c-ret{background:var(--yellow)} .c-par{background:#4b5563}
 .hist-row{display:flex;justify-content:space-between;align-items:center;
-  background:var(--card2);border-radius:10px;padding:10px;margin-bottom:8px;font-size:14px}
-.hist-row img{width:44px;height:44px;object-fit:cover;border-radius:8px}
-.badge{padding:4px 10px;border-radius:12px;font-size:11px;font-weight:bold}
-.b-boa{background:#14532d;color:#86efac} .b-def{background:#7f1d1d;color:#fca5a5}
-.b-ret{background:#713f12;color:#fde047} .b-par{background:#374151;color:#d1d5db}
-.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
-.topbar button{padding:8px 14px;font-size:13px}
-.foto-preview{width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin:10px 0}
+  background:var(--card);border:1px solid var(--border);border-radius:8px;
+  padding:10px;margin-bottom:8px;font-size:14px}
+.hist-row img{width:44px;height:44px;object-fit:cover;border-radius:6px}
+.badge{padding:4px 10px;border-radius:4px;font-size:11px;font-weight:bold;
+  text-transform:uppercase}
+.b-boa{background:#dcfce7;color:#166534} .b-def{background:#fee2e2;color:#991b1b}
+.b-ret{background:#fef3c7;color:#92400e} .b-par{background:#e5e7eb;color:#374151}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px}
+.topbar button{padding:8px 12px;font-size:12px}
+.foto-preview{width:100%;max-height:220px;object-fit:cover;border-radius:8px;margin:10px 0;
+  border:1px solid var(--border)}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
-  background:var(--orange);color:#111;padding:12px 22px;border-radius:24px;
-  font-weight:bold;display:none;z-index:99}
+  background:var(--orange);color:#fff;padding:12px 22px;border-radius:6px;
+  font-weight:bold;display:none;z-index:99;text-transform:uppercase;font-size:13px;
+  letter-spacing:.05em}
 .row-flex{display:flex;gap:10px} .row-flex>*{flex:1}
+.ic{display:inline-flex;vertical-align:middle}
+.sec-title{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:bold;
+  text-transform:uppercase;letter-spacing:.06em;color:var(--txt);margin:14px 0 6px}
+.sec-title:first-child{margin-top:0}
 </style>
 </head>
 <body>
 
 <!-- LOGIN -->
 <div class="view on" id="v-login">
-  <h1>MGM Producao</h1>
-  <div class="sub">Solda robotizada — Ferros Planes</div>
+  <div class="brand-row">
+    <div class="brand-mark"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/></svg></div>
+    <div>
+      <div class="brand-name">Tasukete Robots</div>
+      <div class="brand-tag">Gestao de Producao — Solda Robotizada FANUC</div>
+    </div>
+  </div>
+  <div class="sub" style="margin-top:12px">Digite seu PIN para entrar</div>
   <div class="pin-display" id="pinDisplay">____</div>
   <div class="pin-pad">
     <button onclick="pinAdd(1)">1</button><button onclick="pinAdd(2)">2</button><button onclick="pinAdd(3)">3</button>
     <button onclick="pinAdd(4)">4</button><button onclick="pinAdd(5)">5</button><button onclick="pinAdd(6)">6</button>
     <button onclick="pinAdd(7)">7</button><button onclick="pinAdd(8)">8</button><button onclick="pinAdd(9)">9</button>
-    <button onclick="pinClear()">C</button><button onclick="pinAdd(0)">0</button><button onclick="pinDel()">⌫</button>
+    <button onclick="pinClear()">C</button><button onclick="pinAdd(0)">0</button><button onclick="pinDel()">&lt;</button>
   </div>
   <div class="sub" id="loginMsg" style="margin-top:12px;text-align:center"></div>
 </div>
 
-<!-- SETUP: ROB / MESA / PECA -->
+<!-- SETUP -->
 <div class="view" id="v-setup">
-  <div class="topbar"><h1>Producao</h1><button class="btn-mini" onclick="logout()">Sair</button></div>
+  <div class="topbar">
+    <h1>Producao</h1>
+    <button class="btn-mini" onclick="logout()"><span class="ic" data-ic="logout"></span>Sair</button>
+  </div>
   <div class="sub" id="setupUser"></div>
   <div class="card">
-    <label>ROBO</label>
+    <div class="sec-title"><span class="ic" data-ic="factory" data-s="16"></span>Robo</div>
     <div id="robChips"></div>
-    <label style="margin-top:10px">MESA / UTILLAJE</label>
+    <div class="sec-title"><span class="ic" data-ic="grid" data-s="16"></span>Mesa / Utillaje</div>
     <div id="mesaChips"></div>
   </div>
   <div class="card">
-    <label>PECA (arsenal)</label>
+    <div class="sec-title"><span class="ic" data-ic="package" data-s="16"></span>Peca (arsenal)</div>
     <div class="peca-grid" id="pecaGrid"></div>
-    <button class="btn-big btn-orange" style="margin-top:10px" onclick="show('v-cadpeca')">+ Cadastrar peca</button>
+    <button class="btn-big btn-orange" style="margin-top:10px" onclick="show('v-cadpeca')"><span class="ic" data-ic="plus"></span>Cadastrar peca</button>
   </div>
-  <button class="btn-big btn-gray" id="btnStart" onclick="startProducao()">Iniciar producao</button>
-  <button class="btn-big btn-gray" onclick="show('v-admin')" id="btnAdmin" style="display:none">Painel admin</button>
+  <button class="btn-big btn-gray" id="btnStart" onclick="startProducao()"><span class="ic" data-ic="play"></span>Iniciar producao</button>
+  <button class="btn-big btn-gray" onclick="showAdmin()" id="btnAdmin" style="display:none"><span class="ic" data-ic="sliders"></span>Painel admin</button>
 </div>
 
 <!-- CADASTRO PECA -->
 <div class="view" id="v-cadpeca">
-  <div class="topbar"><button class="btn-mini" onclick="show('v-setup')">Voltar</button><h1>Nova peca</h1></div>
+  <div class="topbar"><button class="btn-mini" onclick="show('v-setup')"><span class="ic" data-ic="back"></span>Voltar</button><h1>Nova peca</h1></div>
   <div class="card">
-    <label>NOME DA PECA *</label>
+    <label>Nome da peca *</label>
     <input id="cpNome" placeholder="Ex: CONTAINER" autocomplete="off">
-    <label>META DIARIA (opcional — 0 = sem meta)</label>
+    <label>Meta diaria (0 = sem meta)</label>
     <input id="cpMeta" type="number" min="0" value="0">
-    <label>FOTO DE REFERENCIA *</label>
+    <label>Foto de referencia *</label>
     <input id="cpFoto" type="file" accept="image/*" capture="environment">
     <img id="cpPreview" class="foto-preview" style="display:none">
-    <label>PONTOS DO PROGRAMA (opcional — ex: "16 ORELHA")</label>
+    <label>Pontos do programa (opcional)</label>
     <div id="cpPontos"></div>
-    <button class="btn-mini" onclick="addPontoInput()">+ ponto</button>
+    <button class="btn-mini" onclick="addPontoInput()"><span class="ic" data-ic="plus" data-s="14"></span>Ponto</button>
   </div>
-  <button class="btn-big btn-orange" onclick="salvarPeca()">Salvar peca</button>
+  <button class="btn-big btn-orange" onclick="salvarPeca()"><span class="ic" data-ic="check"></span>Salvar peca</button>
 </div>
 
 <!-- CONTADOR -->
 <div class="view" id="v-contador">
   <div class="topbar">
-    <button class="btn-mini" onclick="confirmSairTurno()">Voltar</button>
+    <button class="btn-mini" onclick="show('v-setup')"><span class="ic" data-ic="back"></span>Voltar</button>
     <h1 id="cTitulo">—</h1>
-    <button class="btn-mini" onclick="show('v-hist')">Historico</button>
+    <button class="btn-mini" onclick="show('v-hist')"><span class="ic" data-ic="history"></span>Hoje</button>
   </div>
   <div class="meta-bar">
-    <div style="display:flex;justify-content:space-between">
+    <div style="display:flex;justify-content:space-between;align-items:center">
       <div class="meta-num" id="metaNum">0 / —</div>
-      <div class="sub" id="turnoLbl" style="margin:0"></div>
+      <div class="sub" id="turnoLbl" style="margin:0;text-align:right"></div>
     </div>
     <div class="meta-track"><div class="meta-fill" id="metaFill"></div></div>
     <div class="sub" id="metaPct" style="margin-top:4px"></div>
   </div>
   <div class="contador-grid">
-    <button class="c-boa" onclick="registrar('boa')">BOA<br>+1</button>
-    <button class="c-def" onclick="registrar('defeito')">DEFEITO<br>+1</button>
-    <button class="c-ret" onclick="registrar('retrabalho')">RETRABALHO<br>+1</button>
-    <button class="c-par" onclick="registrar('parada')">PARADA<br>motivo</button>
+    <button class="c-boa" onclick="registrar('boa')"><span class="ic" data-ic="check" data-s="30"></span>BOA</button>
+    <button class="c-def" onclick="registrar('defeito')"><span class="ic" data-ic="x" data-s="30"></span>DEFEITO</button>
+    <button class="c-ret" onclick="registrar('retrabalho')"><span class="ic" data-ic="rotate" data-s="30"></span>RETRABALHO</button>
+    <button class="c-par" onclick="registrar('parada')"><span class="ic" data-ic="pause" data-s="30"></span>PARADA</button>
   </div>
   <div class="card" style="margin-top:12px">
     <div style="display:flex;justify-content:space-around;text-align:center;font-size:13px">
       <div>Boas<br><b id="nBoa">0</b></div>
-      <div>Defeitos<br><b id="nDef" style="color:#fca5a5">0</b></div>
-      <div>Retrabalho<br><b id="nRet" style="color:#fde047">0</b></div>
+      <div>Defeitos<br><b id="nDef" style="color:var(--red)">0</b></div>
+      <div>Retrabalho<br><b id="nRet" style="color:var(--yellow)">0</b></div>
       <div>Paradas<br><b id="nPar">0</b></div>
     </div>
   </div>
 </div>
 
-<!-- MODAL REGISTRO (foto etc) -->
+<!-- REGISTRO -->
 <div class="view" id="v-registro">
   <div class="topbar"><h1 id="rTitulo">Registrar</h1></div>
   <div class="card">
-    <label>FOTO DA PECA *</label>
+    <label id="rFotoLbl">Foto da peca *</label>
     <input id="rFoto" type="file" accept="image/*" capture="environment">
     <img id="rPreview" class="foto-preview" style="display:none">
     <div id="rPontoWrap" style="display:none">
-      <label>PONTO DO PROGRAMA COM DEFEITO *</label>
+      <label>Ponto do programa com defeito *</label>
       <select id="rPonto"></select>
     </div>
     <div id="rMotivoWrap" style="display:none">
-      <label>MOTIVO DA PARADA *</label>
+      <label>Motivo da parada *</label>
       <select id="rMotivo">
         <option value="">— selecionar —</option>
         <option>Ajuste de pontos</option>
@@ -174,50 +214,74 @@ label{font-size:12px;color:var(--mut);display:block;margin-bottom:4px}
         <option>Outro</option>
       </select>
     </div>
-    <label>COMENTARIO (opcional)</label>
+    <label>Comentario (opcional)</label>
     <input id="rComent" placeholder="Ex: orelha torta, linha 57" autocomplete="off">
   </div>
-  <button class="btn-big btn-green" onclick="confirmarRegistro()">Confirmar</button>
-  <button class="btn-big btn-gray" onclick="cancelarRegistro()">Cancelar</button>
+  <button class="btn-big btn-green" onclick="confirmarRegistro()"><span class="ic" data-ic="check"></span>Confirmar</button>
+  <button class="btn-big btn-gray" onclick="cancelarRegistro()"><span class="ic" data-ic="x"></span>Cancelar</button>
 </div>
 
 <!-- HISTORICO -->
 <div class="view" id="v-hist">
-  <div class="topbar"><button class="btn-mini" onclick="show('v-contador')">Voltar</button><h1>Historico (hoje)</h1></div>
+  <div class="topbar"><button class="btn-mini" onclick="show('v-contador')"><span class="ic" data-ic="back"></span>Voltar</button><h1>Historico (hoje)</h1></div>
   <div id="histList"></div>
 </div>
 
 <!-- ADMIN -->
 <div class="view" id="v-admin">
-  <div class="topbar"><button class="btn-mini" onclick="show('v-setup')">Voltar</button><h1>Admin</h1></div>
+  <div class="topbar"><button class="btn-mini" onclick="show('v-setup')"><span class="ic" data-ic="back"></span>Voltar</button><h1>Admin</h1></div>
   <div class="card">
-    <label>URL DO SERVIDOR (sync — vazio = so offline)</label>
+    <label>URL do servidor (sync — vazio = so offline)</label>
     <input id="cfgApi" placeholder="https://seu-tunnel.trycloudflare.com">
-    <label>ROBOS (virgula)</label>
+    <label>Robos (virgula)</label>
     <input id="cfgRobos" value="MGM-1,MGM-2,MGM-3">
-    <label>MESAS (virgula)</label>
+    <label>Mesas (virgula)</label>
     <input id="cfgMesas" value="G1,G2,G3,G4">
-    <button class="btn-mini" onclick="salvarConfig()">Salvar config</button>
+    <button class="btn-mini" onclick="salvarConfig()"><span class="ic" data-ic="check" data-s="14"></span>Salvar config</button>
   </div>
   <div class="card">
-    <button class="btn-big btn-gray" onclick="exportarCSV()">Exportar CSV (tudo)</button>
-    <button class="btn-big btn-gray" onclick="syncAgora()">Sincronizar agora</button>
+    <button class="btn-big btn-gray" onclick="exportarCSV()"><span class="ic" data-ic="download"></span>Exportar CSV (tudo)</button>
+    <button class="btn-big btn-gray" onclick="syncAgora()"><span class="ic" data-ic="refresh"></span>Sincronizar agora</button>
     <div class="sub" id="syncStatus" style="margin-top:8px"></div>
   </div>
   <div class="card">
-    <label>PINS DE ACESSO</label>
-    <div class="sub">Operario padrao: 1234 · Supervisor: 9999 · Admin: 0000</div>
-    <button class="btn-big btn-red" onclick="resetApp()">RESETAR TUDO (apaga pecas e registros)</button>
+    <label>Pins de acesso</label>
+    <div class="sub">Operario padrao: 1234 - Supervisor: 9999 - Admin: 0000</div>
+    <button class="btn-big btn-red" onclick="resetApp()"><span class="ic" data-ic="trash"></span>Resetar tudo (apaga pecas e registros)</button>
   </div>
 </div>
 
 <div class="toast" id="toast"></div>
 
 <script>
+/* ================= LUCIDE ICONS (inline, offline) ================= */
+const ICONS={
+ check:'<path d="M20 6 9 17l-5-5"/>',
+ x:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+ plus:'<path d="M5 12h14"/><path d="M12 5v14"/>',
+ camera:'<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
+ play:'<polygon points="6 3 20 12 6 21 6 3"/>',
+ pause:'<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>',
+ rotate:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+ history:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+ sliders:'<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>',
+ download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
+ trash:'<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>',
+ logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>',
+ back:'<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+ factory:'<path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/>',
+ package:'<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73Z"/><path d="M12 22V12"/><polyline points="3.29 7 12 12 20.71 7"/><path d="m7.5 4.27 9 5.15"/>',
+ grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
+ refresh:'<path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M8 16H3v5"/>'
+};
+function icon(n,s=20){return `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]||''}</svg>`}
+function renderIcons(root){(root||document).querySelectorAll('[data-ic]').forEach(el=>{
+  el.innerHTML=icon(el.dataset.ic, el.dataset.s||20)})}
+
 /* ================= IndexedDB ================= */
 let db;
 function openDB(){return new Promise((res,rej)=>{
-  const r=indexedDB.open('mgm',1);
+  const r=indexedDB.open('tasukete',1);
   r.onupgradeneeded=e=>{
     const d=e.target.result;
     d.createObjectStore('pecas',{keyPath:'id'});
@@ -236,18 +300,19 @@ async function cfgGet(k,def){const r=await new Promise((res,rej)=>{const q=tx('c
 async function cfgSet(k,v){return dbPut('config',{k,v})}
 
 /* ================= ESTADO ================= */
-let sess=null; // {user, robo, mesa, peca}
-let editReg=null; // registro em andamento
+let sess=null;
+let editReg=null;
 
 /* ================= UI helpers ================= */
 function show(id){document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));
-  document.getElementById(id).classList.add('on');window.scrollTo(0,0)}
+  document.getElementById(id).classList.add('on');window.scrollTo(0,0);renderIcons()}
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';
   setTimeout(()=>t.style.display='none',2200)}
 function vib(ms=80){if(navigator.vibrate)navigator.vibrate(ms)}
 function uuid(){return crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random()}
 function turnoAtual(){const h=new Date().getHours();
   if(h>=6&&h<14)return'Matutino';if(h>=14&&h<22)return'Vespertino';return'Noturno'}
+function hoje(){return new Date().toISOString().slice(0,10)}
 
 /* ================= LOGIN ================= */
 let pinBuf='';
@@ -266,7 +331,7 @@ async function login(){
   sess={user:role,robo:null,mesa:null,peca:null};
   msg.textContent='';pinClear();
   document.getElementById('setupUser').textContent='Logado como: '+role;
-  document.getElementById('btnAdmin').style.display=(role==='supervisor'||role==='admin')?'block':'none';
+  document.getElementById('btnAdmin').style.display=(role==='supervisor'||role==='admin')?'flex':'none';
   await renderSetup();show('v-setup');vib(50);
 }
 function logout(){sess=null;show('v-login')}
@@ -292,13 +357,11 @@ async function selPeca(id){const pecas=await dbAll('pecas');sess.peca=pecas.find
 function startProducao(){
   if(!sess.robo||!sess.mesa||!sess.peca){toast('Selecione ROBO + MESA + PECA');vib([80,50,80]);return}
   document.getElementById('cTitulo').textContent=sess.peca.nome;
-  document.getElementById('turnoLbl').textContent=sess.robo+' · '+sess.mesa+' · '+turnoAtual();
+  document.getElementById('turnoLbl').textContent=sess.robo+' / '+sess.mesa+' / '+turnoAtual();
   show('v-contador');refreshContador();
 }
-function confirmSairTurno(){show('v-setup')}
 
 /* ================= CADASTRO PECA ================= */
-let cpPontos=[];
 function addPontoInput(){
   const div=document.createElement('div');div.className='row-flex';div.style.marginBottom='8px';
   div.innerHTML=`<input placeholder="Linha" type="number" style="flex:0 0 80px">
@@ -316,7 +379,7 @@ async function salvarPeca(){
   const meta=parseInt(document.getElementById('cpMeta').value)||0;
   const foto=document.getElementById('cpPreview').src;
   if(!nome){toast('Nome obrigatorio');return}
-  if(!foto||foto===''){toast('Foto obrigatoria');return}
+  if(!foto){toast('Foto obrigatoria');return}
   const pontos=[...document.querySelectorAll('#cpPontos .row-flex')].map(r=>{
     const[inpL,inpN]=r.querySelectorAll('input');
     return inpL.value?{linha:inpL.value,nome:inpN.value.trim().toUpperCase()}:null
@@ -324,7 +387,7 @@ async function salvarPeca(){
   await dbPut('pecas',{id:uuid(),nome,foto,meta,pontos,createdAt:Date.now()});
   document.getElementById('cpNome').value='';document.getElementById('cpMeta').value='0';
   document.getElementById('cpFoto').value='';document.getElementById('cpPreview').style.display='none';
-  document.getElementById('cpPontos').innerHTML='';cpPontos=[];
+  document.getElementById('cpPontos').innerHTML='';
   toast('Peca salva no arsenal');vib(50);show('v-setup');renderSetup();
 }
 
@@ -364,21 +427,20 @@ async function refreshContador(){
     document.getElementById('metaPct').textContent=pct+'% da meta ('+(meta-total)+' restantes)';
     const f=document.getElementById('metaFill');f.style.width=pct+'%';
     f.className='meta-fill'+(pct>=90?'':pct>=60?' warn':' bad');
-    if(total>=meta){document.getElementById('metaPct').textContent='META ATINGIDA 🎉';vib([100,80,100,80,200])}
+    if(total>=meta){document.getElementById('metaPct').textContent='META ATINGIDA';vib([100,80,100,80,200])}
   }else{
     document.getElementById('metaNum').textContent=total+' / —';
     document.getElementById('metaPct').textContent='sem meta — so produzindo';
     document.getElementById('metaFill').style.width='0%';
   }
 }
-function hoje(){return new Date().toISOString().slice(0,10)}
 
 function registrar(tipo){
   editReg={id:uuid(),tipo,pecaId:sess.peca.id,pecaNome:sess.peca.nome,
     robo:sess.robo,mesa:sess.mesa,turno:turnoAtual(),ts:Date.now(),dia:hoje(),
     foto:null,ponto:'',comentario:'',sync:'pendente'};
   document.getElementById('rTitulo').textContent=tipo.toUpperCase();
-  document.querySelector('#v-registro label').textContent=(tipo==='parada')?'FOTO (opcional)':'FOTO DA PECA *';
+  document.getElementById('rFotoLbl').textContent=(tipo==='parada')?'Foto (opcional)':'Foto da peca *';
   document.getElementById('rFoto').value='';
   document.getElementById('rPreview').style.display='none';
   document.getElementById('rComent').value='';
@@ -412,7 +474,7 @@ async function renderHist(){
   const regs=(await dbAll('registros')).filter(r=>r.dia===hoje()).sort((a,b)=>b.ts-a.ts);
   document.getElementById('histList').innerHTML=regs.length?regs.map(r=>
     `<div class="hist-row">
-      <img src="${r.foto}">
+      ${r.foto?`<img src="${r.foto}">`:''}
       <div style="flex:1;margin-left:10px">
         <b>${r.pecaNome}</b> · ${r.robo}/${r.mesa}<br>
         <span class="badge b-${r.tipo==='defeito'?'def':r.tipo==='retrabalho'?'ret':r.tipo==='parada'?'par':'boa'}">${r.tipo}</span>
@@ -420,8 +482,9 @@ async function renderHist(){
         ${r.motivo?'<span class="sub"> '+r.motivo+'</span>':''}
         <div class="sub">${new Date(r.ts).toLocaleTimeString('pt-BR')}</div>
       </div>
-      <button class="btn-mini" onclick="apagarReg('${r.id}')">X</button>
+      <button class="btn-mini" onclick="apagarReg('${r.id}')"><span class="ic" data-ic="trash" data-s="14"></span></button>
     </div>`).join(''):'<div class="sub">Sem registros hoje.</div>';
+  renderIcons(document.getElementById('histList'));
 }
 async function apagarReg(id){await dbDel('registros',id);renderHist();refreshContador()}
 
@@ -446,7 +509,7 @@ async function exportarCSV(){
     r.pecaNome,r.tipo,r.ponto||'',r.motivo||'',(r.comentario||'').replace(/;/g,','),r.id].join(';')).join('\n');
   const blob=new Blob(['\ufeff'+head+body],{type:'text/csv'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);
-  a.download='mgm-producao-'+hoje()+'.csv';a.click();
+  a.download='tasukete-'+hoje()+'.csv';a.click();
   toast('CSV exportado');
 }
 async function syncAgora(){
@@ -460,7 +523,7 @@ async function syncAgora(){
     const r=await fetch(api.replace(/\/$/,'')+'/api/sync',{method:'POST',
       headers:{'Content-Type':'application/json'},body:JSON.stringify({regs:pendentes})});
     if(r.ok){for(const p of pendentes){p.sync='ok';await dbPut('registros',p)}
-      st.textContent=pendentes.length+' registros sincronizados ✅';vib([60,40,60])}
+      st.textContent=pendentes.length+' registros sincronizados.';vib([60,40,60])}
     else st.textContent='Servidor respondeu '+r.status;
   }catch(e){st.textContent='Falha: '+e.message}
 }
@@ -470,13 +533,10 @@ async function resetApp(){
 }
 
 /* ================= BOOT ================= */
-(async()=>{await openDB();
-  document.getElementById('btnAdmin').addEventListener('click',showAdmin);
-  // render hist quando abre a tela
+(async()=>{await openDB();renderIcons();
   const obs=new MutationObserver(()=>{if(document.getElementById('v-hist').classList.contains('on'))renderHist()});
   obs.observe(document.getElementById('v-hist'),{attributes:true});
   pinRender();
-  // auto-sync ao voltar online
   window.addEventListener('online',syncAgora);
 })();
 </script>
