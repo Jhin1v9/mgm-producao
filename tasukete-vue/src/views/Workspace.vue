@@ -498,7 +498,7 @@ const stats = computed(() => ({
     const diff = Date.now() - (d.ultimoAcesso || 0)
     return diff < 5 * 60 * 1000
   }).length || 0,
-  totalOperarios: equipe.value.length || 0,
+  totalOperarios: equipe.length || 0,
   eficiencia: producaoStore.metaPercentual || 0,
   alertas: pedidosStore.temPrioridadeAlta ? 1 : 0
 }))
@@ -630,7 +630,7 @@ onMounted(async () => {
   }
 
   carregando.value = false
-  console.log('[WS] onMounted completo, equipe:', equipe.value.length, 'producao:', producaoStore.registros.length)
+  console.log('[WS] onMounted completo, equipe:', equipe.length, 'producao:', producaoStore.registros.length)
 })
 </script>
 
