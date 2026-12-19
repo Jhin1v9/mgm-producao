@@ -17,7 +17,7 @@
             @click="secaoAtiva = item.id"
             :class="{ active: secaoAtiva === item.id }"
             class="nav-item">
-            <span class="nav-icon">{{ item.icon }}</span>
+            <component :is="item.icon" :size="20" class="nav-icon" />
             <span class="nav-text">{{ item.label }}</span>
             <span v-if="item.badge" class="nav-badge">{{ item.badge }}</span>
           </button>
@@ -55,7 +55,7 @@
             <strong>{{ auth.user?.nome }}</strong>
             <span>{{ auth.user?.role }}</span>
           </div>
-          <button @click="logout" class="btn-logout" title="Sair">🚪</button>
+          <button @click="logout" class="btn-logout" title="Sair"><LogOut :size="20" /></button>
         </div>
       </div>
     </aside>
@@ -67,11 +67,11 @@
     <main class="main">
       <!-- TOPBAR -->
       <header class="topbar">
-        <button @click="sidebarOpen = !sidebarOpen" class="btn-menu">☰</button>
+        <button @click="sidebarOpen = !sidebarOpen" class="btn-menu"><Menu :size="24" /></button>
         <h2>{{ secaoTitulo }}</h2>
         <div class="topbar-actions">
           <button class="icon-btn" @click="mostrarNotificacoes = true" title="Notificações">
-            🔔<span v-if="notificacoesNaoLidas" class="dot"></span>
+            <Bell :size="22" /><span v-if="notificacoesNaoLidas" class="dot"></span>
           </button>
           <ThemeToggle />
         </div>
@@ -127,7 +127,7 @@
             <h3>Atividade Recente</h3>
             <div class="feed">
               <div v-for="(item, i) in atividadeRecente" :key="i" class="feed-item">
-                <span class="feed-icon" :class="item.tipo">{{ item.icon }}</span>
+                <component :is="item.icon" :size="18" class="feed-icon" :class="item.tipo" />
                 <div class="feed-content">
                   <p>{{ item.texto }}</p>
                   <span class="feed-time">{{ item.hora }}</span>
@@ -167,7 +167,7 @@
           <div class="card">
             <div class="card-header">
               <h3>Equipe</h3>
-              <button @click="mostrarAddUsuario = true" class="btn-primary-sm">+ Novo</button>
+              <button @click="mostrarAddUsuario = true" class="btn-primary-sm"><Plus :size="16" /> Novo</button>
             </div>
             <table class="table">
               <thead>
@@ -194,8 +194,8 @@
                   <td>{{ u.mesa || '—' }}</td>
                   <td>{{ u.producao || 0 }} peças</td>
                   <td>
-                    <button @click="editarUsuario(u)" class="btn-icon">✏️</button>
-                    <button @click="removerUsuario(u)" class="btn-icon danger">🗑️</button>
+                    <button @click="editarUsuario(u)" class="btn-icon"><Edit2 :size="16" /></button>
+                    <button @click="removerUsuario(u)" class="btn-icon danger"><Trash2 :size="16" /></button>
                   </td>
                 </tr>
               </tbody>
@@ -294,7 +294,7 @@
                   <span>{{ d.usuarioNome }}</span>
                 </div>
                 <span class="disp-status" :class="{ online: d.online }">{{ d.online ? 'Online' : 'Offline' }}</span>
-                <button @click="revogarDispositivo(d.deviceId)" class="btn-icon danger">🗑️</button>
+                <button @click="revogarDispositivo(d.deviceId)" class="btn-icon danger"><Trash2 :size="16" /></button>
               </div>
             </div>
           </div>
@@ -306,8 +306,8 @@
                 <span>{{ s.info?.nomeAmigavel }}</span>
                 <span class="mono">{{ s.info?.ip }}</span>
               </div>
-              <button @click="aprovarDispositivo(s)" class="btn-sm green">Aprovar</button>
-              <button @click="rejeitarDispositivo(s)" class="btn-sm red">Rejeitar</button>
+              <button @click="aprovarDispositivo(s)" class="btn-sm green"><Check :size="14" /> Aprovar</button>
+              <button @click="rejeitarDispositivo(s)" class="btn-sm red"><X :size="14" /> Rejeitar</button>
             </div>
           </div>
         </section>
@@ -317,7 +317,7 @@
           <div class="card">
             <div class="card-header">
               <h3>Logs do Sistema</h3>
-              <button @click="exportarLogs" class="btn-sm">Exportar CSV</button>
+              <button @click="exportarLogs" class="btn-sm"><Download :size="14" /> CSV</button>
             </div>
             <div class="logs-lista">
               <div v-for="log in logs" :key="log.id" class="log-item" :class="log.tipo">
@@ -404,10 +404,10 @@
           <div class="card">
             <h3>Relatórios</h3>
             <div class="relatorios-grid">
-              <button @click="gerarRelatorio('diario')" class="btn-relatorio">📊 Diário</button>
-              <button @click="gerarRelatorio('semanal')" class="btn-relatorio">📈 Semanal</button>
-              <button @click="gerarRelatorio('mensal')" class="btn-relatorio">📉 Mensal</button>
-              <button @click="gerarRelatorio('custom')" class="btn-relatorio">⚙️ Personalizado</button>
+              <button @click="gerarRelatorio('diario')" class="btn-relatorio"><BarChart3 :size="20" /> Diário</button>
+              <button @click="gerarRelatorio('semanal')" class="btn-relatorio"><BarChart3 :size="20" /> Semanal</button>
+              <button @click="gerarRelatorio('mensal')" class="btn-relatorio"><BarChart3 :size="20" /> Mensal</button>
+              <button @click="gerarRelatorio('custom')" class="btn-relatorio"><Settings :size="20" /> Personalizado</button>
             </div>
           </div>
         </section>
@@ -417,9 +417,9 @@
           <div class="card">
             <h3>Gerenciamento de Dados</h3>
             <div class="dados-acoes">
-              <button @click="exportarTodosDados" class="btn-primary">📥 Exportar Todos os Dados</button>
-              <button @click="mostrarImport = true" class="btn-secondary">📤 Importar Dados</button>
-              <button @click="limparDados" class="btn-danger">🗑️ Limpar Dados Locais</button>
+              <button @click="exportarTodosDados" class="btn-primary"><Download :size="18" /> Exportar Todos os Dados</button>
+              <button @click="mostrarImport = true" class="btn-secondary"><Upload :size="18" /> Importar Dados</button>
+              <button @click="limparDados" class="btn-danger"><Trash2 :size="18" /> Limpar Dados Locais</button>
             </div>
           </div>
         </section>
@@ -442,6 +442,11 @@ import { useDispositivosStore } from '../stores/dispositivos'
 import FanucLogo from '../components/FanucLogo.vue'
 import DeviceIcon from '../components/DeviceIcon.vue'
 import ThemeToggle from '../components/ThemeToggle.vue'
+import { 
+  LayoutDashboard, Factory, Users, Package, ClipboardList, MessageSquare, 
+  Calendar, Smartphone, ScrollText, ShieldCheck, Bot, BarChart3, Database, 
+  Settings, LogOut, Bell, Menu, Plus, Edit2, Trash2, Check, X, Download, Upload
+} from 'lucide-vue-next'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -458,26 +463,26 @@ const mostrarNovoPedido = ref(false)
 const mostrarImport = ref(false)
 
 const navPrincipal = [
-  { id: 'visao', icon: '📊', label: 'Visão Geral' },
-  { id: 'mapa', icon: '🏭', label: 'Mapa da Fábrica' },
-  { id: 'equipe', icon: '👥', label: 'Equipe' },
+  { id: 'visao', icon: LayoutDashboard, label: 'Visão Geral' },
+  { id: 'mapa', icon: Factory, label: 'Mapa da Fábrica' },
+  { id: 'equipe', icon: Users, label: 'Equipe' },
 ]
 
 const navProducao = [
-  { id: 'producao', icon: '📦', label: 'Produção' },
-  { id: 'pedidos', icon: '📋', label: 'Pedidos', badge: computed(() => pedidosStore.totalPendentes || '') },
-  { id: 'chat', icon: '💬', label: 'Chat' },
-  { id: 'calendario', icon: '📅', label: 'Calendário' },
+  { id: 'producao', icon: Package, label: 'Produção' },
+  { id: 'pedidos', icon: ClipboardList, label: 'Pedidos', badge: computed(() => pedidosStore.totalPendentes || '') },
+  { id: 'chat', icon: MessageSquare, label: 'Chat' },
+  { id: 'calendario', icon: Calendar, label: 'Calendário' },
 ]
 
 const navSistema = [
-  { id: 'dispositivos', icon: '📱', label: 'Dispositivos', badge: computed(() => dispositivosStore.totalPendentes || '') },
-  { id: 'logs', icon: '📝', label: 'Logs' },
-  { id: 'seguranca', icon: '🔐', label: 'Segurança' },
-  { id: 'fanuc', icon: '🤖', label: 'FANUC Programas' },
-  { id: 'relatorios', icon: '📊', label: 'Relatórios' },
-  { id: 'dados', icon: '🗄️', label: 'Dados' },
-  { id: 'config', icon: '⚙️', label: 'Configurações' },
+  { id: 'dispositivos', icon: Smartphone, label: 'Dispositivos', badge: computed(() => dispositivosStore.totalPendentes || '') },
+  { id: 'logs', icon: ScrollText, label: 'Logs' },
+  { id: 'seguranca', icon: ShieldCheck, label: 'Segurança' },
+  { id: 'fanuc', icon: Bot, label: 'FANUC Programas' },
+  { id: 'relatorios', icon: BarChart3, label: 'Relatórios' },
+  { id: 'dados', icon: Database, label: 'Dados' },
+  { id: 'config', icon: Settings, label: 'Configurações' },
 ]
 
 const secaoTitulo = computed(() => {
@@ -508,9 +513,9 @@ const mesasStatus = ref([
 ])
 
 const atividadeRecente = ref([
-  { tipo: 'boa', icon: '✅', texto: 'Felipe registrou BOA em CONTAINER', hora: '10:23' },
-  { tipo: 'login', icon: '👤', texto: 'Léo entrou no turno', hora: '10:15' },
-  { tipo: 'parada', icon: '⚠️', texto: 'Parada em MGM-2 (fio enrolou)', hora: '09:48' },
+  { tipo: 'boa', icon: Check, texto: 'Felipe registrou BOA em CONTAINER', hora: '10:23' },
+  { tipo: 'login', icon: Users, texto: 'Léo entrou no turno', hora: '10:15' },
+  { tipo: 'parada', icon: ShieldCheck, texto: 'Parada em MGM-2 (fio enrolou)', hora: '09:48' },
 ])
 
 const equipe = reactive([])
