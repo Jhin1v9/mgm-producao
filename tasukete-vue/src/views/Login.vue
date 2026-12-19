@@ -153,6 +153,19 @@ const setLang = (lang) => {
   localStorage.setItem('tasukete_lang', lang)
 }
 
+const entrar = async (user) => {
+  try {
+    await turnos.inicializarTurno(user.id)
+  } catch(e) {
+    console.error('Erro ao inicializar turno:', e)
+  }
+  if (user.role === 'owner' || user.role === 'admin') {
+    router.push('/workspace')
+  } else {
+    router.push('/producao')
+  }
+}
+
 const fazerLogin = async () => {
   if (!matricula.value) return
 
@@ -161,49 +174,46 @@ const fazerLogin = async () => {
   verificandoDispositivo.value = true
 
   try {
-    // Coletar info do dispositivo
+    // 1) Validar numero (ID + senha juntos)
+    const user = await auth.login(matricula.value)
+
+    // 2) Coletar info do dispositivo
     const info = await dispositivos.coletarInfoDispositivo()
     infoDispositivo.value = info
 
-    // Verificar se dispositivo está autorizado
-    const resultado = await dispositivos.verificarAutorizacao(matricula.value)
+    // 3) OWNER entra livre (bootstrap - senao ninguem aprova ninguem)
+    if (user.role === 'owner') {
+      const r = await dispositivos.verificarAutorizacao(user.id)
+      if (!r.autorizado) {
+        await dispositivos.autorizarDispositivo(user.id, info, 'Owner (auto)')
+      }
+      await dispositivos.registrarAcesso(info.deviceId)
+      await entrar(user)
+      return
+    }
+
+    // 4) Elias/operarios: dispositivo TEM que estar autorizado
+    let resultado = await dispositivos.verificarAutorizacao(user.id)
+    if (!resultado.autorizado && resultado.motivo === 'primeiro_acesso') {
+      // compat: dispositivos antigos salvos pela matricula
+      const r2 = await dispositivos.verificarAutorizacao(String(user.matricula))
+      if (r2.autorizado) resultado = r2
+    }
 
     if (!resultado.autorizado) {
-      if (resultado.motivo === 'outro_dispositivo') {
-        // Já tem outro dispositivo autorizado
-        dispositivoBloqueado.value = true
-        loading.value = false
-        verificandoDispositivo.value = false
-        return
-      } else if (resultado.motivo === 'primeiro_acesso') {
-        // Primeiro acesso - autorizar automaticamente
-        await dispositivos.autorizarDispositivo(
-          matricula.value,
-          info,
-          'Sistema (primeiro acesso)'
-        )
-      }
+      // PRIMEIRO ACESSO ou DISPOSITIVO NOVO: pede confirmacao pro Owner
+      await dispositivos.solicitarAutorizacao(user.id, user.nome, info)
+      dispositivoBloqueado.value = true
+      solicitacaoEnviada.value = true
+      auth.logout()
+      loading.value = false
+      verificandoDispositivo.value = false
+      return
     }
 
-    // Registrar acesso
+    // 5) Dispositivo aprovado: registra e entra
     await dispositivos.registrarAcesso(info.deviceId)
-
-    // Fazer login
-    const user = await auth.login(matricula.value)
-
-    // Inicializar turno
-    try {
-      await turnos.inicializarTurno(user.id)
-    } catch(e) {
-      console.error('Erro ao inicializar turno:', e)
-    }
-
-    // Redirecionar baseado no role
-    if (user.role === 'owner' || user.role === 'admin') {
-      router.push('/workspace')
-    } else {
-      router.push('/producao')
-    }
+    await entrar(user)
   } catch (e) {
     erro.value = e.message
   } finally {
@@ -214,13 +224,11 @@ const fazerLogin = async () => {
 
 const solicitarPermissao = async () => {
   if (!infoDispositivo.value) return
-
   await dispositivos.solicitarAutorizacao(
     matricula.value,
     'Usuário',
     infoDispositivo.value
   )
-
   solicitacaoEnviada.value = true
 }
 
