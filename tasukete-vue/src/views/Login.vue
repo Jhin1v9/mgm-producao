@@ -3,7 +3,7 @@
     <!-- Header com seletor de idiomas -->
     <div class="header">
       <div class="brand">
-        <FanucLogo :size="52" />
+        <FanucLogo :size="84" />
         <div>
           <h1>Tasukete Robots</h1>
           <p>Gestão de Produção — Solda Robotizada FANUC</p>
