@@ -1078,6 +1078,9 @@ async function renderLogs(){
     div.innerHTML='<div class="sub">Nenhum log registrado ainda.</div>';
     return;
   }
+  // Sanitizar dados do usuário pra evitar XSS
+  const sanitize = (str) => String(str || '').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
   div.innerHTML=logs.map(l=>{
     let deviceInfo='';
     if(l.dados && l.dados.deviceFingerprint){
@@ -1093,9 +1096,9 @@ async function renderLogs(){
 
     return '<div class="hist-row" style="border-left:3px solid '+badgeColor+';">' +
       '<div style="flex:1;">' +
-        '<b>'+l.userNome+'</b> · <span style="color:'+badgeColor+';font-weight:bold;">'+l.tipo+'</span><br>' +
-        '<span class="sub">'+l.descricao+'</span><br>' +
-        '<span class="sub">'+l.dia+' '+l.hora+'</span>' +
+        '<b>'+sanitize(l.userNome)+'</b> · <span style="color:'+badgeColor+';font-weight:bold;">'+sanitize(l.tipo)+'</span><br>' +
+        '<span class="sub">'+sanitize(l.descricao)+'</span><br>' +
+        '<span class="sub">'+sanitize(l.dia)+' '+sanitize(l.hora)+'</span>' +
         deviceInfo +
       '</div>' +
     '</div>';
@@ -1295,6 +1298,25 @@ async function fimDeTurno(){
 
   const encerrado=await solicitarFimTurno(turno.id,sess.user.id);
 
+  // Timeout: se parceiro não confirmar em 5min, perguntar se quer forçar
+  if(!encerrado){
+    setTimeout(async ()=>{
+      const confirmar=confirm('Seu parceiro não confirmou fim de turno. Deseja encerrar mesmo assim?');
+      if(confirmar){
+        const turnos=await dbAll('turnos');
+        const t=turnos.find(x=>x.id===turno.id);
+        if(t){
+          t.status='fechado';
+          t.fim=Date.now();
+          await dbPut('turnos',t);
+          toast('Turno encerrado forçadamente');
+          await registrarLog('fim_turno_forcado', sess.user.nome+' forçou fim de turno', {turnoId:turno.id});
+          logout();
+        }
+      }
+    }, 5*60*1000); // 5 minutos
+  }
+
   if(encerrado){
     toast('Turno encerrado! Gerando relatório...');
     await registrarLog('fim_turno', 'Turno '+turno.tipo+' encerrado por '+sess.user.nome, {turnoId:turno.id});
@@ -1442,7 +1464,7 @@ async function gerarRelatorioTurno(){
     const tempoProdutivoStr=tempoProdutivoHoras>0?tempoProdutivoHoras+'h '+tempoProdutivoMinResto+'min':tempoProdutivoMin+'min';
 
     // Ritmo (peças por hora)
-    const ritmo=tempoProdutivoMin>0?(boas/(tempoProdutivoMin/60)).toFixed(1):0;
+    const ritmo=tempoProdutivoMin>0?Math.max(0,(boas/(tempoProdutivoMin/60))).toFixed(1):0;
 
     // Tempo por peça (minutos)
     const tempoPorPeca=boas>0?(tempoProdutivoMin/boas).toFixed(1):0;
