@@ -10,16 +10,45 @@
         </div>
       </div>
 
-      <!-- Seletor de idiomas -->
+      <!-- Seletor de idiomas com bandeiras -->
       <div class="lang-selector">
         <button 
-          v-for="lang in ['pt', 'es', 'ca']" 
-          :key="lang"
-          @click="setLang(lang)"
-          :class="{ active: currentLang === lang }"
+          @click="setLang('pt')"
+          :class="{ active: currentLang === 'pt' }"
           class="lang-btn"
+          title="Português"
         >
-          {{ lang.toUpperCase() }}
+          <svg width="28" height="20" viewBox="0 0 28 20">
+            <rect width="28" height="20" fill="#009C3B"/>
+            <polygon points="14,4 24,10 14,16 4,10" fill="#FFDF00"/>
+            <circle cx="14" cy="10" r="4" fill="#002776"/>
+          </svg>
+        </button>
+        <button 
+          @click="setLang('es')"
+          :class="{ active: currentLang === 'es' }"
+          class="lang-btn"
+          title="Español"
+        >
+          <svg width="28" height="20" viewBox="0 0 28 20">
+            <rect width="28" height="20" fill="#AA151B"/>
+            <rect y="5" width="28" height="10" fill="#F1BF00"/>
+          </svg>
+        </button>
+        <button 
+          @click="setLang('ca')"
+          :class="{ active: currentLang === 'ca' }"
+          class="lang-btn"
+          title="Català"
+        >
+          <svg width="28" height="20" viewBox="0 0 810 540" preserveAspectRatio="xMidYMid meet">
+            <rect width="810" height="540" fill="#FCDD09"/>
+            <rect y="0" width="810" height="60" fill="#DA121A"/>
+            <rect y="120" width="810" height="60" fill="#DA121A"/>
+            <rect y="240" width="810" height="60" fill="#DA121A"/>
+            <rect y="360" width="810" height="60" fill="#DA121A"/>
+            <rect y="480" width="810" height="60" fill="#DA121A"/>
+          </svg>
         </button>
       </div>
     </div>
@@ -263,13 +292,19 @@ onMounted(async () => {
 }
 
 .lang-btn {
-  padding: 8px 12px;
+  padding: 6px;
   border: 2px solid #e5e7eb;
   border-radius: 8px;
   background: white;
   cursor: pointer;
-  font-size: 12px;
-  font-weight: bold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lang-btn svg {
+  display: block;
+  border-radius: 2px;
 }
 
 .lang-btn.active {
