@@ -166,6 +166,18 @@ const entrar = async (user) => {
   }
 }
 
+// Erro claro com linguagem natural - nunca falhar silencioso
+const traduzirErro = (e) => {
+  const msg = (e && e.message) ? String(e.message) : ''
+  if (/not found|não encontrada|no rows/i.test(msg)) return 'Matrícula não encontrada. Confere o número e tenta de novo.'
+  if (/desativad/i.test(msg)) return 'Esse usuário tá desativado. Chama o Abner pra reativar.'
+  if (/indexeddb|database|QuotaExceeded/i.test(msg)) return 'Erro no banco local do navegador. Recarrega a página. Se não resolver: configurações do site > limpar dados.'
+  if (/network|failed to fetch|timeout|conex/i.test(msg)) return 'Sem conexão com a internet. Verifica o WiFi/dados móveis.'
+  if (/VersionError|version/i.test(msg)) return 'Banco de dados desatualizado. Recarrega a página com Ctrl+Shift+R.'
+  if (/denied|permiss/i.test(msg)) return 'Permissão negada. Libera o acesso nas configurações do navegador.'
+  return 'Algo deu errado: ' + msg.slice(0, 80)
+}
+
 const fazerLogin = async () => {
   if (!matricula.value) return
 
@@ -215,7 +227,8 @@ const fazerLogin = async () => {
     await dispositivos.registrarAcesso(info.deviceId)
     await entrar(user)
   } catch (e) {
-    erro.value = e.message
+    console.error('[LOGIN ERRO]', e)
+    erro.value = traduzirErro(e)
   } finally {
     loading.value = false
     verificandoDispositivo.value = false
