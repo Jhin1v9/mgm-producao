@@ -156,7 +156,7 @@ label{font-size:11px;color:var(--mut);display:block;margin-bottom:4px;
   <div id="userList"></div>
   <div class="card" style="margin-top:14px;">
     <label>OU digite sua matrícula:</label>
-    <input id="matriculaInput" type="number" placeholder="Ex: 2838" style="font-size:24px;text-align:center;letter-spacing:4px;" onkeydown="if(event.key==='Enter')document.getElementById('btnLoginMatricula').click()">
+    <input id="matriculaInput" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Ex: 2838" style="font-size:24px;text-align:center;letter-spacing:4px;" onkeydown="if(event.key==='Enter')document.getElementById('btnLoginMatricula').click()">
     <button id="btnLoginMatricula" class="btn-big btn-green" onclick="loginPelaMatriculaInput()">
       <span class="ic" data-ic="check"></span>ENTRAR
     </button>
@@ -206,10 +206,9 @@ label{font-size:11px;color:var(--mut);display:block;margin-bottom:4px;
       <option value="supervisor">Supervisor</option>
       <option value="admin">Admin</option>
     </select>
-    <label>PIN (4 digitos) *</label>
-    <input id="nuPin" type="password" maxlength="4" placeholder="****" autocomplete="off">
-    <label>Confirmar PIN *</label>
-    <input id="nuPin2" type="password" maxlength="4" placeholder="****" autocomplete="off">
+    <label>NÚMERO DE MATRÍCULA *</label>
+    <input id="nuMatricula" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="Ex: 2838" autocomplete="off" style="font-size:24px;text-align:center;letter-spacing:4px;">
+    <div class="sub" style="margin-top:4px;">Número único do operário (crachá)</div>
   </div>
   <button class="btn-big btn-orange" onclick="criarUsuario()">
     <span class="ic" data-ic="check"></span>Criar usuario
@@ -339,7 +338,7 @@ label{font-size:11px;color:var(--mut);display:block;margin-bottom:4px;
     <label>NOME COMPLETO *</label>
     <input id="emNome" placeholder="Ex: Abner Gabriel Ribeiro Mendes" autocomplete="off">
     <label>ESCOLHA SUA MATRÍCULA *</label>
-    <input id="emMatricula" type="number" maxlength="6" placeholder="Ex: 2838" style="font-size:28px;text-align:center;letter-spacing:6px;">
+    <input id="emMatricula" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="Ex: 2838" style="font-size:28px;text-align:center;letter-spacing:6px;">
     <div class="sub" style="margin-top:4px;">Escolha um número de 1 a 6 dígitos que você memorize fácil</div>
     <label>FUNÇÃO *</label>
     <select id="emRole">
@@ -472,19 +471,24 @@ async function loginComMatricula(matricula){
 async function criarUsuario(){
   const nome=document.getElementById('nuNome').value.trim();
   const role=document.getElementById('nuRole').value;
-  const pin=document.getElementById('nuPin').value;
-  const pin2=document.getElementById('nuPin2').value;
-  if(!nome){toast('Nome obrigatorio');return}
-  if(pin.length!==4){toast('PIN deve ter 4 digitos');return}
-  if(pin!==pin2){toast('PINs nao conferem');return}
+  let matricula=document.getElementById('nuMatricula').value.trim();
+
+  // Normalizar matrícula
+  matricula=String(matricula).replace(/^0+/, '').trim();
+
+  if(!nome){toast('Nome obrigatório');return}
+  if(!matricula||matricula.length<1){toast('Matrícula obrigatória');return}
+  if(matricula.length<2){toast('Matrícula deve ter no mínimo 2 dígitos');return}
+  if(matricula.length>6){toast('Matrícula deve ter no máximo 6 dígitos');return}
+
   const usuarios=await getUsuarios();
-  if(usuarios.find(u=>u.nome.toLowerCase()===nome.toLowerCase())){toast('Nome ja existe');return}
-  if(usuarios.find(u=>u.pin===pin)){toast('PIN ja usado');return}
-  await dbPut('usuarios',{id:uuid(),nome,role,pin,createdAt:Date.now()});
-  toast('Usuario criado!');vib(50);
+  if(usuarios.find(u=>u.nome.toLowerCase()===nome.toLowerCase())){toast('Nome já existe');return}
+  if(usuarios.find(u=>String(u.matricula).replace(/^0+/, '')===matricula)){toast('Matrícula já usada');return}
+
+  await dbPut('usuarios',{id:uuid(),nome,role,matricula,ativo:true,createdAt:Date.now()});
+  toast('Usuário criado!');vib(50);
   document.getElementById('nuNome').value='';
-  document.getElementById('nuPin').value='';
-  document.getElementById('nuPin2').value='';
+  document.getElementById('nuMatricula').value='';
   show('v-login');renderUserList();
 }
 
@@ -496,15 +500,22 @@ function pinAdd(n){if(pinBuf.length<MATRICULA_LEN){pinBuf+=n;pinRender()}}
 function pinDel(){pinBuf=pinBuf.slice(0,-1);pinRender()}
 function pinClear(){pinBuf='';pinRender()}
 async function login(){
-  const matricula=pinBuf;
+  let matricula=pinBuf;
   if(!matricula||matricula.length<1){toast('Digite sua matrícula');return}
 
+  // Normalizar: remover zeros à esquerda e espaços
+  matricula=String(matricula).replace(/^0+/, '').trim();
+
   const usuarios=await getUsuarios();
-  const user=usuarios.find(u=>u.matricula===matricula);
+  const user=usuarios.find(u=>String(u.matricula).replace(/^0+/, '')===matricula);
 
   if(!user){
     document.getElementById('loginMsg').textContent='Matrícula não encontrada';
-    vib([80,50,80]);pinBuf='';pinRender();return;
+    vib([80,50,80]);pinBuf='';pinRender();
+    // Limpar input também
+    const mi=document.getElementById('matriculaInput');
+    if(mi)mi.value='';
+    return;
   }
 
   if(!user.ativo){
@@ -512,13 +523,19 @@ async function login(){
     vib([80,50,80]);pinBuf='';pinRender();return;
   }
 
-  sess={user:user,robo:null,mesa:null,peca:null};
-  document.getElementById('loginMsg').textContent='';
-  pinClear();
-  document.getElementById('setupUserName').textContent=sess.user.nome;
-  document.getElementById('btnAdmin').style.display=(sess.user.role==='supervisor'||sess.user.role==='admin')?'flex':'none';
-  await renderSetup();show('v-setup');vib(50);
-  toast('Bem-vindo, '+sess.user.nome.split(' ')[0]+'!');
+  try {
+    sess={user:user,robo:null,mesa:null,peca:null};
+    document.getElementById('loginMsg').textContent='';
+    pinClear();
+    document.getElementById('setupUserName').textContent=sess.user.nome;
+    document.getElementById('btnAdmin').style.display=(sess.user.role==='supervisor'||sess.user.role==='admin')?'flex':'none';
+    await renderSetup();show('v-setup');vib(50);
+    toast('Bem-vindo, '+sess.user.nome.split(' ')[0]+'!');
+  } catch(e) {
+    console.error('Erro no login:', e);
+    toast('Erro ao entrar. Tente novamente.');
+    pinBuf='';pinRender();
+  }
 }
 function logout(){sess=null;selUser=null;show('v-login');renderUserList()}
 
@@ -739,10 +756,24 @@ async function resetApp(){
 }
 
 async function loginPelaMatriculaInput(){
-  const matricula=document.getElementById('matriculaInput').value.trim();
+  let matricula=document.getElementById('matriculaInput').value.trim();
   if(!matricula){toast('Digite sua matrícula');return}
+
+  // Normalizar
+  matricula=String(matricula).replace(/^0+/, '').trim();
+
+  // Feedback visual
+  const btn=document.getElementById('btnLoginMatricula');
+  const oldText=btn.innerHTML;
+  btn.innerHTML='<span class="ic" data-ic="refresh"></span>ENTRANDO...';
+  btn.disabled=true;
+
   pinBuf=matricula;
   await login();
+
+  // Restaurar botão
+  btn.innerHTML=oldText;
+  btn.disabled=false;
 }
 
 async function criarUsuarioComMatriculaEscolhida(){
