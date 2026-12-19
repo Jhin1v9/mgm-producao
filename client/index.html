@@ -990,12 +990,20 @@ async function rejeitarSolicitacao(id){
 }
 
 async function criarUsuarioPadrao(){
-  // Criar usuário Abner (Owner/Admin) com matrícula 0801 se não existir
   const usuarios=await getUsuarios();
-  const existe=usuarios.find(u=>String(u.matricula)==='801'||String(u.matricula)==='0801');
-  if(!existe){
-    await dbPut('usuarios',{id:uuid(),nome:'Abner Gabriel',role:'owner',matricula:'0801',ativo:true,createdAt:Date.now()});
-    console.log('Usuário Owner criado: Abner Gabriel, matrícula 0801');
+
+  // Abner — Owner SUPREMO (nível 100)
+  const abner=usuarios.find(u=>String(u.matricula)==='801'||String(u.matricula)==='0801');
+  if(!abner){
+    await dbPut('usuarios',{id:uuid(),nome:'Abner Gabriel',role:'owner',nivel:100,matricula:'0801',ativo:true,createdAt:Date.now()});
+    console.log('Owner criado: Abner Gabriel (0801), nível 100');
+  }
+
+  // Elias — Admin (nível 80)
+  const elias=usuarios.find(u=>String(u.matricula)==='2840');
+  if(!elias){
+    await dbPut('usuarios',{id:uuid(),nome:'Elias Israel Mendes',role:'admin',nivel:80,matricula:'2840',ativo:true,createdAt:Date.now()});
+    console.log('Admin criado: Elias Israel Mendes (2840), nível 80');
   }
 }
 
