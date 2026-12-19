@@ -161,6 +161,9 @@ label{font-size:11px;color:var(--mut);display:block;margin-bottom:4px;
       <span class="ic" data-ic="check"></span>ENTRAR
     </button>
   </div>
+  <button class="btn-big btn-gray" style="margin-top:10px" onclick="show('v-escolhermatricula')">
+    <span class="ic" data-ic="user"></span>Primeiro acesso? Escolha sua matrícula
+  </button>
   <button class="btn-big btn-orange" style="margin-top:10px" onclick="show('v-novousuario')">
     <span class="ic" data-ic="plus"></span>Novo usuário (Admin)
   </button>
@@ -323,6 +326,30 @@ label{font-size:11px;color:var(--mut);display:block;margin-bottom:4px;
 <div class="view" id="v-hist">
   <div class="topbar"><button class="btn-mini" onclick="show('v-contador')"><span class="ic" data-ic="back"></span>Voltar</button><h1>Historico (hoje)</h1></div>
   <div id="histList"></div>
+</div>
+
+<!-- ESCOLHER MATRÍCULA (PRIMEIRO ACESSO) -->
+<div class="view" id="v-escolhermatricula">
+  <div class="topbar">
+    <button class="btn-mini" onclick="show('v-login')"><span class="ic" data-ic="back"></span>Voltar</button>
+    <h1>Primeiro acesso</h1>
+  </div>
+  <div class="sub">Escolha seu número de matrícula. Este número será seu login único.</div>
+  <div class="card">
+    <label>NOME COMPLETO *</label>
+    <input id="emNome" placeholder="Ex: Abner Gabriel Ribeiro Mendes" autocomplete="off">
+    <label>ESCOLHA SUA MATRÍCULA *</label>
+    <input id="emMatricula" type="number" maxlength="6" placeholder="Ex: 2838" style="font-size:28px;text-align:center;letter-spacing:6px;">
+    <div class="sub" style="margin-top:4px;">Escolha um número de 1 a 6 dígitos que você memorize fácil</div>
+    <label>FUNÇÃO *</label>
+    <select id="emRole">
+      <option value="operario">Operário</option>
+      <option value="supervisor">Supervisor</option>
+    </select>
+  </div>
+  <button class="btn-big btn-green" onclick="criarUsuarioComMatriculaEscolhida()">
+    <span class="ic" data-ic="check"></span>CONFIRMAR MINHA MATRÍCULA
+  </button>
 </div>
 
 <!-- ADMIN -->
@@ -714,6 +741,27 @@ async function resetApp(){
 async function loginPelaMatriculaInput(){
   const matricula=document.getElementById('matriculaInput').value.trim();
   if(!matricula){toast('Digite sua matrícula');return}
+  pinBuf=matricula;
+  await login();
+}
+
+async function criarUsuarioComMatriculaEscolhida(){
+  const nome=document.getElementById('emNome').value.trim();
+  const matricula=document.getElementById('emMatricula').value.trim();
+  const role=document.getElementById('emRole').value;
+
+  if(!nome){toast('Nome obrigatório');return}
+  if(!matricula||matricula.length<1){toast('Escolha sua matrícula');return}
+  if(matricula.length>6){toast('Matrícula deve ter no máximo 6 dígitos');return}
+
+  const usuarios=await getUsuarios();
+  if(usuarios.find(u=>u.nome.toLowerCase()===nome.toLowerCase())){toast('Nome já existe');return}
+  if(usuarios.find(u=>u.matricula===matricula)){toast('Matrícula já usada. Escolha outra.');return}
+
+  await dbPut('usuarios',{id:uuid(),nome,role,matricula,ativo:true,createdAt:Date.now()});
+  toast('Matrícula '+matricula+' registrada!');vib(50);
+
+  // Logar automaticamente
   pinBuf=matricula;
   await login();
 }
