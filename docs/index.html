@@ -155,13 +155,13 @@ label{font-size:11px;color:var(--mut);display:block;margin-bottom:4px;
     </div>
     <!-- SELETOR DE IDIOMAS -->
     <div style="display:flex;gap:6px;" id="langSelector">
-      <button onclick="setLang('pt')" style="background:none;border:2px solid var(--orange);border-radius:6px;padding:4px;cursor:pointer;" title="Português">
+      <button onclick="setLang('pt', event)" style="background:none;border:2px solid var(--orange);border-radius:6px;padding:4px;cursor:pointer;" title="Português">
         <svg width="28" height="20" viewBox="0 0 28 20"><rect width="28" height="20" fill="#009C3B"/><polygon points="14,4 24,10 14,16 4,10" fill="#FFDF00"/><circle cx="14" cy="10" r="4" fill="#002776"/></svg>
       </button>
-      <button onclick="setLang('es')" style="background:none;border:2px solid #e5e7eb;border-radius:6px;padding:4px;cursor:pointer;" title="Español">
+      <button onclick="setLang('es', event)" style="background:none;border:2px solid #e5e7eb;border-radius:6px;padding:4px;cursor:pointer;" title="Español">
         <svg width="28" height="20" viewBox="0 0 28 20"><rect width="28" height="20" fill="#AA151B"/><rect y="5" width="28" height="10" fill="#F1BF00"/></svg>
       </button>
-      <button onclick="setLang('ca')" style="background:none;border:2px solid #e5e7eb;border-radius:6px;padding:4px;cursor:pointer;" title="Català">
+      <button onclick="setLang('ca', event)" style="background:none;border:2px solid #e5e7eb;border-radius:6px;padding:4px;cursor:pointer;" title="Català">
         <svg width="28" height="20" viewBox="0 0 810 540" preserveAspectRatio="xMidYMid meet">
         <rect width="810" height="540" fill="#FCDD09"/>
         <rect y="0" width="810" height="60" fill="#DA121A"/>
@@ -505,6 +505,7 @@ function renderIcons(root){(root||document).querySelectorAll('[data-ic]').forEac
 /* ================= IndexedDB ================= */
 let db;
 function openDB(){return new Promise((res,rej)=>{
+  console.log('[DB] Abrindo IndexedDB...');
   const r=indexedDB.open('tasukete',6);
   r.onupgradeneeded=e=>{
     const d=e.target.result;
@@ -518,8 +519,8 @@ function openDB(){return new Promise((res,rej)=>{
     if(!d.objectStoreNames.contains('turno_usuarios')) d.createObjectStore('turno_usuarios',{keyPath:'id'});
     if(!d.objectStoreNames.contains('motivos_parada')) d.createObjectStore('motivos_parada',{keyPath:'id'});
   };
-  r.onsuccess=e=>{db=e.target.result;res()};
-  r.onerror=rej;
+  r.onsuccess=e=>{db=e.target.result;console.log('[DB] IndexedDB aberto com sucesso');res()};
+  r.onerror=(e)=>{console.error('[DB] ERRO ao abrir IndexedDB:', e.target.error);rej(e.target.error)};
 })}
 function tx(store,mode='readonly'){return db.transaction(store,mode).objectStore(store)}
 function dbPut(store,obj){return new Promise((res,rej)=>{const r=tx(store,'readwrite').put(obj);r.onsuccess=res;r.onerror=rej})}
@@ -546,7 +547,14 @@ function turnoAtual(){const h=new Date().getHours();
 function hoje(){return new Date().toISOString().slice(0,10)}
 
 /* ================= USUÁRIOS ================= */
-async function getUsuarios(){return dbAll('usuarios')}
+async function getUsuarios(){
+  console.log('[DB] getUsuarios() chamado, db:', typeof db);
+  if(!db){
+    console.error('[DB] ERRO: db não está inicializado!');
+    throw new Error('IndexedDB não inicializado');
+  }
+  return dbAll('usuarios');
+}
 async function renderUserList(){
   const usuarios=await getUsuarios();
   const div=document.getElementById('userList');
@@ -2101,7 +2109,7 @@ function t(key) {
   return i18n[currentLang][key] || i18n['pt'][key] || key;
 }
 
-function setLang(lang) {
+function setLang(lang, event) {
   currentLang = lang;
   localStorage.setItem('tasukete_lang', lang);
 
@@ -2109,7 +2117,11 @@ function setLang(lang) {
   document.querySelectorAll('#langSelector button').forEach(btn => {
     btn.style.borderColor = '#e5e7eb';
   });
-  event.target.style.borderColor = 'var(--orange)';
+  if(event && event.target) {
+    event.target.style.borderColor = 'var(--orange)';
+  }
+
+  console.log('[i18n] Idioma alterado para:', lang);
 
   // Atualizar textos
   aplicarTraducoes();
