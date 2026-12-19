@@ -289,6 +289,9 @@ label{font-size:11px;color:var(--mut);display:block;margin-bottom:4px;
       <div>Paradas<br><b id="nPar">0</b></div>
     </div>
   </div>
+  <button class="btn-big btn-gray" style="margin-top:12px;" onclick="fimDeTurno()">
+    <span class="ic" data-ic="check"></span>FIM DE TURNO
+  </button>
 </div>
 
 <!-- REGISTRO -->
@@ -427,7 +430,7 @@ function renderIcons(root){(root||document).querySelectorAll('[data-ic]').forEac
 /* ================= IndexedDB ================= */
 let db;
 function openDB(){return new Promise((res,rej)=>{
-  const r=indexedDB.open('tasukete',4);
+  const r=indexedDB.open('tasukete',5);
   r.onupgradeneeded=e=>{
     const d=e.target.result;
     if(!d.objectStoreNames.contains('pecas')) d.createObjectStore('pecas',{keyPath:'id'});
@@ -436,6 +439,8 @@ function openDB(){return new Promise((res,rej)=>{
     if(!d.objectStoreNames.contains('usuarios')) d.createObjectStore('usuarios',{keyPath:'id'});
     if(!d.objectStoreNames.contains('solicitacoes')) d.createObjectStore('solicitacoes',{keyPath:'id'});
     if(!d.objectStoreNames.contains('logs')) d.createObjectStore('logs',{keyPath:'id'});
+    if(!d.objectStoreNames.contains('turnos')) d.createObjectStore('turnos',{keyPath:'id'});
+    if(!d.objectStoreNames.contains('turno_usuarios')) d.createObjectStore('turno_usuarios',{keyPath:'id'});
   };
   r.onsuccess=e=>{db=e.target.result;res()};
   r.onerror=rej;
@@ -618,6 +623,23 @@ async function login(){
       deviceDados: deviceInfo.dados,
       ip: ip
     });
+
+    // SISTEMA DE TURNOS: Registrar usuário no turno
+    let turno=await getTurnoAberto();
+    if(!turno){
+      turno=await criarTurno();
+    }
+    await registrarUsuarioNoTurno(turno.id,user.id);
+
+    // Detectar parceiros
+    const parceiros=await detectarParceiros(turno.id,user.id);
+    if(parceiros.length>0){
+      toast('Parceiro no turno: '+parceiros[0].nome);
+      await registrarLog('parceria', 'Parceria detectada: '+user.nome+' + '+parceiros[0].nome, {
+        turnoId:turno.id,
+        parceiros:[user.id,parceiros[0].id]
+      });
+    }
 
   } catch(e) {
     console.error('[LOGIN] ERRO:', e);
@@ -1130,6 +1152,122 @@ async function getIPAddress(){
     } catch(e2) {
       return 'unknown';
     }
+  }
+}
+
+/* ================= SISTEMA DE TURNOS ================= */
+function getTurnoAtual(){
+  const h=new Date().getHours();
+  if(h>=6&&h<14)return{tipo:'matutino',inicio:6,fim:14};
+  if(h>=14&&h<22)return{tipo:'vespertino',inicio:14,fim:22};
+  return{tipo:'noturno',inicio:22,fim:6};
+}
+
+async function getTurnoAberto(){
+  const turnos=await dbAll('turnos');
+  const hoje=new Date().toISOString().slice(0,10);
+  const turnoInfo=getTurnoAtual();
+  return turnos.find(t=>t.data===hoje&&t.tipo===turnoInfo.tipo&&t.status==='aberto');
+}
+
+async function criarTurno(){
+  const turnoInfo=getTurnoAtual();
+  const hoje=new Date().toISOString().slice(0,10);
+  const turno={
+    id:uuid(),
+    data:hoje,
+    tipo:turnoInfo.tipo,
+    inicio:Date.now(),
+    fim:null,
+    status:'aberto',
+    usuarios:[]
+  };
+  await dbPut('turnos',turno);
+  console.log('[TURNO] Criado:',turno.tipo,hoje);
+  return turno;
+}
+
+async function registrarUsuarioNoTurno(turnoId,usuarioId){
+  const registro={
+    id:uuid(),
+    turno_id:turnoId,
+    usuario_id:usuarioId,
+    login_at:Date.now(),
+    logout_at:null,
+    status:'ativo',
+    intervalos:[],
+    fim_turno_solicitado:false
+  };
+  await dbPut('turno_usuarios',registro);
+  console.log('[TURNO] Usuário registrado no turno');
+  return registro;
+}
+
+async function getUsuariosAtivosNoTurno(turnoId){
+  const regs=await dbAll('turno_usuarios');
+  const usuarios=await getUsuarios();
+  return regs
+    .filter(r=>r.turno_id===turnoId&&r.status==='ativo'&&!r.logout_at)
+    .map(r=>{
+      const u=usuarios.find(x=>x.id===r.usuario_id);
+      return u?{...u,registro_id:r.id,login_at:r.login_at}:null;
+    })
+    .filter(Boolean);
+}
+
+async function detectarParceiros(turnoId,usuarioAtualId){
+  const ativos=await getUsuariosAtivosNoTurno(turnoId);
+  const parceiros=ativos.filter(u=>u.id!==usuarioAtualId);
+  return parceiros;
+}
+
+async function solicitarFimTurno(turnoId,usuarioId){
+  const regs=await dbAll('turno_usuarios');
+  const reg=regs.find(r=>r.turno_id===turnoId&&r.usuario_id===usuarioId&&!r.logout_at);
+  if(reg){
+    reg.fim_turno_solicitado=true;
+    reg.fim_turno_at=Date.now();
+    await dbPut('turno_usuarios',reg);
+  }
+
+  // Verificar se todos solicitaram
+  const todos=regs.filter(r=>r.turno_id===turnoId&&!r.logout_at);
+  const todosSolicitaram=todos.every(r=>r.fim_turno_solicitado);
+
+  if(todosSolicitaram&&todos.length>0){
+    // Encerrar turno
+    const turnos=await dbAll('turnos');
+    const turno=turnos.find(t=>t.id===turnoId);
+    if(turno){
+      turno.status='fechado';
+      turno.fim=Date.now();
+      await dbPut('turnos',turno);
+      console.log('[TURNO] Turno encerrado:',turno.tipo);
+    }
+    return true; // Turno encerrado
+  }
+  return false; // Aguardando outros
+}
+
+async function fimDeTurno(){
+  if(!sess)return;
+
+  const turno=await getTurnoAberto();
+  if(!turno){
+    toast('Nenhum turno aberto');
+    return;
+  }
+
+  const encerrado=await solicitarFimTurno(turno.id,sess.user.id);
+
+  if(encerrado){
+    toast('Turno encerrado! Gerando relatório...');
+    await registrarLog('fim_turno', 'Turno '+turno.tipo+' encerrado por '+sess.user.nome, {turnoId:turno.id});
+    // Aqui vai gerar o relatório (próximo patch)
+    logout();
+  } else {
+    toast('Aguardando parceiro confirmar fim de turno...');
+    await registrarLog('fim_turno_solicitado', sess.user.nome+' solicitou fim de turno', {turnoId:turno.id});
   }
 }
 
