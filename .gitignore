@@ -4,3 +4,6 @@ node_modules/
 uploads/
 .DS_Store
 Thumbs.db
+.supabase-creds.json 
+.env.production 
+.env.development
