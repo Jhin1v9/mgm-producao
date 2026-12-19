@@ -70,17 +70,20 @@ const router = createRouter({
   routes
 })
 
-// Guard de navegação
-router.beforeEach((to, from, next) => {
+// Guard de navegação — restaura sessão ANTES de verificar permissões
+router.beforeEach(async (to, from, next) => {
   const auth = useAuthStore()
 
-  // Verificar se rota requer autenticação
+  // Restaura sessão salva antes de qualquer verificação (evita bounce login↔workspace)
+  if (!auth.user) {
+    try { await auth.checkSession() } catch (e) { /* sessão inválida, segue */ }
+  }
+
   if (to.meta.requiresAuth && !auth.isLoggedIn) {
     next('/login')
     return
   }
 
-  // Verificar se rota requer admin/owner
   if (to.meta.requiresAdmin && !auth.isAdmin) {
     next('/producao')
     return
