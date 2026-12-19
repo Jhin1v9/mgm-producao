@@ -20,15 +20,18 @@ export const subscribeToTable = (table, callback, filter = null) => {
 }
 
 export const signInWithMatricula = async (matricula) => {
-  const { data, error } = await supabase
-    .from('usuarios')
-    .select('*')
-    .eq('matricula', matricula)
-    .eq('ativo', true)
-    .single()
-
-  if (error) throw error
-  return data
+  // tenta as duas variantes: com e sem zero a esquerda (0801 e 801)
+  const variants = [...new Set([String(matricula), String(matricula).replace(/^0+/, '')])]
+  for (const v of variants) {
+    const { data, error } = await supabase
+      .from('usuarios')
+      .select('*')
+      .eq('matricula', v)
+      .eq('ativo', true)
+      .single()
+    if (!error && data) return data
+  }
+  throw new Error('Matrícula não encontrada')
 }
 
 export const fetchTable = async (table, filters = {}) => {
