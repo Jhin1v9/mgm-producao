@@ -1,4 +1,4 @@
-# MGM PROducao — Sistema de Gestao de Producao (Solda Robotizada)
+# Tasukete Robots — Sistema de Gestao de Producao (Solda Robotizada)
 
 Contador de pecas com foto obrigatoria para a area de solda robotizada
 FANUC da Ferros Planes (celulas MGM). PWA offline-first.

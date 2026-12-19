@@ -1,4 +1,4 @@
--- MGM Producao — Schema PostgreSQL (Fase C)
+-- Tasukete Robots — Schema PostgreSQL (Fase C)
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
 CREATE TABLE usuarios (
