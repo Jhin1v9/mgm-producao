@@ -1,0 +1,206 @@
+[
+  {
+    "ok": true,
+    "first": "-- TASUKETE ROBOTS — Schema Supabase -- Execute no SQL ",
+    "status": 201,
+    "err": ""
+  },
+  {
+    "ok": false,
+    "first": "-- Tabela de produção CREATE TABLE IF NOT EXISTS produc",
+    "status": 400,
+    "err": "{\"message\":\"Failed to run sql query: ERROR:  42P01: relation \\\"pecas\\\" does not exist\\n\"}"
+  },
+  {
+    "ok": true,
+    "first": "-- Tabela de peças CREATE TABLE IF NOT EXISTS pecas ( ",
+    "status": 201,
+    "err": ""
+  },
+  {
+    "ok": true,
+    "first": "-- Tabela de logs CREATE TABLE IF NOT EXISTS logs ( i",
+    "status": 201,
+    "err": ""
+  },
+  {
+    "ok": true,
+    "first": "-- Tabela de turnos CREATE TABLE IF NOT EXISTS turnos (",
+    "status": 201,
+    "err": ""
+  },
+  {
+    "ok": true,
+    "first": "-- Tabela de turno_usuarios CREATE TABLE IF NOT EXISTS ",
+    "status": 201,
+    "err": ""
+  },
+  {
+    "ok": true,
+    "first": "-- Tabela de dispositivos CREATE TABLE IF NOT EXISTS di",
+    "status": 201,
+    "err": ""
+  },
+  {
+    "ok": true,
+    "first": "-- Tabela de solicitações de dispositivo CREATE TABLE I",
+    "status": 201,
+    "err": ""
+  },
+  {
+    "ok": true,
+    "first": "-- Tabela de chat mensagens CREATE TABLE IF NOT EXISTS ",
+    "status": 201,
+    "err": ""
+  },
+  {
+    "ok": true,
+    "first": "-- Tabela de chat conversas CREATE TABLE IF NOT EXISTS ",
+    "status": 201,
+    "err": ""
+  },
+  {
+    "ok": true,
+    "first": "-- Tabela de pedidos CREATE TABLE IF NOT EXISTS pedidos",
+    "status": 201,
+    "err": ""
+  },
+  {
+    "ok": true,
+    "first": "-- Índices CREATE INDEX IF NOT EXISTS idx_usuarios_matr",
+    "status": 201,
+    "err": ""
+  },
+  {
+    "ok": false,
+    "first": "CREATE INDEX IF NOT EXISTS idx_producao_dia ON producao",
+    "status": 400,
+    "err": "{\"message\":\"Failed to run sql query: ERROR:  42P01: relation \\\"producao\\\" does not exist\\n\"}"
+  },
+  {
+    "ok": false,
+    "first": "CREATE INDEX IF NOT EXISTS idx_producao_user ON produca",
+    "status": 400,
+    "err": "{\"message\":\"Failed to run sql query: ERROR:  42P01: relation \\\"producao\\\" does not exist\\n\"}"
+  },
+  {
+    "ok": true,
+    "first": "CREATE INDEX IF NOT EXISTS idx_logs_created ON logs(cre",
+    "status": 201,
+    "err": ""
+  },
+  {
+    "ok": true,
+    "first": "CREATE INDEX IF NOT EXISTS idx_dispositivos_user ON dis",
+    "status": 201,
+    "err": ""
+  },
+  {
+    "ok": true,
+    "first": "-- Row Level Security (RLS) ALTER TABLE usuarios ENABLE",
+    "status": 201,
+    "err": ""
+  },
+  {
+    "ok": false,
+    "first": "ALTER TABLE producao ENABLE ROW LEVEL SECURITY;",
+    "status": 400,
+    "err": "{\"message\":\"Failed to run sql query: ERROR:  42P01: relation \\\"producao\\\" does not exist\\n\"}"
+  },
+  {
+    "ok": true,
+    "first": "ALTER TABLE logs ENABLE ROW LEVEL SECURITY;",
+    "status": 201,
+    "err": ""
+  },
+  {
+    "ok": true,
+    "first": "-- Políticas RLS (permissões) CREATE POLICY \"Usuários p",
+    "status": 201,
+    "err": ""
+  },
+  {
+    "ok": true,
+    "first": "CREATE POLICY \"Owner pode inserir\" ON usuarios FOR INSE",
+    "status": 201,
+    "err": ""
+  },
+  {
+    "ok": true,
+    "first": "CREATE POLICY \"Owner pode atualizar\" ON usuarios FOR UP",
+    "status": 201,
+    "err": ""
+  },
+  {
+    "ok": false,
+    "first": "CREATE POLICY \"Produção visível para todos\" ON producao",
+    "status": 400,
+    "err": "{\"message\":\"Failed to run sql query: ERROR:  42P01: relation \\\"producao\\\" does not exist\\n\"}"
+  },
+  {
+    "ok": false,
+    "first": "CREATE POLICY \"Usuários podem inserir produção\" ON prod",
+    "status": 400,
+    "err": "{\"message\":\"Failed to run sql query: ERROR:  42P01: relation \\\"producao\\\" does not exist\\n\"}"
+  },
+  {
+    "ok": true,
+    "first": "CREATE POLICY \"Logs visíveis para admins\" ON logs FOR S",
+    "status": 201,
+    "err": ""
+  },
+  {
+    "ok": true,
+    "first": "CREATE POLICY \"Sistema pode inserir logs\" ON logs FOR I",
+    "status": 201,
+    "err": ""
+  },
+  {
+    "ok": false,
+    "first": "-- Realtime ALTER PUBLICATION supabase_realtime ADD TAB",
+    "status": 400,
+    "err": "{\"message\":\"Failed to run sql query: ERROR:  42P01: relation \\\"producao\\\" does not exist\\n\"}"
+  },
+  {
+    "ok": true,
+    "first": "ALTER PUBLICATION supabase_realtime ADD TABLE chat_mens",
+    "status": 201,
+    "err": ""
+  },
+  {
+    "ok": true,
+    "first": "ALTER PUBLICATION supabase_realtime ADD TABLE pedidos;",
+    "status": 201,
+    "err": ""
+  },
+  {
+    "ok": true,
+    "first": "ALTER PUBLICATION supabase_realtime ADD TABLE solicitac",
+    "status": 201,
+    "err": ""
+  },
+  {
+    "ok": true,
+    "first": "-- Função pra atualizar updated_at CREATE OR REPLACE FU",
+    "status": 201,
+    "err": ""
+  },
+  {
+    "ok": true,
+    "first": "-- Triggers CREATE TRIGGER update_usuarios_updated_at B",
+    "status": 201,
+    "err": ""
+  },
+  {
+    "ok": true,
+    "first": "CREATE TRIGGER update_pedidos_updated_at BEFORE UPDATE ",
+    "status": 201,
+    "err": ""
+  },
+  {
+    "ok": true,
+    "first": "-- Dados iniciais INSERT INTO usuarios (nome, matricula",
+    "status": 201,
+    "err": ""
+  }
+]
