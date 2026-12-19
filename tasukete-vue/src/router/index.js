@@ -8,6 +8,8 @@ import Workspace from '../views/Workspace.vue'
 import Admin from '../views/Admin.vue'
 import Chat from '../views/Chat.vue'
 import Pedidos from '../views/Pedidos.vue'
+import Relatorio from '../views/Relatorio.vue'
+import Calendario from '../views/Calendario.vue'
 
 const routes = [
   { path: '/', redirect: '/login' },
@@ -41,6 +43,18 @@ const routes = [
     name: 'Pedidos', 
     component: Pedidos,
     meta: { requiresAuth: true }
+  },
+  { 
+    path: '/relatorio', 
+    name: 'Relatorio', 
+    component: Relatorio,
+    meta: { requiresAuth: true }
+  },
+  { 
+    path: '/calendario', 
+    name: 'Calendario', 
+    component: Calendario,
+    meta: { requiresAuth: true, requiresAdmin: true }
   },
 ]
 
