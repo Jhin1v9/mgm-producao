@@ -190,28 +190,6 @@ label{font-size:11px;color:var(--mut);display:block;margin-bottom:4px;
   </button>
 </div>
 
-<!-- LOGIN: PIN DO USUÁRIO SELECIONADO -->
-<div class="view" id="v-pin">
-  <div class="topbar">
-    <button class="btn-mini" onclick="show('v-login')"><span class="ic" data-ic="back"></span>Voltar</button>
-    <div class="user-tag" id="pinUserName">—</div>
-  </div>
-  <div class="sub">Digite seu PIN</div>
-  <div class="pin-display" id="pinDisplay">____</div>
-  <div class="pin-pad" style="grid-template-columns:repeat(3,1fr);gap:8px;">
-    <button onclick="pinAdd(1)">1</button><button onclick="pinAdd(2)">2</button><button onclick="pinAdd(3)">3</button>
-    <button onclick="pinAdd(4)">4</button><button onclick="pinAdd(5)">5</button><button onclick="pinAdd(6)">6</button>
-    <button onclick="pinAdd(7)">7</button><button onclick="pinAdd(8)">8</button><button onclick="pinAdd(9)">9</button>
-    <button onclick="pinClear()" style="background:#dc2626;color:#fff;">C</button>
-    <button onclick="pinAdd(0)">0</button>
-    <button onclick="pinDel()" style="background:#4b5563;color:#fff;">⌫</button>
-  </div>
-  <button class="btn-big btn-green" style="margin-top:12px;" onclick="login()">
-    <span class="ic" data-ic="check"></span>ENTRAR
-  </button>
-  <div class="sub" id="loginMsg" style="margin-top:12px;text-align:center"></div>
-</div>
-
 <!-- NOVO USUÁRIO -->
 <div class="view" id="v-novousuario">
   <div class="topbar">
@@ -616,159 +594,9 @@ async function criarUsuario(){
 /* ================= LOGIN PIN ================= */
 let pinBuf='';
 const MATRICULA_LEN=6;
-function pinRender(){let s='';for(let i=0;i<MATRICULA_LEN;i++)s+=(pinBuf[i]||'_')+' ';document.getElementById('pinDisplay').textContent=s.trim()}
-function pinAdd(n){if(pinBuf.length<MATRICULA_LEN){pinBuf+=n;pinRender()}}
-function pinDel(){pinBuf=pinBuf.slice(0,-1);pinRender()}
-function pinClear(){pinBuf='';pinRender()}
-let tentativasLogin=0;
-const MAX_TENTATIVAS=5;
 
-async function login(){
-  console.log('[LOGIN] ========== LOGIN INICIADO ==========');
-  console.log('[LOGIN] pinBuf:', pinBuf);
-  console.log('[LOGIN] tentativasLogin:', tentativasLogin);
 
-  if(tentativasLogin>=MAX_TENTATIVAS){
-    toast('Muitas tentativas. Aguarde 5 minutos.');
-    document.getElementById('loginMsg').textContent='Bloqueado por excesso de tentativas';
-    return;
-  }
-  let matricula=pinBuf;
-  console.log('[LOGIN] pinBuf:', matricula);
 
-  if(!matricula||matricula.length<1){
-    toast('Digite sua matrícula');
-    document.getElementById('loginMsg').textContent='Digite sua matrícula';
-    return;
-  }
-
-  // Normalizar: remover zeros à esquerda e espaços
-  matricula=String(matricula).replace(/^0+/, '').trim();
-  console.log('[LOGIN] matricula normalizada:', matricula);
-
-  console.log('[LOGIN] Buscando usuários no IndexedDB...');
-  const usuarios=await getUsuarios();
-  console.log('[LOGIN] Usuários encontrados:', usuarios.length);
-  console.log('[LOGIN] Lista de usuários:', usuarios.map(u=>u.matricula+'-'+u.nome).join(', '));
-
-  console.log('[LOGIN] Procurando matrícula:', matricula);
-  const user=usuarios.find(u=>String(u.matricula).replace(/^0+/, '')===matricula);
-  console.log('[LOGIN] Resultado da busca:', user ? 'ENCONTRADO: '+user.nome : 'NÃO ENCONTRADO');
-
-  if(!user){
-    tentativasLogin++;
-    document.getElementById('loginMsg').textContent='Matrícula não encontrada ('+tentativasLogin+'/'+MAX_TENTATIVAS+')';
-    vib([80,50,80]);pinBuf='';pinRender();
-    const mi=document.getElementById('matriculaInput');
-    if(mi)mi.value='';
-
-    // Log de login falho
-    const deviceInfo = await getDeviceFingerprint();
-    const ip = await getIPAddress();
-    await registrarLog('login_falho', 'Tentativa de login com matrícula: ' + matricula, {
-      matriculaTentada: matricula,
-      motivo: 'Matrícula não encontrada',
-      deviceFingerprint: deviceInfo.fingerprint,
-      deviceDados: deviceInfo.dados,
-      ip: ip
-    });
-    return;
-  }
-
-  if(!user.ativo){
-    document.getElementById('loginMsg').textContent='Usuário desativado';
-    vib([80,50,80]);pinBuf='';pinRender();
-
-    // Log de login falho (usuário desativado)
-    const deviceInfo = await getDeviceFingerprint();
-    const ip = await getIPAddress();
-    await registrarLog('login_falho', 'Tentativa de login com usuário desativado: ' + user.nome, {
-      matriculaTentada: matricula,
-      motivo: 'Usuário desativado',
-      deviceFingerprint: deviceInfo.fingerprint,
-      deviceDados: deviceInfo.dados,
-      ip: ip
-    });
-    return;
-  }
-
-  console.log('[LOGIN] Iniciando bloco try...');
-  try {
-    tentativasLogin=0;
-    console.log('[LOGIN] Usuário válido, criando sessão...');
-    sess={user:user,robo:null,mesa:null,peca:null};
-    document.getElementById('loginMsg').textContent='';
-    pinClear();
-
-    // Salvar sessão no localStorage pra não perder
-    localStorage.setItem('tasukete_sess', JSON.stringify({userId:user.id, ts:Date.now(), expires:Date.now()+12*60*60*1000}));
-
-    // Lembrar usuário (aparecer na lista da tela de login)
-    lembrarUsuario(user.id);
-
-    document.getElementById('setupUserName').textContent=sess.user.nome;
-    document.getElementById('btnAdmin').style.display=(sess.user.role==='supervisor'||sess.user.role==='admin'||sess.user.role==='owner')?'flex':'none';
-
-    console.log('[LOGIN] Renderizando setup...');
-
-    // Se for Owner ou Supervisor, redirecionar pro Workspace
-    if(user.role==='owner'||user.role==='supervisor'){
-      console.log('[LOGIN] Redirecionando pro Workspace...');
-      localStorage.setItem('tasukete_sess', JSON.stringify({
-        userId:user.id, 
-        userNome:user.nome,
-        role:user.role,
-        ts:Date.now(), 
-        expires:Date.now()+12*60*60*1000
-      }));
-      window.location.href='workspace.html';
-      return;
-    }
-
-    await renderSetup();
-    console.log('[LOGIN] Mostrando v-setup...');
-    show('v-setup');
-    vib(50);
-    toast('Bem-vindo, '+sess.user.nome.split(' ')[0]+'!');
-
-    // Registrar log de login com device info
-    const deviceInfo = await getDeviceFingerprint();
-    const ip = await getIPAddress();
-    await registrarLog('login', user.nome+' entrou no sistema', {
-      userId:user.id, 
-      matricula:user.matricula,
-      deviceFingerprint: deviceInfo.fingerprint,
-      deviceDados: deviceInfo.dados,
-      ip: ip
-    });
-
-    // SISTEMA DE TURNOS: Registrar usuário no turno
-    let turno=await getTurnoAberto();
-    if(!turno){
-      turno=await criarTurno();
-    }
-    await registrarUsuarioNoTurno(turno.id,user.id);
-
-    // Detectar parceiros
-    const parceiros=await detectarParceiros(turno.id,user.id);
-    if(parceiros.length>0){
-      toast('Parceiro no turno: '+parceiros[0].nome);
-      await registrarLog('parceria', 'Parceria detectada: '+user.nome+' + '+parceiros[0].nome, {
-        turnoId:turno.id,
-        parceiros:[user.id,parceiros[0].id]
-      });
-    }
-
-  } catch(e) {
-    console.error('[LOGIN] ========== ERRO NO LOGIN ==========');
-    console.error('[LOGIN] Tipo:', e.constructor.name);
-    console.error('[LOGIN] Mensagem:', e.message);
-    console.error('[LOGIN] Stack:', e.stack);
-    document.getElementById('loginMsg').textContent='Erro ao entrar: '+e.message;
-    toast('Erro ao entrar. Tente novamente.');
-    pinBuf='';pinRender();
-  }
-}
 
 function logout(){
   if(sess){
@@ -1078,6 +906,8 @@ async function loginPelaMatriculaInput(){
   // Normalizar
   matricula=String(matricula).replace(/^0+/, '').trim();
   console.log('[LOGIN-INPUT] Matrícula normalizada:', matricula);
+  await login(matricula);
+  return;
 
   // Normalizar
   matricula=String(matricula).replace(/^0+/, '').trim();
