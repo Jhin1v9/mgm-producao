@@ -68,9 +68,11 @@
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
+import { useTurnosStore } from '../stores/turnos'
 
 const router = useRouter()
 const auth = useAuthStore()
+const turnos = useTurnosStore()
 
 const matricula = ref('')
 const erro = ref('')
@@ -123,6 +125,13 @@ const fazerLogin = async () => {
 
   try {
     const user = await auth.login(matricula.value)
+
+    // Inicializar turno
+    try {
+      await turnos.inicializarTurno(user.id)
+    } catch(e) {
+      console.error('Erro ao inicializar turno:', e)
+    }
 
     // Redirecionar baseado no role
     if (user.role === 'owner' || user.role === 'admin') {
