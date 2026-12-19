@@ -513,7 +513,7 @@ const atividadeRecente = ref([
   { tipo: 'parada', icon: '⚠️', texto: 'Parada em MGM-2 (fio enrolou)', hora: '09:48' },
 ])
 
-const equipe = ref([])
+const equipe = reactive([])
 const producao = computed(() => ({
   boas: producaoStore.contadores?.boa || 0,
   defeitos: producaoStore.contadores?.defeito || 0,
@@ -586,16 +586,17 @@ onMounted(async () => {
   try {
     const usuarios = await auth.getUsuarios()
     console.log('[WS] usuarios:', usuarios.length, usuarios.map(u=>u.nome).join(', '))
-    equipe.value = usuarios.map(u => ({
+    equipe.length = 0
+    equipe.push(...usuarios.map(u => ({
       ...u,
       status: 'active',
       mesa: '—',
       producao: 0
-    }))
-    console.log('[WS] equipe.value populado:', equipe.value.length)
+    })))
+    console.log('[WS] equipe populado:', equipe.length)
   } catch(e) {
     console.error('[WS] equipe erro:', e.message, e)
-    equipe.value = []
+    equipe.length = 0
   }
 
   // Produção
