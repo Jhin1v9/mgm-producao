@@ -10,6 +10,23 @@ export const useAuthStore = defineStore('auth', {
     tentativasLogin: 0
   }),
 
+  // Storage robusto: tenta localStorage, cai pra sessionStorage
+  _storage: {
+    get(k) {
+      try { return localStorage.getItem(k) } catch(e) {}
+      try { return sessionStorage.getItem(k) } catch(e) {}
+      return null
+    },
+    set(k, v) {
+      try { localStorage.setItem(k, v); return } catch(e) {}
+      try { sessionStorage.setItem(k, v) } catch(e) {}
+    },
+    remove(k) {
+      try { localStorage.removeItem(k) } catch(e) {}
+      try { sessionStorage.removeItem(k) } catch(e) {}
+    }
+  },
+
   getters: {
     isLoggedIn: (state) => !!state.user,
     isAdmin: (state) => state.user && ['owner', 'admin', 'supervisor'].includes(state.user.role),
@@ -35,8 +52,8 @@ export const useAuthStore = defineStore('auth', {
               ts: Date.now(),
               expires: Date.now() + 12 * 60 * 60 * 1000
             }
-            localStorage.setItem('tasukete_sess', JSON.stringify(this.sessao))
-            localStorage.setItem('tasukete_user', JSON.stringify(user))
+            this._storage.set('tasukete_sess', JSON.stringify(this.sessao))
+            this._storage.set('tasukete_user', JSON.stringify(user))
 
             // Registrar log
             await this.registrarLog('login', user.nome + ' entrou no sistema', {
@@ -84,14 +101,14 @@ export const useAuthStore = defineStore('auth', {
     logout() {
       this.user = null
       this.sessao = null
-      localStorage.removeItem('tasukete_sess')
-      localStorage.removeItem('tasukete_user')
+      this._storage.remove('tasukete_sess')
+      this._storage.remove('tasukete_user')
     },
 
     async checkSession() {
       try {
-        const sess = localStorage.getItem('tasukete_sess')
-        const user = localStorage.getItem('tasukete_user')
+        const sess = this._storage.get('tasukete_sess')
+        const user = this._storage.get('tasukete_user')
 
         if (sess && user) {
           const sessData = JSON.parse(sess)
