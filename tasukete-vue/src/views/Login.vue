@@ -149,6 +149,7 @@ import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { useTurnosStore } from '../stores/turnos'
+import FanucLogo from '../components/FanucLogo.vue'
 import { useDispositivosStore } from '../stores/dispositivos'
 import DeviceIcon from '../components/DeviceIcon.vue'
 

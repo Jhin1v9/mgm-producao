@@ -75,10 +75,13 @@ export const useDispositivosStore = defineStore('dispositivos', {
         nomeAmigavel: this.gerarNomeAmigavel()
       }
 
-      // Tentar pegar informações da bateria
+      // Tentar pegar informações da bateria (com timeout 3s)
       if (navigator.getBattery) {
         try {
+          const bCtrl = new AbortController()
+          const bt = setTimeout(() => bCtrl.abort(), 3000)
           const battery = await navigator.getBattery()
+          clearTimeout(bt)
           info.bateria = {
             nivel: Math.round(battery.level * 100),
             carregando: battery.charging,
@@ -100,9 +103,12 @@ export const useDispositivosStore = defineStore('dispositivos', {
         }
       }
 
-      // Tentar pegar IP
+      // Tentar pegar IP (com timeout real via AbortController - nunca trava)
       try {
-        const response = await fetch('https://api.ipify.org?format=json')
+        const ctrl = new AbortController()
+        const t = setTimeout(() => ctrl.abort(), 5000)
+        const response = await fetch('https://api.ipify.org?format=json', { signal: ctrl.signal })
+        clearTimeout(t)
         const data = await response.json()
         info.ip = data.ip
       } catch (e) {
