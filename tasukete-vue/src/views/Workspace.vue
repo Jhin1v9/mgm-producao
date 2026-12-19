@@ -29,7 +29,7 @@
             @click="secaoAtiva = item.id"
             :class="{ active: secaoAtiva === item.id }"
             class="nav-item">
-            <span class="nav-icon">{{ item.icon }}</span>
+            <span class="nav-icon"><component :is="item.icon" :size="18" /></span>
             <span class="nav-text">{{ item.label }}</span>
           </button>
         </div>
@@ -40,7 +40,7 @@
             @click="secaoAtiva = item.id"
             :class="{ active: secaoAtiva === item.id }"
             class="nav-item">
-            <span class="nav-icon">{{ item.icon }}</span>
+            <span class="nav-icon"><component :is="item.icon" :size="18" /></span>
             <span class="nav-text">{{ item.label }}</span>
             <span v-if="item.badge" class="nav-badge warn">{{ item.badge }}</span>
           </button>
