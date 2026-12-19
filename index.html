@@ -532,8 +532,107 @@ async function resetApp(){
   await dbClear('pecas');await dbClear('registros');toast('Resetado');show('v-login');
 }
 
+/* ================= HIERARQUIA DE PERMISSÕES ================= */
+// Níveis: owner=100, admin=80, supervisor=60, operario=40
+// REGRA: Só quem tem nível MAIOR pode alterar nível de outro
+// Owner (100) pode alterar qualquer um
+// Admin (80) pode alterar supervisor e operario, MAS NÃO owner
+// Supervisor (60) pode alterar operario, MAS NÃO admin nem owner
+
+function getNivelMaximo(userRole){
+  const niveis={owner:100,admin:80,supervisor:60,operario:40};
+  return niveis[userRole]||0;
+}
+
+function podeAlterarNivel(usuarioAtual, alvo){
+  // Owner pode alterar qualquer um (menos ele mesmo)
+  if(usuarioAtual.role==='owner' && alvo.role!=='owner') return true;
+
+  // Admin pode alterar supervisor e operario (não owner nem admin)
+  if(usuarioAtual.role==='admin' && (alvo.role==='supervisor'||alvo.role==='operario')) return true;
+
+  // Supervisor pode alterar operario
+  if(usuarioAtual.role==='supervisor' && alvo.role==='operario') return true;
+
+  return false;
+}
+
+async function alterarNivelUsuario(alvoId, novoRole){
+  if(!sess){
+    toast('Você precisa estar logado');
+    return false;
+  }
+
+  const usuarios=await getUsuarios();
+  const alvo=usuarios.find(u=>u.id===alvoId);
+
+  if(!alvo){
+    toast('Usuário não encontrado');
+    return false;
+  }
+
+  // Verificar permissão
+  if(!podeAlterarNivel(sess.user, alvo)){
+    toast('Você não tem permissão para alterar este usuário');
+    await registrarLog('permissao_negada', sess.user.nome+' tentou alterar '+alvo.nome+' para '+novoRole, {
+      usuarioAtual:sess.user.nome,
+      alvo:alvo.nome,
+      novoRole:novoRole
+    });
+    return false;
+  }
+
+  // Não pode alterar a si mesmo
+  if(alvoId===sess.user.id){
+    toast('Você não pode alterar seu próprio nível');
+    return false;
+  }
+
+  // Alterar
+  alvo.role=novoRole;
+  alvo.nivel=getNivelMaximo(novoRole);
+  alvo.alteradoPor=sess.user.nome;
+  alvo.alteradoEm=Date.now();
+  await dbPut('usuarios',alvo);
+
+  // Log
+  await registrarLog('alteracao_nivel', sess.user.nome+' alterou '+alvo.nome+' para '+novoRole, {
+    usuarioAtual:sess.user.nome,
+    alvo:alvo.nome,
+    novoRole:novoRole,
+    nivel:alvo.nivel
+  });
+
+  toast(alvo.nome+' agora é '+novoRole);
+  return true;
+}
+
 /* ================= BOOT ================= */
-(async()=>{await openDB();renderIcons();
+(async()=>{
+  await openDB();
+
+  // Criar usuários padrão se não existirem
+  try {
+    const usuarios=await dbAll('usuarios');
+
+    // Abner — Owner SUPREMO (nível 100)
+    const abner=usuarios.find(u=>String(u.matricula)==='801'||String(u.matricula)==='0801');
+    if(!abner){
+      await dbPut('usuarios',{id:Date.now()+'-abner',nome:'Abner Gabriel',role:'owner',nivel:100,matricula:'0801',ativo:true,createdAt:Date.now()});
+      console.log('Owner criado: Abner Gabriel (0801)');
+    }
+
+    // Elias — Admin (nível 80)
+    const elias=usuarios.find(u=>String(u.matricula)==='2840');
+    if(!elias){
+      await dbPut('usuarios',{id:Date.now()+'-elias',nome:'Elias Israel Mendes',role:'admin',nivel:80,matricula:'2840',ativo:true,createdAt:Date.now()});
+      console.log('Admin criado: Elias Israel Mendes (2840)');
+    }
+  } catch(e) {
+    console.error('Erro ao criar usuários padrão:', e);
+  }
+
+  renderIcons();
   const obs=new MutationObserver(()=>{if(document.getElementById('v-hist').classList.contains('on'))renderHist()});
   obs.observe(document.getElementById('v-hist'),{attributes:true});
   pinRender();
