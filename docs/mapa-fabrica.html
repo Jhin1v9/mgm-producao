@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Tasukete Robots — Mapa da Fábrica</title>
+<style>
+:root{
+  --bg:#f5f6f8; --card:#ffffff; --border:#d5d9e0;
+  --txt:#1c2330; --mut:#67707e;
+  --orange:#e87722;
+  --green:#16a34a; --red:#dc2626; --yellow:#d97706; --gray:#9ca3af;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--txt);
+  min-height:100vh;padding:16px;user-select:none;touch-action:manipulation}
+.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.brand{font-size:22px;font-weight:bold;text-transform:uppercase;letter-spacing:1px}
+.brand span{color:var(--orange)}
+.sub{color:var(--mut);font-size:12px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;
+  padding:16px;margin-bottom:16px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px;font-size:12px}
+.legend-item{display:flex;align-items:center;gap:6px}
+.dot{width:12px;height:12px;border-radius:50%}
+.dot.green{background:var(--green)} .dot.red{background:var(--red)}
+.dot.yellow{background:var(--yellow)} .dot.gray{background:var(--gray)}
+
+/* SVG Animations */
+@keyframes pulse-green {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+@keyframes pulse-red {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.6; transform: scale(1.15); }
+}
+@keyframes flow {
+  to { stroke-dashoffset: -20; }
+}
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.status-green { animation: pulse-green 2s infinite; }
+.status-red { animation: pulse-red 0.8s infinite; transform-origin: center; transform-box: fill-box; }
+.flow-line { stroke-dasharray: 6 4; animation: flow 1s linear infinite; }
+.spin { animation: spin 4s linear infinite; transform-origin: center; transform-box: fill-box; }
+
+.mesa-card { cursor: pointer; transition: all 0.2s; }
+.mesa-card:hover { filter: brightness(0.95); }
+.mesa-card:active { transform: scale(0.98); }
+
+/* Modal de detalhes */
+.modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;
+  background:rgba(0,0,0,.5);z-index:100;align-items:center;justify-content:center;padding:16px}
+.modal.on{display:flex}
+.modal-content{background:#fff;border-radius:12px;padding:20px;max-width:500px;width:100%;
+  max-height:90vh;overflow-y:auto}
+.modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.close-btn{background:#f3f4f6;border:none;padding:8px 12px;border-radius:6px;cursor:pointer;font-weight:bold}
+.stat-row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #eee}
+.stat-label{color:var(--mut);font-size:13px}
+.stat-value{font-weight:bold;font-size:14px}
+.badge{padding:4px 10px;border-radius:12px;font-size:11px;font-weight:bold;text-transform:uppercase}
+.badge.green{background:#dcfce7;color:#166534}
+.badge.red{background:#fee2e2;color:#991b1b}
+.badge.yellow{background:#fef3c7;color:#92400e}
+.badge.gray{background:#f3f4f6;color:#374151}
+
+/* Botões */
+.btn{padding:10px 16px;border:none;border-radius:8px;font-weight:bold;cursor:pointer;
+  font-size:13px;text-transform:uppercase}
+.btn-primary{background:var(--orange);color:#fff}
+.btn-secondary{background:#e5e7eb;color:#374151}
+.btn-group{display:flex;gap:8px;margin-bottom:12px}
+.btn-group button{flex:1}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="brand">TASUKETE <span>ROBOTS</span></div>
+    <div class="sub">Mapa de Produção em Tempo Real — Ferros Planes</div>
+  </div>
+  <div style="font-size:12px;color:var(--mut)" id="lastUpdate">Atualizado: agora</div>
+</div>
+
+<!-- Legenda -->
+<div class="card">
+  <div class="legend">
+    <div class="legend-item"><div class="dot green"></div> Produzindo</div>
+    <div class="legend-item"><div class="dot red"></div> Parada</div>
+    <div class="legend-item"><div class="dot yellow"></div> Manutenção</div>
+    <div class="legend-item"><div class="dot gray"></div> Offline</div>
+  </div>
+  <div class="btn-group">
+    <button class="btn btn-primary" onclick="simularProducao()">Simular Produção</button>
+    <button class="btn btn-secondary" onclick="simularParada()">Simular Parada</button>
+    <button class="btn btn-secondary" onclick="resetar()">Resetar</button>
+  </div>
+</div>
+
+<!-- Mapa SVG -->
+<div class="card">
+  <svg id="mapaSvg" viewBox="0 0 900 520" style="width:100%;height:auto;display:block;">
+    <defs>
+      <!-- Padrão de fundo -->
+      <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+        <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#f0f0f0" stroke-width="0.5"/>
+      </pattern>
+      <!-- Gradiente para robôs -->
+      <linearGradient id="roboGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" style="stop-color:#fbbf24;stop-opacity:1" />
+        <stop offset="100%" style="stop-color:#d97706;stop-opacity:1" />
+      </linearGradient>
+      <!-- Sombra -->
+      <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+        <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.15"/>
+      </filter>
+    </defs>
+
+    <!-- Fundo da fábrica -->
+    <rect x="0" y="0" width="900" height="520" fill="url(#grid)" rx="8"/>
+
+    <!-- Área de produção (fundo) -->
+    <rect x="20" y="20" width="860" height="480" fill="#fafbfc" stroke="#e5e7eb" stroke-width="2" rx="12"/>
+    <text x="40" y="50" font-size="14" font-weight="bold" fill="#9ca3af">ÁREA DE SOLDA — URUÁ</text>
+
+    <!-- ========================================== -->
+    <!-- ROBÔ A (serve mesas 1 e 2) -->
+    <!-- ========================================== -->
+    <g id="roboA" filter="url(#shadow)">
+      <!-- Corpo do robô -->
+      <rect x="380" y="180" width="140" height="100" rx="12" fill="url(#roboGrad)" stroke="#b45309" stroke-width="2"/>
+      <!-- Braço articulado -->
+      <g class="spin" style="animation-duration: 6s;">
+        <circle cx="450" cy="230" r="35" fill="none" stroke="#92400e" stroke-width="3" stroke-dasharray="8 4"/>
+      </g>
+      <!-- Texto -->
+      <text x="450" y="215" text-anchor="middle" font-size="16" font-weight="bold" fill="#fff">ROBÔ A</text>
+      <text x="450" y="235" text-anchor="middle" font-size="11" fill="#fff">FANUC R-2000iA</text>
+      <text x="450" y="255" text-anchor="middle" font-size="10" fill="#fef3c7" id="roboAStatus">ATIVO</text>
+    </g>
+
+    <!-- Linhas de conexão Robô A -->
+    <line id="linhaA1" x1="380" y1="210" x2="220" y2="150" stroke="#16a34a" stroke-width="3" class="flow-line"/>
+    <line id="linhaA2" x1="520" y1="210" x2="680" y2="150" stroke="#16a34a" stroke-width="3" class="flow-line"/>
+
+    <!-- ========================================== -->
+    <!-- ROBÔ B (serve mesas 3 e 4) -->
+    <!-- ========================================== -->
+    <g id="roboB" filter="url(#shadow)">
+      <rect x="380" y="360" width="140" height="100" rx="12" fill="url(#roboGrad)" stroke="#b45309" stroke-width="2"/>
+      <g class="spin" style="animation-duration: 6s;">
+        <circle cx="450" cy="410" r="35" fill="none" stroke="#92400e" stroke-width="3" stroke-dasharray="8 4"/>
+      </g>
+      <text x="450" y="395" text-anchor="middle" font-size="16" font-weight="bold" fill="#fff">ROBÔ B</text>
+      <text x="450" y="415" text-anchor="middle" font-size="11" fill="#fff">COMPACT 370</text>
+      <text x="450" y="435" text-anchor="middle" font-size="10" fill="#fef3c7" id="roboBStatus">ATIVO</text>
+    </g>
+
+    <!-- Linhas de conexão Robô B -->
+    <line id="linhaB3" x1="380" y1="390" x2="220" y2="330" stroke="#16a34a" stroke-width="3" class="flow-line"/>
+    <line id="linhaB4" x1="520" y1="390" x2="680" y2="330" stroke="#16a34a" stroke-width="3" class="flow-line"/>
+
+    <!-- ========================================== -->
+    <!-- MESA 1 -->
+    <!-- ========================================== -->
+    <g id="mesa1" class="mesa-card" onclick="abrirDetalhes(1)">
+      <rect x="60" y="70" width="160" height="130" rx="10" fill="#fff" stroke="#16a34a" stroke-width="3" filter="url(#shadow)" id="rect1"/>
+      <!-- Ícone da mesa -->
+      <rect x="90" y="90" width="100" height="50" rx="4" fill="#f3f4f6" stroke="#d1d5db" stroke-width="1"/>
+      <text x="140" y="120" text-anchor="middle" font-size="14" font-weight="bold" fill="#374151">MESA 1</text>
+      <!-- Status -->
+      <circle cx="90" cy="165" r="8" fill="#16a34a" class="status-green" id="dot1"/>
+      <text x="105" y="170" font-size="12" font-weight="bold" fill="#16a34a" id="status1">PRODUZINDO</text>
+      <!-- Peça -->
+      <text x="70" y="190" font-size="11" fill="#67707e" id="peca1">Peça: CONTAINER</text>
+    </g>
+
+    <!-- ========================================== -->
+    <!-- MESA 2 -->
+    <!-- ========================================== -->
+    <g id="mesa2" class="mesa-card" onclick="abrirDetalhes(2)">
+      <rect x="680" y="70" width="160" height="130" rx="10" fill="#fff" stroke="#16a34a" stroke-width="3" filter="url(#shadow)" id="rect2"/>
+      <rect x="710" y="90" width="100" height="50" rx="4" fill="#f3f4f6" stroke="#d1d5db" stroke-width="1"/>
+      <text x="760" y="120" text-anchor="middle" font-size="14" font-weight="bold" fill="#374151">MESA 2</text>
+      <circle cx="710" cy="165" r="8" fill="#16a34a" class="status-green" id="dot2"/>
+      <text x="725" y="170" font-size="12" font-weight="bold" fill="#16a34a" id="status2">PRODUZINDO</text>
+      <text x="690" y="190" font-size="11" fill="#67707e" id="peca2">Peça: CONTAINER</text>
+    </g>
+
+    <!-- ========================================== -->
+    <!-- MESA 3 -->
+    <!-- ========================================== -->
+    <g id="mesa3" class="mesa-card" onclick="abrirDetalhes(3)">
+      <rect x="60" y="280" width="160" height="130" rx="10" fill="#fff" stroke="#16a34a" stroke-width="3" filter="url(#shadow)" id="rect3"/>
+      <rect x="90" y="300" width="100" height="50" rx="4" fill="#f3f4f6" stroke="#d1d5db" stroke-width="1"/>
+      <text x="140" y="330" text-anchor="middle" font-size="14" font-weight="bold" fill="#374151">MESA 3</text>
+      <circle cx="90" cy="375" r="8" fill="#16a34a" class="status-green" id="dot3"/>
+      <text x="105" y="380" font-size="12" font-weight="bold" fill="#16a34a" id="status3">PRODUZINDO</text>
+      <text x="70" y="400" font-size="11" fill="#67707e" id="peca3">Peça: ALSINA</text>
+    </g>
+
+    <!-- ========================================== -->
+    <!-- MESA 4 -->
+    <!-- ========================================== -->
+    <g id="mesa4" class="mesa-card" onclick="abrirDetalhes(4)">
+      <rect x="680" y="280" width="160" height="130" rx="10" fill="#fff" stroke="#16a34a" stroke-width="3" filter="url(#shadow)" id="rect4"/>
+      <rect x="710" y="300" width="100" height="50" rx="4" fill="#f3f4f6" stroke="#d1d5db" stroke-width="1"/>
+      <text x="760" y="330" text-anchor="middle" font-size="14" font-weight="bold" fill="#374151">MESA 4</text>
+      <circle cx="710" cy="375" r="8" fill="#16a34a" class="status-green" id="dot4"/>
+      <text x="725" y="380" font-size="12" font-weight="bold" fill="#16a34a" id="status4">PRODUZINDO</text>
+      <text x="690" y="400" font-size="11" fill="#67707e" id="peca4">Peça: ALSINA</text>
+    </g>
+
+  </svg>
+</div>
+
+<!-- Modal de detalhes -->
+<div class="modal" id="modalDetalhes">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2 id="modalTitulo">Mesa 1</h2>
+      <button class="close-btn" onclick="fecharModal()">Fechar</button>
+    </div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+/* ================= ESTADO SIMULADO ================= */
+const estado = {
+  1: { status: 'produzindo', peca: 'CONTAINER', operador: 'Abner Gabriel', matricula: '0801', meta: 200, produzido: 145, sozinho: true, acompanhado: false },
+  2: { status: 'produzindo', peca: 'CONTAINER', operador: 'Elias Israel', matricula: '2840', meta: 200, produzido: 132, sozinho: true, acompanhado: false },
+  3: { status: 'produzindo', peca: 'ALSINA', operador: 'João Silva', matricula: '2851', meta: 150, produzido: 98, sozinho: false, acompanhado: true },
+  4: { status: 'produzindo', peca: 'ALSINA', operador: 'Maria Santos', matricula: '2862', meta: 150, produzido: 110, sozinho: true, acompanhado: false }
+};
+
+const cores = {
+  produzindo: { cor: '#16a34a', texto: 'PRODUZINDO', badge: 'green' },
+  parada: { cor: '#dc2626', texto: 'PARADA', badge: 'red' },
+  manutencao: { cor: '#d97706', texto: 'MANUTENÇÃO', badge: 'yellow' },
+  offline: { cor: '#9ca3af', texto: 'OFFLINE', badge: 'gray' }
+};
+
+function atualizarMapa() {
+  for (let i = 1; i <= 4; i++) {
+    const m = estado[i];
+    const c = cores[m.status];
+
+    // Atualizar retângulo
+    document.getElementById('rect' + i).setAttribute('stroke', c.cor);
+
+    // Atualizar dot
+    const dot = document.getElementById('dot' + i);
+    dot.setAttribute('fill', c.cor);
+    dot.setAttribute('class', m.status === 'parada' ? 'status-red' : m.status === 'produzindo' ? 'status-green' : '');
+
+    // Atualizar texto de status
+    const txt = document.getElementById('status' + i);
+    txt.textContent = c.texto;
+    txt.setAttribute('fill', c.cor);
+
+    // Atualizar peça
+    document.getElementById('peca' + i).textContent = 'Peça: ' + m.peca;
+  }
+
+  // Atualizar linhas de conexão
+  document.getElementById('linhaA1').setAttribute('stroke', cores[estado[1].status].cor);
+  document.getElementById('linhaA2').setAttribute('stroke', cores[estado[2].status].cor);
+  document.getElementById('linhaB3').setAttribute('stroke', cores[estado[3].status].cor);
+  document.getElementById('linhaB4').setAttribute('stroke', cores[estado[4].status].cor);
+
+  // Atualizar status dos robôs
+  const roboAStatus = estado[1].status === 'parada' && estado[2].status === 'parada' ? 'PARADO' : 'ATIVO';
+  const roboBStatus = estado[3].status === 'parada' && estado[4].status === 'parada' ? 'PARADO' : 'ATIVO';
+  document.getElementById('roboAStatus').textContent = roboAStatus;
+  document.getElementById('roboBStatus').textContent = roboBStatus;
+
+  // Timestamp
+  document.getElementById('lastUpdate').textContent = 'Atualizado: ' + new Date().toLocaleTimeString('pt-BR');
+}
+
+function abrirDetalhes(num) {
+  const m = estado[num];
+  const c = cores[m.status];
+  const pct = Math.round((m.produzido / m.meta) * 100);
+
+  document.getElementById('modalTitulo').textContent = 'Mesa ' + num;
+  document.getElementById('modalBody').innerHTML = `
+    <div style="margin-bottom:16px;">
+      <span class="badge ${c.badge}">${c.texto}</span>
+    </div>
+    <div class="stat-row"><span class="stat-label">Peça em produção</span><span class="stat-value">${m.peca}</span></div>
+    <div class="stat-row"><span class="stat-label">Operador</span><span class="stat-value">${m.operador}</span></div>
+    <div class="stat-row"><span class="stat-label">Matrícula</span><span class="stat-value">${m.matricula}</span></div>
+    <div class="stat-row"><span class="stat-label">Trabalhando</span><span class="stat-value">${m.sozinho ? 'Sozinho' : 'Acompanhado'}</span></div>
+    <div class="stat-row"><span class="stat-label">Meta do dia</span><span class="stat-value">${m.meta} peças</span></div>
+    <div class="stat-row"><span class="stat-label">Produzido</span><span class="stat-value">${m.produzido} peças (${pct}%)</span></div>
+    <div style="margin-top:12px;background:#f3f4f6;height:12px;border-radius:6px;overflow:hidden;">
+      <div style="width:${pct}%;height:100%;background:${c.cor};transition:width .3s;"></div>
+    </div>
+    ${m.status === 'parada' ? '<div style="margin-top:12px;padding:10px;background:#fee2e2;border-radius:6px;color:#991b1b;font-size:13px;"><b>Motivo da parada:</b> Fio da solda enrolou</div>' : ''}
+  `;
+  document.getElementById('modalDetalhes').classList.add('on');
+}
+
+function fecharModal() {
+  document.getElementById('modalDetalhes').classList.remove('on');
+}
+
+// Simulações pra demonstração
+function simularProducao() {
+  for (let i = 1; i <= 4; i++) {
+    if (estado[i].status === 'produzindo') {
+      estado[i].produzido += Math.floor(Math.random() * 5) + 1;
+    }
+  }
+  atualizarMapa();
+}
+
+function simularParada() {
+  const mesas = [1, 2, 3, 4];
+  const randomMesa = mesas[Math.floor(Math.random() * mesas.length)];
+  estado[randomMesa].status = estado[randomMesa].status === 'parada' ? 'produzindo' : 'parada';
+  atualizarMapa();
+}
+
+function resetar() {
+  for (let i = 1; i <= 4; i++) {
+    estado[i].status = 'produzindo';
+  }
+  atualizarMapa();
+}
+
+// Inicializar
+atualizarMapa();
+setInterval(simularProducao, 3000); // Simula produção a cada 3s
+</script>
+</body>
+</html>
