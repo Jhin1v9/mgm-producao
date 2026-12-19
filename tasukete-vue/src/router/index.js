@@ -10,6 +10,7 @@ import Chat from '../views/Chat.vue'
 import Pedidos from '../views/Pedidos.vue'
 import Relatorio from '../views/Relatorio.vue'
 import Calendario from '../views/Calendario.vue'
+import Dispositivos from '../views/Dispositivos.vue'
 
 const routes = [
   { path: '/', redirect: '/login' },
@@ -54,6 +55,12 @@ const routes = [
     path: '/calendario', 
     name: 'Calendario', 
     component: Calendario,
+    meta: { requiresAuth: true, requiresAdmin: true }
+  },
+  { 
+    path: '/dispositivos', 
+    name: 'Dispositivos', 
+    component: Dispositivos,
     meta: { requiresAuth: true, requiresAdmin: true }
   },
 ]
