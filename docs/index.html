@@ -279,10 +279,13 @@ label{font-size:11px;color:var(--mut);display:block;margin-bottom:4px;
   <!-- CARD DO PARCEIRO -->
   <div class="card" id="cardParceiro" style="display:none;border-left:4px solid var(--orange);">
     <div style="display:flex;justify-content:space-between;align-items:center;">
-      <div>
-        <div style="font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;">Parceiro de turno</div>
-        <div style="font-weight:bold;font-size:16px;" id="parceiroNome">—</div>
-        <div class="sub" id="parceiroInfo" style="margin:2px 0 0;">—</div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <img id="parceiroFoto" style="width:44px;height:44px;border-radius:50%;object-fit:cover;display:none;">
+        <div>
+          <div style="font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;">Parceiro de turno</div>
+          <div style="font-weight:bold;font-size:16px;" id="parceiroNome">—</div>
+          <div class="sub" id="parceiroInfo" style="margin:2px 0 0;">—</div>
+        </div>
       </div>
       <div style="text-align:right;">
         <div style="font-size:11px;color:var(--mut);">Produção dele</div>
@@ -348,57 +351,74 @@ label{font-size:11px;color:var(--mut);display:block;margin-bottom:4px;
   <div id="histList"></div>
 </div>
 
-<!-- ESCOLHER MATRÍCULA (PRIMEIRO ACESSO) -->
+<!-- WIZARD DE REGISTRO (PRIMEIRO ACESSO) -->
 <div class="view" id="v-escolhermatricula">
   <div class="topbar">
     <button class="btn-mini" onclick="show('v-login')"><span class="ic" data-ic="back"></span>Voltar</button>
-    <h1>Primeiro acesso</h1>
+    <h1>Criar conta</h1>
   </div>
-  <div class="sub">Escolha seu número de matrícula. Este número será seu login único.</div>
-  <div class="card">
-    <label>NOME COMPLETO *</label>
-    <input id="emNome" placeholder="Ex: Abner Gabriel Ribeiro Mendes" autocomplete="off">
-    <label>ESCOLHA SUA MATRÍCULA *</label>
-    <input id="emMatricula" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="Ex: 2838" style="font-size:28px;text-align:center;letter-spacing:6px;">
-    <div class="sub" style="margin-top:4px;">Escolha um número de 1 a 6 dígitos que você memorize fácil</div>
-    <label>FUNÇÃO *</label>
-    <select id="emRole">
-      <option value="operario">Operário</option>
-      <option value="supervisor">Supervisor</option>
-    </select>
-  </div>
-  <button class="btn-big btn-orange" onclick="solicitarAprovacao()">
-    <span class="ic" data-ic="send"></span>SOLICITAR APROVAÇÃO
-  </button>
-  <div class="sub" style="margin-top:8px;text-align:center;">
-    Seu cadastro será enviado para o administrador aprovar.
-  </div>
-</div>
 
-<!-- RELATÓRIO DO TURNO -->
-<div class="view" id="v-relatorio">
-  <div class="topbar">
-    <button class="btn-mini" onclick="show('v-contador')"><span class="ic" data-ic="back"></span>Voltar</button>
-    <h1>Relatório do Turno</h1>
+  <div style="display:flex;gap:8px;margin-bottom:16px;">
+    <div id="step1" style="flex:1;height:4px;background:var(--orange);border-radius:2px;"></div>
+    <div id="step2" style="flex:1;height:4px;background:#e5e7eb;border-radius:2px;"></div>
+    <div id="step3" style="flex:1;height:4px;background:#e5e7eb;border-radius:2px;"></div>
   </div>
-  <div class="card">
-    <div id="relatorioContent"></div>
-    <button class="btn-big btn-green" style="margin-top:12px;" onclick="exportarRelatorioCSV()">
-      <span class="ic" data-ic="download"></span>Exportar CSV
+
+  <div id="wizardStep1">
+    <div class="sub" style="text-align:center;margin-bottom:16px;">Passo 1 de 3 — Sua foto de perfil</div>
+    <div style="text-align:center;margin-bottom:16px;">
+      <div style="width:120px;height:120px;border-radius:50%;background:#e5e7eb;margin:0 auto;display:flex;align-items:center;justify-content:center;overflow:hidden;border:3px solid var(--border);" id="fotoPreviewContainer">
+        <span style="font-size:40px;color:#9ca3af;">📷</span>
+      </div>
+      <img id="fotoPreview" style="display:none;width:120px;height:120px;border-radius:50%;object-fit:cover;margin:0 auto;border:3px solid var(--orange);">
+    </div>
+    <label style="text-align:center;">FOTO DE PERFIL * (obrigatória)</label>
+    <input id="emFoto" type="file" accept="image/jpeg,image/png,image/webp" capture="user" style="display:none;">
+    <button class="btn-big btn-gray" onclick="document.getElementById('emFoto').click()">
+      📷 TIRAR FOTO / ESCOLHER
+    </button>
+    <button class="btn-big btn-orange" style="margin-top:12px;" onclick="wizardNext(2)" id="btnStep1" disabled>
+      PRÓXIMO →
     </button>
   </div>
-</div>
 
-<!-- LOGS DO SISTEMA -->
-<div class="view" id="v-logs">
-  <div class="topbar">
-    <button class="btn-mini" onclick="show('v-admin')"><span class="ic" data-ic="back"></span>Voltar</button>
-    <h1>Logs do sistema</h1>
+  <div id="wizardStep2" style="display:none;">
+    <div class="sub" style="text-align:center;margin-bottom:16px;">Passo 2 de 3 — Seus dados</div>
+    <div class="card">
+      <label>NOME COMPLETO *</label>
+      <input id="emNome" placeholder="Ex: Abner Gabriel Ribeiro Mendes" autocomplete="off">
+      <label>ESCOLHA SUA MATRÍCULA *</label>
+      <input id="emMatricula" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="Ex: 2838" style="font-size:28px;text-align:center;letter-spacing:6px;">
+      <div class="sub" style="margin-top:4px;">Número de 2 a 6 dígitos</div>
+      <label>FUNÇÃO *</label>
+      <select id="emRole">
+        <option value="operario">Operário</option>
+        <option value="supervisor">Supervisor</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:10px;">
+      <button class="btn-big btn-gray" style="flex:1;" onclick="wizardNext(1)">VOLTAR</button>
+      <button class="btn-big btn-orange" style="flex:2;" onclick="wizardNext(3)">PRÓXIMO</button>
+    </div>
   </div>
-  <div class="card">
-    <div class="sub">Todas as ações dos usuários são registradas aqui.</div>
-    <button class="btn-mini" onclick="renderLogs()" style="margin-bottom:10px;">Atualizar</button>
-    <div id="logsList"></div>
+
+  <div id="wizardStep3" style="display:none;">
+    <div class="sub" style="text-align:center;margin-bottom:16px;">Passo 3 de 3 — Confirmar</div>
+    <div class="card" style="text-align:center;">
+      <img id="confirmFoto" style="width:80px;height:80px;border-radius:50%;object-fit:cover;margin:0 auto 12px;border:3px solid var(--orange);">
+      <div style="font-weight:bold;font-size:18px;" id="confirmNome">—</div>
+      <div class="sub" id="confirmMatricula">—</div>
+      <div class="sub" id="confirmRole">—</div>
+    </div>
+    <div style="display:flex;gap:10px;">
+      <button class="btn-big btn-gray" style="flex:1;" onclick="wizardNext(2)">VOLTAR</button>
+      <button class="btn-big btn-green" style="flex:2;" onclick="solicitarAprovacao()">
+        ✓ SOLICITAR APROVAÇÃO
+      </button>
+    </div>
+    <div class="sub" style="margin-top:8px;text-align:center;">
+      Seu cadastro será enviado para o administrador aprovar.
+    </div>
   </div>
 </div>
 
@@ -407,7 +427,9 @@ label{font-size:11px;color:var(--mut);display:block;margin-bottom:4px;
   <div class="topbar"><button class="btn-mini" onclick="show('v-setup')"><span class="ic" data-ic="back"></span>Voltar</button><h1>Admin</h1></div>
   <div class="card">
     <label>URL do servidor (sync — vazio = so offline)</label>
-    <input id="cfgApi" placeholder="https://seu-tunnel.trycloudflare.com">
+    <input id="cfgApi" placeholder="http://localhost:3001/api">
+    <div class="sub" style="margin-top:4px;">Status: <span id="cfgStatus">verificando...</span></div>
+    <button class="btn-mini" onclick="testarServidor()" style="margin-top:6px;">Testar conexão</button>
     <label>Robos (virgula)</label>
     <input id="cfgRobos" value="MGM-1,MGM-2,MGM-3">
     <label>Mesas (virgula)</label>
@@ -521,7 +543,7 @@ async function renderUserList(){
   }
   div.innerHTML=aMostrar.map(u=>`
     <div class="login-user" style="position:relative;" onclick="loginComMatricula('${u.matricula}')">
-      <div class="login-avatar">${u.nome.charAt(0).toUpperCase()}</div>
+      ${u.foto ? `<img src="${u.foto}" style="width:44px;height:44px;border-radius:50%;object-fit:cover;flex:0 0 auto;">` : `<div class="login-avatar">${u.nome.charAt(0).toUpperCase()}</div>`}
       <div class="login-info">
         <div class="login-name">${u.nome}</div>
         <div class="login-role">${u.role} · Matrícula: ${u.matricula}</div>
@@ -567,8 +589,17 @@ function pinRender(){let s='';for(let i=0;i<MATRICULA_LEN;i++)s+=(pinBuf[i]||'_'
 function pinAdd(n){if(pinBuf.length<MATRICULA_LEN){pinBuf+=n;pinRender()}}
 function pinDel(){pinBuf=pinBuf.slice(0,-1);pinRender()}
 function pinClear(){pinBuf='';pinRender()}
+let tentativasLogin=0;
+const MAX_TENTATIVAS=5;
+
 async function login(){
   console.log('[LOGIN] Iniciando login...');
+
+  if(tentativasLogin>=MAX_TENTATIVAS){
+    toast('Muitas tentativas. Aguarde 5 minutos.');
+    document.getElementById('loginMsg').textContent='Bloqueado por excesso de tentativas';
+    return;
+  }
   let matricula=pinBuf;
   console.log('[LOGIN] pinBuf:', matricula);
 
@@ -589,7 +620,8 @@ async function login(){
   console.log('[LOGIN] usuário encontrado:', user ? user.nome : 'NENHUM');
 
   if(!user){
-    document.getElementById('loginMsg').textContent='Matrícula não encontrada';
+    tentativasLogin++;
+    document.getElementById('loginMsg').textContent='Matrícula não encontrada ('+tentativasLogin+'/'+MAX_TENTATIVAS+')';
     vib([80,50,80]);pinBuf='';pinRender();
     const mi=document.getElementById('matriculaInput');
     if(mi)mi.value='';
@@ -625,13 +657,14 @@ async function login(){
   }
 
   try {
+    tentativasLogin=0;
     console.log('[LOGIN] Logando usuário:', user.nome);
     sess={user:user,robo:null,mesa:null,peca:null};
     document.getElementById('loginMsg').textContent='';
     pinClear();
 
     // Salvar sessão no localStorage pra não perder
-    localStorage.setItem('tasukete_sess', JSON.stringify({userId:user.id, ts:Date.now()}));
+    localStorage.setItem('tasukete_sess', JSON.stringify({userId:user.id, ts:Date.now(), expires:Date.now()+12*60*60*1000}));
 
     // Lembrar usuário (aparecer na lista da tela de login)
     lembrarUsuario(user.id);
@@ -850,6 +883,14 @@ async function confirmarRegistro(){
   editReg.motivo=document.getElementById('rMotivo').value;
   await dbPut('registros',editReg);
   await registrarLog('producao', editReg.tipo.toUpperCase()+' em '+editReg.pecaNome+' ('+editReg.robo+'/'+editReg.mesa+')', {tipo:editReg.tipo, peca:editReg.pecaNome});
+
+  // Sync com servidor (se online)
+  const syncOk = await syncProducaoServidor(editReg);
+  if(syncOk){
+    editReg.sync = 'sincronizado';
+    await dbPut('registros',editReg);
+    console.log('Produção sincronizada com servidor');
+  }
   vib(60);toast('+1 '+editReg.tipo);
   editReg=null;show('v-contador');refreshContador();
 }
@@ -919,8 +960,18 @@ async function showAdmin(){
   show('v-admin');
 }
 async function apagarUser(id){await dbDel('usuarios',id);showAdmin()}
+async function testarServidor(){
+  const url=document.getElementById('cfgApi').value.trim()||'http://localhost:3001/api';
+  localStorage.setItem('tasukete_api_url',url);
+  const online=await checkServidor();
+  document.getElementById('cfgStatus').textContent=online?'ONLINE ✅':'OFFLINE ❌';
+  document.getElementById('cfgStatus').style.color=online?'#16a34a':'#dc2626';
+  toast(online?'Servidor conectado!':'Servidor offline');
+}
+
 async function salvarConfig(){
   await cfgSet('api',document.getElementById('cfgApi').value.trim());
+  localStorage.setItem('tasukete_api_url',document.getElementById('cfgApi').value.trim());
   await cfgSet('robos',document.getElementById('cfgRobos').value);
   await cfgSet('mesas',document.getElementById('cfgMesas').value);
   toast('Config salva');renderSetup();
@@ -979,6 +1030,12 @@ async function loginPelaMatriculaInput(){
 }
 
 async function solicitarAprovacao(){
+  if(!wizardFoto){
+    toast('Foto de perfil é obrigatória');
+    wizardNext(1);
+    return;
+  }
+
   const nome=document.getElementById('emNome').value.trim();
   let matricula=document.getElementById('emMatricula').value.trim();
   const role=document.getElementById('emRole').value;
@@ -996,7 +1053,7 @@ async function solicitarAprovacao(){
   if(usuarios.find(u=>String(u.matricula).replace(/^0+/, '')===matricula)){toast('Matrícula já usada. Escolha outra.');return}
 
   // Criar solicitação pendente (não loga ainda)
-  await dbPut('solicitacoes',{id:uuid(),nome,role,matricula,status:'pendente',createdAt:Date.now()});
+  await dbPut('solicitacoes',{id:uuid(),nome,role,matricula,foto:wizardFoto,status:'pendente',createdAt:Date.now()});
 
   toast('Solicitação enviada! Aguarde aprovação do admin.');vib(50);
 
@@ -1012,7 +1069,7 @@ async function aprovarSolicitacao(id){
   if(!sol)return;
 
   // Criar usuário ativo
-  await dbPut('usuarios',{id:uuid(),nome:sol.nome,role:sol.role,matricula:sol.matricula,ativo:true,createdAt:Date.now()});
+  await dbPut('usuarios',{id:uuid(),nome:sol.nome,role:sol.role,matricula:sol.matricula,foto:sol.foto||null,ativo:true,createdAt:Date.now()});
 
   // Marcar solicitação como aprovada
   sol.status='aprovada';
@@ -1348,6 +1405,8 @@ async function atualizarInfoParceiro(){
     document.getElementById('cardParceiro').style.display='block';
     document.getElementById('parceiroNome').textContent=p.nome;
     document.getElementById('parceiroInfo').textContent=p.role+' · Matrícula: '+p.matricula;
+    const fotoEl=document.getElementById('parceiroFoto');
+    if(p.foto){fotoEl.src=p.foto;fotoEl.style.display='block';}else{fotoEl.style.display='none';}
 
     // Buscar produção do parceiro
     const regs=await dbAll('registros');
@@ -1630,7 +1689,142 @@ async function handleNovoMotivo(){
   }
 }
 
-/* ================= BOOT ================= */
+/* ================= SYNC COM SERVIDOR ================= */
+const API_URL = localStorage.getItem('tasukete_api_url') || 'http://localhost:3001/api';
+let servidorOnline = false;
+
+async function checkServidor(){
+  try {
+    const resp = await fetch(API_URL + '/health', {timeout: 5000});
+    servidorOnline = resp.ok;
+    console.log('Servidor:', servidorOnline ? 'ONLINE' : 'OFFLINE');
+    return servidorOnline;
+  } catch(e) {
+    servidorOnline = false;
+    console.log('Servidor: OFFLINE (modo local)');
+    return false;
+  }
+}
+
+async function syncProducaoServidor(registro){
+  if(!servidorOnline) return false;
+  try {
+    const resp = await fetch(API_URL + '/producao', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        tipo: registro.tipo,
+        pecaId: registro.pecaId,
+        roboId: registro.robo,
+        mesaId: registro.mesa,
+        userId: registro.userId,
+        comentario: registro.comentario,
+        ponto: registro.ponto
+      })
+    });
+    return resp.ok;
+  } catch(e) {
+    console.error('Erro ao sincronizar:', e);
+    return false;
+  }
+}
+
+async function syncLogsServidor(log){
+  if(!servidorOnline) return false;
+  try {
+    // Logs ficam locais por enquanto (o servidor tem sua própria tabela)
+    return true;
+  } catch(e) {
+    return false;
+  }
+}
+
+// Verificar servidor ao carregar
+checkServidor();
+
+/* ================= WIZARD DE REGISTRO ================= */
+let wizardFoto=null;
+
+function resetWizard(){
+  wizardFoto=null;
+  document.getElementById('fotoPreview').style.display='none';
+  document.getElementById('fotoPreviewContainer').style.display='flex';
+  document.getElementById('btnStep1').disabled=true;
+  document.getElementById('emNome').value='';
+  document.getElementById('emMatricula').value='';
+  wizardNext(1);
+}
+
+function wizardNext(step){
+  if(step===2 && !wizardFoto){
+    toast('Tire uma foto de perfil primeiro');
+    return;
+  }
+
+  if(step===3){
+    const nome=document.getElementById('emNome').value.trim();
+    const matricula=document.getElementById('emMatricula').value.trim();
+    if(!nome){toast('Digite seu nome');return;}
+    if(!matricula||matricula.length<2){toast('Escolha uma matrícula válida (2-6 dígitos)');return;}
+
+    document.getElementById('confirmFoto').src=wizardFoto;
+    document.getElementById('confirmNome').textContent=nome;
+    document.getElementById('confirmMatricula').textContent='Matrícula: '+matricula;
+    document.getElementById('confirmRole').textContent=document.getElementById('emRole').value;
+  }
+
+  document.getElementById('wizardStep1').style.display='none';
+  document.getElementById('wizardStep2').style.display='none';
+  document.getElementById('wizardStep3').style.display='none';
+  document.getElementById('wizardStep'+step).style.display='block';
+
+  for(let i=1;i<=3;i++){
+    const el=document.getElementById('step'+i);
+    if(el) el.style.background = i<=step ? 'var(--orange)' : '#e5e7eb';
+  }
+}
+
+// Preview da foto
+setTimeout(() => {
+  const fotoInput=document.getElementById('emFoto');
+  if(fotoInput){
+    fotoInput.addEventListener('change', (e) => {
+      const file=e.target.files[0];
+      if(!file)return;
+
+      const reader=new FileReader();
+      reader.onload=(ev)=>{
+        const img=new Image();
+        img.onload=()=>{
+          const canvas=document.createElement('canvas');
+          const size=200;
+          canvas.width=size;
+          canvas.height=size;
+          const ctx=canvas.getContext('2d');
+
+          const minDim=Math.min(img.width,img.height);
+          const startX=(img.width-minDim)/2;
+          const startY=(img.height-minDim)/2;
+          ctx.drawImage(img,startX,startY,minDim,minDim,0,0,size,size);
+
+          wizardFoto=canvas.toDataURL('image/jpeg',0.7);
+
+          const preview=document.getElementById('fotoPreview');
+          preview.src=wizardFoto;
+          preview.style.display='block';
+          document.getElementById('fotoPreviewContainer').style.display='none';
+          document.getElementById('btnStep1').disabled=false;
+
+          toast('Foto carregada!');
+        };
+        img.src=ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+}, 100);
+
+/* ================= BOOT ================= *//* ================= BOOT ================= */
 (async()=>{await openDB();await criarUsuarioPadrao();renderIcons();
   const obs=new MutationObserver(()=>{if(document.getElementById('v-hist').classList.contains('on'))renderHist()});
   obs.observe(document.getElementById('v-hist'),{attributes:true});
