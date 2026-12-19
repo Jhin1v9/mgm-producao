@@ -247,14 +247,7 @@
 }
 
 /* ===== DARK MODE SUPPORT ===== */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #1a1a2e;
-    --card: #16213e;
-    --txt: #eee;
-    --mut: #888;
-  }
-}
+
 
 /* ===== REDUCED MOTION ===== */
 @media (prefers-reduced-motion: reduce) {
