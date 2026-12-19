@@ -152,10 +152,17 @@ label{font-size:11px;color:var(--mut);display:block;margin-bottom:4px;
       <div class="brand-tag">Gestao de Producao — Solda Robotizada FANUC</div>
     </div>
   </div>
-  <div class="sub" style="margin-top:16px">Quem esta produzindo hoje?</div>
+  <div class="sub" style="margin-top:16px">Quem está produzindo hoje?</div>
   <div id="userList"></div>
-  <button class="btn-big btn-orange" style="margin-top:14px" onclick="show('v-novousuario')">
-    <span class="ic" data-ic="plus"></span>Novo usuario
+  <div class="card" style="margin-top:14px;">
+    <label>OU digite sua matrícula:</label>
+    <input id="matriculaInput" type="number" placeholder="Ex: 2838" style="font-size:24px;text-align:center;letter-spacing:4px;" onkeydown="if(event.key==='Enter')document.getElementById('btnLoginMatricula').click()">
+    <button id="btnLoginMatricula" class="btn-big btn-green" onclick="loginPelaMatriculaInput()">
+      <span class="ic" data-ic="check"></span>ENTRAR
+    </button>
+  </div>
+  <button class="btn-big btn-orange" style="margin-top:10px" onclick="show('v-novousuario')">
+    <span class="ic" data-ic="plus"></span>Novo usuário (Admin)
   </button>
 </div>
 
@@ -167,12 +174,17 @@ label{font-size:11px;color:var(--mut);display:block;margin-bottom:4px;
   </div>
   <div class="sub">Digite seu PIN</div>
   <div class="pin-display" id="pinDisplay">____</div>
-  <div class="pin-pad">
+  <div class="pin-pad" style="grid-template-columns:repeat(3,1fr);gap:8px;">
     <button onclick="pinAdd(1)">1</button><button onclick="pinAdd(2)">2</button><button onclick="pinAdd(3)">3</button>
     <button onclick="pinAdd(4)">4</button><button onclick="pinAdd(5)">5</button><button onclick="pinAdd(6)">6</button>
     <button onclick="pinAdd(7)">7</button><button onclick="pinAdd(8)">8</button><button onclick="pinAdd(9)">9</button>
-    <button onclick="pinClear()">C</button><button onclick="pinAdd(0)">0</button><button onclick="pinDel()">&lt;</button>
+    <button onclick="pinClear()" style="background:#dc2626;color:#fff;">C</button>
+    <button onclick="pinAdd(0)">0</button>
+    <button onclick="pinDel()" style="background:#4b5563;color:#fff;">⌫</button>
   </div>
+  <button class="btn-big btn-green" style="margin-top:12px;" onclick="login()">
+    <span class="ic" data-ic="check"></span>ENTRAR
+  </button>
   <div class="sub" id="loginMsg" style="margin-top:12px;text-align:center"></div>
 </div>
 
@@ -415,23 +427,20 @@ async function renderUserList(){
     return;
   }
   div.innerHTML=usuarios.map(u=>`
-    <div class="login-user ${selUser&&selUser.id===u.id?'sel':''}" onclick="selUserLogin('${u.id}')">
+    <div class="login-user" onclick="loginComMatricula('${u.matricula}')">
       <div class="login-avatar">${u.nome.charAt(0).toUpperCase()}</div>
       <div class="login-info">
         <div class="login-name">${u.nome}</div>
-        <div class="login-role">${u.role}</div>
+        <div class="login-role">${u.role} · Matrícula: ${u.matricula}</div>
       </div>
       <span class="ic" data-ic="back" data-s="18" style="transform:rotate(180deg)"></span>
     </div>
   `).join('');
   renderIcons(div);
 }
-async function selUserLogin(id){
-  const usuarios=await getUsuarios();
-  selUser=usuarios.find(u=>u.id===id);
-  document.getElementById('pinUserName').textContent=selUser.nome;
-  pinBuf='';pinRender();
-  show('v-pin');
+async function loginComMatricula(matricula){
+  pinBuf=matricula;
+  await login();
 }
 async function criarUsuario(){
   const nome=document.getElementById('nuNome').value.trim();
@@ -454,17 +463,29 @@ async function criarUsuario(){
 
 /* ================= LOGIN PIN ================= */
 let pinBuf='';
-function pinRender(){let s='';for(let i=0;i<4;i++)s+=(pinBuf[i]||'_')+' ';document.getElementById('pinDisplay').textContent=s.trim()}
-function pinAdd(n){if(pinBuf.length<4){pinBuf+=n;pinRender();if(pinBuf.length===4)setTimeout(login,150)}}
+const MATRICULA_LEN=6;
+function pinRender(){let s='';for(let i=0;i<MATRICULA_LEN;i++)s+=(pinBuf[i]||'_')+' ';document.getElementById('pinDisplay').textContent=s.trim()}
+function pinAdd(n){if(pinBuf.length<MATRICULA_LEN){pinBuf+=n;pinRender()}}
 function pinDel(){pinBuf=pinBuf.slice(0,-1);pinRender()}
 function pinClear(){pinBuf='';pinRender()}
 async function login(){
-  if(!selUser){toast('Selecione um usuario');return}
-  if(pinBuf!==selUser.pin){
-    document.getElementById('loginMsg').textContent='PIN invalido';
+  const matricula=pinBuf;
+  if(!matricula||matricula.length<1){toast('Digite sua matrícula');return}
+
+  const usuarios=await getUsuarios();
+  const user=usuarios.find(u=>u.matricula===matricula);
+
+  if(!user){
+    document.getElementById('loginMsg').textContent='Matrícula não encontrada';
     vib([80,50,80]);pinBuf='';pinRender();return;
   }
-  sess={user:selUser,robo:null,mesa:null,peca:null};
+
+  if(!user.ativo){
+    document.getElementById('loginMsg').textContent='Usuário desativado';
+    vib([80,50,80]);pinBuf='';pinRender();return;
+  }
+
+  sess={user:user,robo:null,mesa:null,peca:null};
   document.getElementById('loginMsg').textContent='';
   pinClear();
   document.getElementById('setupUserName').textContent=sess.user.nome;
@@ -688,6 +709,13 @@ async function resetApp(){
   if(!confirm('Apaga TODAS as pecas, registros e usuarios deste aparelho. Continua?'))return;
   await dbClear('pecas');await dbClear('registros');await dbClear('usuarios');
   toast('Resetado');show('v-login');renderUserList();
+}
+
+async function loginPelaMatriculaInput(){
+  const matricula=document.getElementById('matriculaInput').value.trim();
+  if(!matricula){toast('Digite sua matrícula');return}
+  pinBuf=matricula;
+  await login();
 }
 
 /* ================= BOOT ================= */
