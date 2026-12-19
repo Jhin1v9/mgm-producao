@@ -102,7 +102,9 @@ export const useProducaoStore = defineStore('producao', {
     async carregarRegistrosHoje() {
       const hoje = new Date().toISOString().slice(0, 10)
 
-      return new Promise((resolve, reject) => {
+      // Timeout de segurança: nunca travar mais de 3s
+      return Promise.race([
+        new Promise((resolve, reject) => {
         const request = indexedDB.open('tasukete', 9)
         request.onsuccess = (e) => {
           const db = e.target.result
@@ -130,6 +132,11 @@ export const useProducaoStore = defineStore('producao', {
           getAll.onerror = () => reject(getAll.error)
         }
         request.onerror = () => reject(request.error)
+      }),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout IndexedDB')), 3000))
+      ]).catch(e => {
+        console.log('[PROD] IndexedDB falhou/timeout:', e.message)
+        return { registros: [], producaoHoje: 0 }
       })
     },
 
