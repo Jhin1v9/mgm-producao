@@ -354,6 +354,19 @@ label{font-size:11px;color:var(--mut);display:block;margin-bottom:4px;
   </div>
 </div>
 
+<!-- LOGS DO SISTEMA -->
+<div class="view" id="v-logs">
+  <div class="topbar">
+    <button class="btn-mini" onclick="show('v-admin')"><span class="ic" data-ic="back"></span>Voltar</button>
+    <h1>Logs do sistema</h1>
+  </div>
+  <div class="card">
+    <div class="sub">Todas as ações dos usuários são registradas aqui.</div>
+    <button class="btn-mini" onclick="renderLogs()" style="margin-bottom:10px;">Atualizar</button>
+    <div id="logsList"></div>
+  </div>
+</div>
+
 <!-- ADMIN -->
 <div class="view" id="v-admin">
   <div class="topbar"><button class="btn-mini" onclick="show('v-setup')"><span class="ic" data-ic="back"></span>Voltar</button><h1>Admin</h1></div>
@@ -367,7 +380,10 @@ label{font-size:11px;color:var(--mut);display:block;margin-bottom:4px;
     <button class="btn-mini" onclick="salvarConfig()"><span class="ic" data-ic="check" data-s="14"></span>Salvar config</button>
   </div>
   <div class="card">
-    <button class="btn-big btn-gray" onclick="exportarCSV()"><span class="ic" data-ic="download"></span>Exportar CSV (tudo)</button>
+    <button class="btn-big btn-gray" onclick="show('v-logs')">
+    <span class="ic" data-ic="history"></span>Logs do sistema (Owner)
+  </button>
+  <button class="btn-big btn-gray" onclick="exportarCSV()"><span class="ic" data-ic="download"></span>Exportar CSV (tudo)</button>
     <button class="btn-big btn-gray" onclick="syncAgora()"><span class="ic" data-ic="refresh"></span>Sincronizar agora</button>
     <div class="sub" id="syncStatus" style="margin-top:8px"></div>
   </div>
@@ -411,7 +427,7 @@ function renderIcons(root){(root||document).querySelectorAll('[data-ic]').forEac
 /* ================= IndexedDB ================= */
 let db;
 function openDB(){return new Promise((res,rej)=>{
-  const r=indexedDB.open('tasukete',3);
+  const r=indexedDB.open('tasukete',4);
   r.onupgradeneeded=e=>{
     const d=e.target.result;
     if(!d.objectStoreNames.contains('pecas')) d.createObjectStore('pecas',{keyPath:'id'});
@@ -419,6 +435,7 @@ function openDB(){return new Promise((res,rej)=>{
     if(!d.objectStoreNames.contains('config')) d.createObjectStore('config',{keyPath:'k'});
     if(!d.objectStoreNames.contains('usuarios')) d.createObjectStore('usuarios',{keyPath:'id'});
     if(!d.objectStoreNames.contains('solicitacoes')) d.createObjectStore('solicitacoes',{keyPath:'id'});
+    if(!d.objectStoreNames.contains('logs')) d.createObjectStore('logs',{keyPath:'id'});
   };
   r.onsuccess=e=>{db=e.target.result;res()};
   r.onerror=rej;
@@ -504,19 +521,29 @@ function pinAdd(n){if(pinBuf.length<MATRICULA_LEN){pinBuf+=n;pinRender()}}
 function pinDel(){pinBuf=pinBuf.slice(0,-1);pinRender()}
 function pinClear(){pinBuf='';pinRender()}
 async function login(){
+  console.log('[LOGIN] Iniciando login...');
   let matricula=pinBuf;
-  if(!matricula||matricula.length<1){toast('Digite sua matrícula');return}
+  console.log('[LOGIN] pinBuf:', matricula);
+
+  if(!matricula||matricula.length<1){
+    toast('Digite sua matrícula');
+    document.getElementById('loginMsg').textContent='Digite sua matrícula';
+    return;
+  }
 
   // Normalizar: remover zeros à esquerda e espaços
   matricula=String(matricula).replace(/^0+/, '').trim();
+  console.log('[LOGIN] matricula normalizada:', matricula);
 
   const usuarios=await getUsuarios();
+  console.log('[LOGIN] usuários no banco:', usuarios.length);
+
   const user=usuarios.find(u=>String(u.matricula).replace(/^0+/, '')===matricula);
+  console.log('[LOGIN] usuário encontrado:', user ? user.nome : 'NENHUM');
 
   if(!user){
     document.getElementById('loginMsg').textContent='Matrícula não encontrada';
     vib([80,50,80]);pinBuf='';pinRender();
-    // Limpar input também
     const mi=document.getElementById('matriculaInput');
     if(mi)mi.value='';
     return;
@@ -524,24 +551,46 @@ async function login(){
 
   if(!user.ativo){
     document.getElementById('loginMsg').textContent='Usuário desativado';
-    vib([80,50,80]);pinBuf='';pinRender();return;
+    vib([80,50,80]);pinBuf='';pinRender();
+    return;
   }
 
   try {
+    console.log('[LOGIN] Logando usuário:', user.nome);
     sess={user:user,robo:null,mesa:null,peca:null};
     document.getElementById('loginMsg').textContent='';
     pinClear();
+
+    // Salvar sessão no localStorage pra não perder
+    localStorage.setItem('tasukete_sess', JSON.stringify({userId:user.id, ts:Date.now()}));
+
     document.getElementById('setupUserName').textContent=sess.user.nome;
     document.getElementById('btnAdmin').style.display=(sess.user.role==='supervisor'||sess.user.role==='admin'||sess.user.role==='owner')?'flex':'none';
-    await renderSetup();show('v-setup');vib(50);
+
+    console.log('[LOGIN] Renderizando setup...');
+    await renderSetup();
+    console.log('[LOGIN] Mostrando v-setup...');
+    show('v-setup');
+    vib(50);
     toast('Bem-vindo, '+sess.user.nome.split(' ')[0]+'!');
+
+    // Registrar log de login
+    await registrarLog('login', user.nome+' entrou no sistema', {userId:user.id, matricula:user.matricula});
+
   } catch(e) {
-    console.error('Erro no login:', e);
+    console.error('[LOGIN] ERRO:', e);
+    document.getElementById('loginMsg').textContent='Erro ao entrar: '+e.message;
     toast('Erro ao entrar. Tente novamente.');
     pinBuf='';pinRender();
   }
 }
-function logout(){sess=null;selUser=null;show('v-login');renderUserList()}
+
+function logout(){
+  if(sess){
+    registrarLog('logout', sess.user.nome+' saiu do sistema', {userId:sess.user.id});
+  }
+  sess=null;selUser=null;show('v-login');renderUserList();
+}
 
 /* ================= SETUP ================= */
 async function renderSetup(){
@@ -593,6 +642,7 @@ async function salvarPeca(){
     return inpL.value?{linha:inpL.value,nome:inpN.value.trim().toUpperCase()}:null
   }).filter(Boolean);
   await dbPut('pecas',{id:uuid(),nome,foto,meta,pontos,createdAt:Date.now(),createdBy:sess.user.nome});
+  await registrarLog('cadastro_peca', 'Cadastrou peça: '+nome+' (meta: '+meta+')', {peca:nome, meta});
   document.getElementById('cpNome').value='';document.getElementById('cpMeta').value='0';
   document.getElementById('cpFoto').value='';document.getElementById('cpPreview').style.display='none';
   document.getElementById('cpPontos').innerHTML='';
@@ -683,6 +733,7 @@ async function confirmarRegistro(){
   editReg.comentario=document.getElementById('rComent').value.trim();
   editReg.motivo=document.getElementById('rMotivo').value;
   await dbPut('registros',editReg);
+  await registrarLog('producao', editReg.tipo.toUpperCase()+' em '+editReg.pecaNome+' ('+editReg.robo+'/'+editReg.mesa+')', {tipo:editReg.tipo, peca:editReg.pecaNome});
   vib(60);toast('+1 '+editReg.tipo);
   editReg=null;show('v-contador');refreshContador();
 }
@@ -877,6 +928,49 @@ async function criarUsuarioPadrao(){
     await dbPut('usuarios',{id:uuid(),nome:'Abner Gabriel',role:'owner',matricula:'0801',ativo:true,createdAt:Date.now()});
     console.log('Usuário Owner criado: Abner Gabriel, matrícula 0801');
   }
+}
+
+/* ================= LOGS ================= */
+async function registrarLog(tipo, descricao, dados={}){
+  try {
+    const log={
+      id:uuid(),
+      tipo,
+      descricao,
+      dados,
+      userId: sess ? sess.user.id : (dados.userId || null),
+      userNome: sess ? sess.user.nome : (dados.userNome || 'Sistema'),
+      ts: Date.now(),
+      dia: hoje(),
+      hora: new Date().toLocaleTimeString('pt-BR')
+    };
+    await dbPut('logs', log);
+    console.log('[LOG]', tipo, descricao);
+  } catch(e) {
+    console.error('[LOG] Erro ao salvar log:', e);
+  }
+}
+
+async function getLogs(){
+  return dbAll('logs');
+}
+
+async function renderLogs(){
+  const logs=(await getLogs()).sort((a,b)=>b.ts-a.ts).slice(0,100);
+  const div=document.getElementById('logsList');
+  if(!logs.length){
+    div.innerHTML='<div class="sub">Nenhum log registrado ainda.</div>';
+    return;
+  }
+  div.innerHTML=logs.map(l=>
+    '<div class="hist-row">' +
+      '<div style="flex:1;">' +
+        '<b>'+l.userNome+'</b> · '+l.tipo+'<br>' +
+        '<span class="sub">'+l.descricao+'</span><br>' +
+        '<span class="sub">'+l.dia+' '+l.hora+'</span>' +
+      '</div>' +
+    '</div>'
+  ).join('');
 }
 
 /* ================= BOOT ================= */
