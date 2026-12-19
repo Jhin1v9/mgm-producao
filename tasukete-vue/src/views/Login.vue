@@ -69,14 +69,21 @@ import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { useTurnosStore } from '../stores/turnos'
+import { useDispositivosStore } from '../stores/dispositivos'
+import DeviceIcon from '../components/DeviceIcon.vue'
 
 const router = useRouter()
 const auth = useAuthStore()
 const turnos = useTurnosStore()
+const dispositivos = useDispositivosStore()
 
 const matricula = ref('')
 const erro = ref('')
 const loading = ref(false)
+const verificandoDispositivo = ref(false)
+const dispositivoBloqueado = ref(false)
+const infoDispositivo = ref(null)
+const solicitacaoEnviada = ref(false)
 const currentLang = ref(localStorage.getItem('tasukete_lang') || 'pt')
 
 // Traduções
@@ -122,8 +129,37 @@ const fazerLogin = async () => {
 
   loading.value = true
   erro.value = ''
+  verificandoDispositivo.value = true
 
   try {
+    // Coletar info do dispositivo
+    const info = await dispositivos.coletarInfoDispositivo()
+    infoDispositivo.value = info
+
+    // Verificar se dispositivo está autorizado
+    const resultado = await dispositivos.verificarAutorizacao(matricula.value)
+
+    if (!resultado.autorizado) {
+      if (resultado.motivo === 'outro_dispositivo') {
+        // Já tem outro dispositivo autorizado
+        dispositivoBloqueado.value = true
+        loading.value = false
+        verificandoDispositivo.value = false
+        return
+      } else if (resultado.motivo === 'primeiro_acesso') {
+        // Primeiro acesso - autorizar automaticamente
+        await dispositivos.autorizarDispositivo(
+          matricula.value,
+          info,
+          'Sistema (primeiro acesso)'
+        )
+      }
+    }
+
+    // Registrar acesso
+    await dispositivos.registrarAcesso(info.deviceId)
+
+    // Fazer login
     const user = await auth.login(matricula.value)
 
     // Inicializar turno
@@ -143,7 +179,25 @@ const fazerLogin = async () => {
     erro.value = e.message
   } finally {
     loading.value = false
+    verificandoDispositivo.value = false
   }
+}
+
+const solicitarPermissao = async () => {
+  if (!infoDispositivo.value) return
+
+  await dispositivos.solicitarAutorizacao(
+    matricula.value,
+    'Usuário',
+    infoDispositivo.value
+  )
+
+  solicitacaoEnviada.value = true
+}
+
+const cancelarSolicitacao = () => {
+  dispositivoBloqueado.value = false
+  solicitacaoEnviada.value = false
 }
 
 onMounted(async () => {
