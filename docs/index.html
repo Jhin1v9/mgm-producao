@@ -694,6 +694,21 @@ async function login(){
     document.getElementById('btnAdmin').style.display=(sess.user.role==='supervisor'||sess.user.role==='admin'||sess.user.role==='owner')?'flex':'none';
 
     console.log('[LOGIN] Renderizando setup...');
+
+    // Se for Owner ou Supervisor, redirecionar pro Workspace
+    if(user.role==='owner'||user.role==='supervisor'){
+      console.log('[LOGIN] Redirecionando pro Workspace...');
+      localStorage.setItem('tasukete_sess', JSON.stringify({
+        userId:user.id, 
+        userNome:user.nome,
+        role:user.role,
+        ts:Date.now(), 
+        expires:Date.now()+12*60*60*1000
+      }));
+      window.location.href='workspace.html';
+      return;
+    }
+
     await renderSetup();
     console.log('[LOGIN] Mostrando v-setup...');
     show('v-setup');

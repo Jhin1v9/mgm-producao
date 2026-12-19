@@ -1,0 +1,25 @@
+=== VERIFICAÇÃO FIX DO LOGIN ===
+
+Tamanho da função login(): 4251 chars
+
+✅ 1. tentativasLogin declarado
+❌ 2. MAX_TENTATIVAS = 5
+✅ 3. Bloqueio por excesso de tentativas
+✅ 4. Normalização de matrícula (remove zeros)
+✅ 5. Busca de usuário por matrícula
+✅ 6. Log de login falho
+✅ 7. Log de login bem-sucedido
+✅ 8. Criação de sessão (sess=)
+✅ 9. Salvar no localStorage
+✅ 10. Lembrar usuário
+✅ 11. Sistema de turnos
+✅ 12. Detecção de parceiros
+✅ 13. renderSetup()
+✅ 14. show(v-setup)
+✅ 15. Toast de boas-vindas
+✅ 16. Try/catch no login
+✅ 17. Reset de tentativas no sucesso
+✅ 18. Contador de tentativas no falho
+
+=== RESULTADO: 17/18 OK ===
+🟡 LOGIN QUASE COMPLETO (faltam 1 itens)
