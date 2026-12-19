@@ -162,7 +162,16 @@ export const useAuthStore = defineStore('auth', {
     },
 
     async criarUsuarioPadrao() {
-      const usuarios = await this.getUsuarios()
+      let usuarios = await this.getUsuarios()
+
+      // Migracao: Elias 2840 -> 7741 (se existir usuario antigo)
+      const eliasAntigo = usuarios.find(u => u.matricula === '2840' || u.matricula === 2840)
+      if (eliasAntigo) {
+        eliasAntigo.matricula = '7741'
+        await this.salvarUsuario(eliasAntigo)
+        usuarios = await this.getUsuarios()
+        console.log('Elias migrado: 2840 -> 7741')
+      }
 
       // Abner — Owner SUPREMO
       if (!usuarios.find(u => u.matricula === '0801')) {
@@ -187,12 +196,12 @@ export const useAuthStore = defineStore('auth', {
       }
 
       // Elias — Admin
-      if (!usuarios.find(u => u.matricula === '2840')) {
+      if (!usuarios.find(u => u.matricula === '7741')) {
         const elias = {
           nome: 'Elias Israel Mendes',
           role: 'admin',
           nivel: 80,
-          matricula: '2840',
+          matricula: '7741',
           ativo: true,
           created_at: new Date().toISOString()
         }
