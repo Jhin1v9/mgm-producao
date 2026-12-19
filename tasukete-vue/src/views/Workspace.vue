@@ -592,8 +592,10 @@ onMounted(async () => {
       mesa: '—',
       producao: 0
     }))
+    console.log('[WS] equipe.value populado:', equipe.value.length)
   } catch(e) {
     console.error('[WS] equipe erro:', e.message, e)
+    equipe.value = []
   }
 
   // Produção
@@ -622,7 +624,7 @@ onMounted(async () => {
   }
 
   carregando.value = false
-  console.log('[WS] onMounted completo')
+  console.log('[WS] onMounted completo, equipe:', equipe.value.length, 'producao:', producaoStore.registros.length)
 })
 </script>
 
