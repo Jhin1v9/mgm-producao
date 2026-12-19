@@ -411,13 +411,14 @@ function renderIcons(root){(root||document).querySelectorAll('[data-ic]').forEac
 /* ================= IndexedDB ================= */
 let db;
 function openDB(){return new Promise((res,rej)=>{
-  const r=indexedDB.open('tasukete',2);
+  const r=indexedDB.open('tasukete',3);
   r.onupgradeneeded=e=>{
     const d=e.target.result;
     if(!d.objectStoreNames.contains('pecas')) d.createObjectStore('pecas',{keyPath:'id'});
     if(!d.objectStoreNames.contains('registros')) d.createObjectStore('registros',{keyPath:'id'});
     if(!d.objectStoreNames.contains('config')) d.createObjectStore('config',{keyPath:'k'});
     if(!d.objectStoreNames.contains('usuarios')) d.createObjectStore('usuarios',{keyPath:'id'});
+    if(!d.objectStoreNames.contains('solicitacoes')) d.createObjectStore('solicitacoes',{keyPath:'id'});
   };
   r.onsuccess=e=>{db=e.target.result;res()};
   r.onerror=rej;
