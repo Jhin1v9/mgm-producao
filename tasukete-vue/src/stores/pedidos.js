@@ -51,13 +51,13 @@ export const usePedidosStore = defineStore('pedidos', {
 
     async salvarPedido(pedido) {
       return new Promise((resolve, reject) => {
-        const request = indexedDB.open('tasukete', 6)
+        const request = indexedDB.open('tasukete', 9)
         request.onsuccess = (e) => {
           const db = e.target.result
 
           if (!db.objectStoreNames.contains('pedidos')) {
             db.close()
-            const newRequest = indexedDB.open('tasukete', 7)
+            const newRequest = indexedDB.open('tasukete', 9)
             newRequest.onupgradeneeded = (e) => {
               e.target.result.createObjectStore('pedidos', { keyPath: 'id' })
             }
@@ -84,7 +84,7 @@ export const usePedidosStore = defineStore('pedidos', {
     // Carregar pedidos
     async carregarPedidos(usuarioId = null, turno = null) {
       return new Promise((resolve, reject) => {
-        const request = indexedDB.open('tasukete', 6)
+        const request = indexedDB.open('tasukete', 9)
         request.onsuccess = (e) => {
           const db = e.target.result
 

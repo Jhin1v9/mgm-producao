@@ -185,7 +185,7 @@ export const useDispositivosStore = defineStore('dispositivos', {
       const info = await this.coletarInfoDispositivo()
 
       return new Promise((resolve) => {
-        const request = indexedDB.open('tasukete', 7)
+        const request = indexedDB.open('tasukete', 9)
         request.onupgradeneeded = (e) => {
           if (!e.target.result.objectStoreNames.contains('dispositivos')) {
             e.target.result.createObjectStore('dispositivos', { keyPath: 'deviceId' })
@@ -268,7 +268,7 @@ export const useDispositivosStore = defineStore('dispositivos', {
     // Salvar dispositivo
     async salvarDispositivo(dispositivo) {
       return new Promise((resolve, reject) => {
-        const request = indexedDB.open('tasukete', 7)
+        const request = indexedDB.open('tasukete', 9)
         request.onupgradeneeded = (e) => {
           if (!e.target.result.objectStoreNames.contains('dispositivos')) {
             e.target.result.createObjectStore('dispositivos', { keyPath: 'deviceId' })
@@ -310,7 +310,7 @@ export const useDispositivosStore = defineStore('dispositivos', {
 
     async salvarSolicitacao(solicitacao) {
       return new Promise((resolve, reject) => {
-        const request = indexedDB.open('tasukete', 7)
+        const request = indexedDB.open('tasukete', 9)
         request.onupgradeneeded = (e) => {
           if (!e.target.result.objectStoreNames.contains('solicitacoes_dispositivo')) {
             e.target.result.createObjectStore('solicitacoes_dispositivo', { keyPath: 'id' })
@@ -321,7 +321,7 @@ export const useDispositivosStore = defineStore('dispositivos', {
 
           if (!db.objectStoreNames.contains('solicitacoes_dispositivo')) {
             db.close()
-            const newRequest = indexedDB.open('tasukete', 8)
+            const newRequest = indexedDB.open('tasukete', 9)
             newRequest.onupgradeneeded = (e) => {
               e.target.result.createObjectStore('solicitacoes_dispositivo', { keyPath: 'id' })
             }
@@ -347,7 +347,7 @@ export const useDispositivosStore = defineStore('dispositivos', {
     // Carregar dispositivos autorizados
     async carregarDispositivos(usuarioId = null) {
       return new Promise((resolve) => {
-        const request = indexedDB.open('tasukete', 7)
+        const request = indexedDB.open('tasukete', 9)
         request.onupgradeneeded = (e) => {
           if (!e.target.result.objectStoreNames.contains('dispositivos')) {
             e.target.result.createObjectStore('dispositivos', { keyPath: 'deviceId' })
@@ -382,7 +382,7 @@ export const useDispositivosStore = defineStore('dispositivos', {
     // Carregar solicitações pendentes
     async carregarSolicitacoes() {
       return new Promise((resolve) => {
-        const request = indexedDB.open('tasukete', 8)
+        const request = indexedDB.open('tasukete', 9)
         request.onupgradeneeded = (e) => {
           if (!e.target.result.objectStoreNames.contains('solicitacoes_dispositivo')) {
             e.target.result.createObjectStore('solicitacoes_dispositivo', { keyPath: 'id' })

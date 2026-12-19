@@ -53,14 +53,14 @@ export const useChatStore = defineStore('chat', {
 
     async salvarMensagem(mensagem) {
       return new Promise((resolve, reject) => {
-        const request = indexedDB.open('tasukete', 6)
+        const request = indexedDB.open('tasukete', 9)
         request.onsuccess = (e) => {
           const db = e.target.result
 
           // Criar store se não existir
           if (!db.objectStoreNames.contains('chat_mensagens')) {
             db.close()
-            const newRequest = indexedDB.open('tasukete', 7)
+            const newRequest = indexedDB.open('tasukete', 9)
             newRequest.onupgradeneeded = (e) => {
               e.target.result.createObjectStore('chat_mensagens', { keyPath: 'id' })
             }
@@ -87,7 +87,7 @@ export const useChatStore = defineStore('chat', {
     // Carregar mensagens
     async carregarMensagens(conversaId) {
       return new Promise((resolve, reject) => {
-        const request = indexedDB.open('tasukete', 6)
+        const request = indexedDB.open('tasukete', 9)
         request.onsuccess = (e) => {
           const db = e.target.result
 
@@ -140,13 +140,13 @@ export const useChatStore = defineStore('chat', {
 
     async salvarConversa(conversa) {
       return new Promise((resolve, reject) => {
-        const request = indexedDB.open('tasukete', 6)
+        const request = indexedDB.open('tasukete', 9)
         request.onsuccess = (e) => {
           const db = e.target.result
 
           if (!db.objectStoreNames.contains('chat_conversas')) {
             db.close()
-            const newRequest = indexedDB.open('tasukete', 7)
+            const newRequest = indexedDB.open('tasukete', 9)
             newRequest.onupgradeneeded = (e) => {
               e.target.result.createObjectStore('chat_conversas', { keyPath: 'id' })
             }
@@ -173,7 +173,7 @@ export const useChatStore = defineStore('chat', {
     // Carregar conversas
     async carregarConversas(usuarioId) {
       return new Promise((resolve, reject) => {
-        const request = indexedDB.open('tasukete', 6)
+        const request = indexedDB.open('tasukete', 9)
         request.onsuccess = (e) => {
           const db = e.target.result
 

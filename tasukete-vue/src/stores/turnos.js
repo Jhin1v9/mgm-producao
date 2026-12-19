@@ -52,7 +52,7 @@ export const useTurnosStore = defineStore('turnos', {
 
     async getTurnoAberto() {
       return new Promise((resolve, reject) => {
-        const request = indexedDB.open('tasukete', 6)
+        const request = indexedDB.open('tasukete', 9)
         request.onsuccess = (e) => {
           const db = e.target.result
           const tx = db.transaction('turnos', 'readonly')
@@ -90,7 +90,7 @@ export const useTurnosStore = defineStore('turnos', {
 
     async salvarTurno(turno) {
       return new Promise((resolve, reject) => {
-        const request = indexedDB.open('tasukete', 6)
+        const request = indexedDB.open('tasukete', 9)
         request.onsuccess = (e) => {
           const db = e.target.result
           const tx = db.transaction('turnos', 'readwrite')
@@ -116,7 +116,7 @@ export const useTurnosStore = defineStore('turnos', {
       }
 
       return new Promise((resolve, reject) => {
-        const request = indexedDB.open('tasukete', 6)
+        const request = indexedDB.open('tasukete', 9)
         request.onsuccess = (e) => {
           const db = e.target.result
           const tx = db.transaction('turno_usuarios', 'readwrite')
@@ -142,7 +142,7 @@ export const useTurnosStore = defineStore('turnos', {
 
     async getUsuariosAtivosNoTurno(turnoId) {
       return new Promise((resolve, reject) => {
-        const request = indexedDB.open('tasukete', 6)
+        const request = indexedDB.open('tasukete', 9)
         request.onsuccess = async (e) => {
           const db = e.target.result
 

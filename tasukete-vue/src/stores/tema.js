@@ -27,6 +27,11 @@ export const useTemaStore = defineStore('tema', {
         root.classList.remove('dark')
         root.setAttribute('data-theme', 'light')
       }
+
+      // Forca atualizacao do body (heranca das variaveis CSS)
+      if (document.body) {
+        document.body.setAttribute('data-theme', this.tema)
+      }
     },
 
     init() {

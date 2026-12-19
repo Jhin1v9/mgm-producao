@@ -86,7 +86,7 @@ export const useProducaoStore = defineStore('producao', {
 
     async salvarRegistro(registro) {
       return new Promise((resolve, reject) => {
-        const request = indexedDB.open('tasukete', 6)
+        const request = indexedDB.open('tasukete', 9)
         request.onsuccess = (e) => {
           const db = e.target.result
           const tx = db.transaction('registros', 'readwrite')
@@ -103,7 +103,7 @@ export const useProducaoStore = defineStore('producao', {
       const hoje = new Date().toISOString().slice(0, 10)
 
       return new Promise((resolve, reject) => {
-        const request = indexedDB.open('tasukete', 6)
+        const request = indexedDB.open('tasukete', 9)
         request.onsuccess = (e) => {
           const db = e.target.result
           const tx = db.transaction('registros', 'readonly')

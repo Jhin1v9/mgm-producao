@@ -1,5 +1,5 @@
 <template>
-  <div id="app" :class="{ 'dark': temaStore.isEscuro }">
+  <div id="app">
     <ThemeToggle class="theme-toggle-fixed" />
     <router-view />
   </div>

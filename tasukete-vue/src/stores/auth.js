@@ -115,7 +115,7 @@ export const useAuthStore = defineStore('auth', {
 
       // Fallback: IndexedDB
       return new Promise((resolve, reject) => {
-        const request = indexedDB.open('tasukete', 6)
+        const request = indexedDB.open('tasukete', 9)
         request.onsuccess = (e) => {
           const db = e.target.result
           const tx = db.transaction('usuarios', 'readonly')
@@ -149,7 +149,7 @@ export const useAuthStore = defineStore('auth', {
 
       // Fallback: IndexedDB
       return new Promise((resolve, reject) => {
-        const request = indexedDB.open('tasukete', 6)
+        const request = indexedDB.open('tasukete', 9)
         request.onsuccess = (e) => {
           const db = e.target.result
           const tx = db.transaction('logs', 'readwrite')
@@ -211,7 +211,7 @@ export const useAuthStore = defineStore('auth', {
 
     async salvarUsuario(usuario) {
       return new Promise((resolve, reject) => {
-        const request = indexedDB.open('tasukete', 6)
+        const request = indexedDB.open('tasukete', 9)
         request.onsuccess = (e) => {
           const db = e.target.result
           const tx = db.transaction('usuarios', 'readwrite')
