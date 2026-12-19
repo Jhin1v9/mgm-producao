@@ -576,8 +576,10 @@ async function renderUserList(){
   renderIcons(div);
 }
 async function loginComMatricula(matricula){
+  console.log('[LOGIN-INPUT] Chamando login() com pinBuf:', matricula);
   pinBuf=matricula;
   await login();
+  console.log('[LOGIN-INPUT] login() retornou');
 }
 async function criarUsuario(){
   const nome=document.getElementById('nuNome').value.trim();
@@ -614,7 +616,9 @@ let tentativasLogin=0;
 const MAX_TENTATIVAS=5;
 
 async function login(){
-  console.log('[LOGIN] Iniciando login...');
+  console.log('[LOGIN] ========== LOGIN INICIADO ==========');
+  console.log('[LOGIN] pinBuf:', pinBuf);
+  console.log('[LOGIN] tentativasLogin:', tentativasLogin);
 
   if(tentativasLogin>=MAX_TENTATIVAS){
     toast('Muitas tentativas. Aguarde 5 minutos.');
@@ -634,11 +638,14 @@ async function login(){
   matricula=String(matricula).replace(/^0+/, '').trim();
   console.log('[LOGIN] matricula normalizada:', matricula);
 
+  console.log('[LOGIN] Buscando usuários no IndexedDB...');
   const usuarios=await getUsuarios();
-  console.log('[LOGIN] usuários no banco:', usuarios.length);
+  console.log('[LOGIN] Usuários encontrados:', usuarios.length);
+  console.log('[LOGIN] Lista de usuários:', usuarios.map(u=>u.matricula+'-'+u.nome).join(', '));
 
+  console.log('[LOGIN] Procurando matrícula:', matricula);
   const user=usuarios.find(u=>String(u.matricula).replace(/^0+/, '')===matricula);
-  console.log('[LOGIN] usuário encontrado:', user ? user.nome : 'NENHUM');
+  console.log('[LOGIN] Resultado da busca:', user ? 'ENCONTRADO: '+user.nome : 'NÃO ENCONTRADO');
 
   if(!user){
     tentativasLogin++;
@@ -677,9 +684,10 @@ async function login(){
     return;
   }
 
+  console.log('[LOGIN] Iniciando bloco try...');
   try {
     tentativasLogin=0;
-    console.log('[LOGIN] Logando usuário:', user.nome);
+    console.log('[LOGIN] Usuário válido, criando sessão...');
     sess={user:user,robo:null,mesa:null,peca:null};
     document.getElementById('loginMsg').textContent='';
     pinClear();
@@ -744,7 +752,10 @@ async function login(){
     }
 
   } catch(e) {
-    console.error('[LOGIN] ERRO:', e);
+    console.error('[LOGIN] ========== ERRO NO LOGIN ==========');
+    console.error('[LOGIN] Tipo:', e.constructor.name);
+    console.error('[LOGIN] Mensagem:', e.message);
+    console.error('[LOGIN] Stack:', e.stack);
     document.getElementById('loginMsg').textContent='Erro ao entrar: '+e.message;
     toast('Erro ao entrar. Tente novamente.');
     pinBuf='';pinRender();
@@ -1045,8 +1056,20 @@ async function resetApp(){
 }
 
 async function loginPelaMatriculaInput(){
+  console.log('[LOGIN-INPUT] Função chamada');
   let matricula=document.getElementById('matriculaInput').value.trim();
-  if(!matricula){toast('Digite sua matrícula');return}
+  console.log('[LOGIN-INPUT] Matrícula digitada:', matricula);
+
+  if(!matricula){
+    console.log('[LOGIN-INPUT] ERRO: Matrícula vazia');
+    toast('Digite sua matrícula');
+    document.getElementById('loginMsg').textContent='Digite sua matrícula';
+    return;
+  }
+
+  // Normalizar
+  matricula=String(matricula).replace(/^0+/, '').trim();
+  console.log('[LOGIN-INPUT] Matrícula normalizada:', matricula);
 
   // Normalizar
   matricula=String(matricula).replace(/^0+/, '').trim();
