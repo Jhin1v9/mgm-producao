@@ -531,7 +531,7 @@ async function login(){
     document.getElementById('loginMsg').textContent='';
     pinClear();
     document.getElementById('setupUserName').textContent=sess.user.nome;
-    document.getElementById('btnAdmin').style.display=(sess.user.role==='supervisor'||sess.user.role==='admin')?'flex':'none';
+    document.getElementById('btnAdmin').style.display=(sess.user.role==='supervisor'||sess.user.role==='admin'||sess.user.role==='owner')?'flex':'none';
     await renderSetup();show('v-setup');vib(50);
     toast('Bem-vindo, '+sess.user.nome.split(' ')[0]+'!');
   } catch(e) {
@@ -869,12 +869,12 @@ async function rejeitarSolicitacao(id){
 }
 
 async function criarUsuarioPadrao(){
-  // Criar usuário Abner com matrícula 0801 se não existir
+  // Criar usuário Abner (Owner/Admin) com matrícula 0801 se não existir
   const usuarios=await getUsuarios();
   const existe=usuarios.find(u=>String(u.matricula)==='801'||String(u.matricula)==='0801');
   if(!existe){
-    await dbPut('usuarios',{id:uuid(),nome:'Abner Gabriel',role:'admin',matricula:'0801',ativo:true,createdAt:Date.now()});
-    console.log('Usuário Abner criado com matrícula 0801');
+    await dbPut('usuarios',{id:uuid(),nome:'Abner Gabriel',role:'owner',matricula:'0801',ativo:true,createdAt:Date.now()});
+    console.log('Usuário Owner criado: Abner Gabriel, matrícula 0801');
   }
 }
 
