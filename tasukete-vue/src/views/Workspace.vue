@@ -174,6 +174,17 @@
                 <tr><th>Foto</th><th>Nome</th><th>Matrícula</th><th>Função</th><th>Status</th><th>Mesa</th><th>Produção</th><th>Ações</th></tr>
               </thead>
               <tbody>
+                <tr v-if="carregando">
+                  <td colspan="8" style="text-align:center;padding:40px;color:var(--mut)">
+                    <div class="spinner"></div>
+                    <p>Carregando equipe...</p>
+                  </td>
+                </tr>
+                <tr v-else-if="equipe.length === 0">
+                  <td colspan="8" style="text-align:center;padding:40px;color:var(--mut)">
+                    Nenhum usuário encontrado
+                  </td>
+                </tr>
                 <tr v-for="u in equipe" :key="u.id">
                   <td><img v-if="u.foto" :src="u.foto" class="table-avatar"><div v-else class="table-avatar-placeholder">{{ u.nome.charAt(0) }}</div></td>
                   <td>{{ u.nome }}</td>
@@ -566,31 +577,52 @@ const verPrograma = (p) => { programaSelecionado.value = p }
 const compararPrograma = (p) => console.log('Comparar:', p)
 const verDia = (d) => console.log('Dia:', d)
 
+const carregando = ref(true)
+
 onMounted(async () => {
-  // Carregar dados reais dos stores
-  try {
-    await producaoStore.carregarRegistrosHoje()
-  } catch(e) { console.log('producao:', e.message) }
-  try {
-    await pedidosStore.carregarPedidos(auth.user?.id)
-  } catch(e) { console.log('pedidos:', e.message) }
-  try {
-    await chatStore.carregarConversas(auth.user?.id)
-    await chatStore.carregarMensagens('geral')
-  } catch(e) { console.log('chat:', e.message) }
-  try {
-    await dispositivosStore.carregarDispositivos()
-    await dispositivosStore.carregarSolicitacoes()
-  } catch(e) { console.log('dispositivos:', e.message) }
+  console.log('[WS] onMounted iniciando')
+
+  // Equipe
   try {
     const usuarios = await auth.getUsuarios()
+    console.log('[WS] usuarios:', usuarios.length, usuarios.map(u=>u.nome).join(', '))
     equipe.value = usuarios.map(u => ({
       ...u,
       status: 'active',
       mesa: '—',
       producao: 0
     }))
-  } catch(e) { console.log('equipe:', e.message) }
+  } catch(e) {
+    console.error('[WS] equipe erro:', e.message, e)
+  }
+
+  // Produção
+  try {
+    await producaoStore.carregarRegistrosHoje()
+    console.log('[WS] producao registros:', producaoStore.registros.length, 'hoje:', producaoStore.producaoHoje)
+  } catch(e) {
+    console.error('[WS] producao erro:', e.message, e)
+  }
+
+  // Pedidos
+  try {
+    await pedidosStore.carregarPedidos(auth.user?.id)
+    console.log('[WS] pedidos:', pedidosStore.pedidos.length)
+  } catch(e) {
+    console.error('[WS] pedidos erro:', e.message, e)
+  }
+
+  // Dispositivos
+  try {
+    await dispositivosStore.carregarDispositivos()
+    await dispositivosStore.carregarSolicitacoes()
+    console.log('[WS] dispositivos:', dispositivosStore.dispositivosAutorizados.length, 'solicitacoes:', dispositivosStore.solicitacoesPendentes.length)
+  } catch(e) {
+    console.error('[WS] dispositivos erro:', e.message, e)
+  }
+
+  carregando.value = false
+  console.log('[WS] onMounted completo')
 })
 </script>
 
@@ -598,6 +630,13 @@ onMounted(async () => {
 .workspace { display: flex; min-height: 100vh; background: var(--bg); }
 
 /* SIDEBAR */
+.spinner {
+  width: 32px; height: 32px; border: 3px solid var(--border);
+  border-top-color: var(--orange); border-radius: 50%;
+  animation: spin 1s linear infinite; margin: 0 auto 12px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
 .sidebar {
   width: 260px; background: var(--card); border-right: 1px solid var(--border);
   display: flex; flex-direction: column; position: fixed; height: 100vh; z-index: 100;
