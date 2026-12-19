@@ -555,12 +555,34 @@ async function login(){
     vib([80,50,80]);pinBuf='';pinRender();
     const mi=document.getElementById('matriculaInput');
     if(mi)mi.value='';
+
+    // Log de login falho
+    const deviceInfo = await getDeviceFingerprint();
+    const ip = await getIPAddress();
+    await registrarLog('login_falho', 'Tentativa de login com matrícula: ' + matricula, {
+      matriculaTentada: matricula,
+      motivo: 'Matrícula não encontrada',
+      deviceFingerprint: deviceInfo.fingerprint,
+      deviceDados: deviceInfo.dados,
+      ip: ip
+    });
     return;
   }
 
   if(!user.ativo){
     document.getElementById('loginMsg').textContent='Usuário desativado';
     vib([80,50,80]);pinBuf='';pinRender();
+
+    // Log de login falho (usuário desativado)
+    const deviceInfo = await getDeviceFingerprint();
+    const ip = await getIPAddress();
+    await registrarLog('login_falho', 'Tentativa de login com usuário desativado: ' + user.nome, {
+      matriculaTentada: matricula,
+      motivo: 'Usuário desativado',
+      deviceFingerprint: deviceInfo.fingerprint,
+      deviceDados: deviceInfo.dados,
+      ip: ip
+    });
     return;
   }
 
@@ -586,8 +608,16 @@ async function login(){
     vib(50);
     toast('Bem-vindo, '+sess.user.nome.split(' ')[0]+'!');
 
-    // Registrar log de login
-    await registrarLog('login', user.nome+' entrou no sistema', {userId:user.id, matricula:user.matricula});
+    // Registrar log de login com device info
+    const deviceInfo = await getDeviceFingerprint();
+    const ip = await getIPAddress();
+    await registrarLog('login', user.nome+' entrou no sistema', {
+      userId:user.id, 
+      matricula:user.matricula,
+      deviceFingerprint: deviceInfo.fingerprint,
+      deviceDados: deviceInfo.dados,
+      ip: ip
+    });
 
   } catch(e) {
     console.error('[LOGIN] ERRO:', e);
@@ -599,7 +629,24 @@ async function login(){
 
 function logout(){
   if(sess){
-    registrarLog('logout', sess.user.nome+' saiu do sistema', {userId:sess.user.id});
+    // Calcular duração da sessão
+    const sessData = JSON.parse(localStorage.getItem('tasukete_sess')||'{}');
+    const loginTime = sessData.ts || Date.now();
+    const logoutTime = Date.now();
+    const duracaoMs = logoutTime - loginTime;
+    const duracaoMin = Math.round(duracaoMs / 60000);
+    const duracaoHoras = Math.floor(duracaoMin / 60);
+    const duracaoMinResto = duracaoMin % 60;
+    const duracaoStr = duracaoHoras > 0 ? duracaoHoras+'h '+duracaoMinResto+'min' : duracaoMin+'min';
+
+    registrarLog('logout', sess.user.nome+' saiu do sistema (duração: '+duracaoStr+')', {
+      userId:sess.user.id,
+      duracaoMin: duracaoMin,
+      duracaoStr: duracaoStr
+    });
+
+    // Limpar sessão do localStorage
+    localStorage.removeItem('tasukete_sess');
   }
   sess=null;selUser=null;show('v-login');renderUserList();
 }
@@ -974,15 +1021,28 @@ async function renderLogs(){
     div.innerHTML='<div class="sub">Nenhum log registrado ainda.</div>';
     return;
   }
-  div.innerHTML=logs.map(l=>
-    '<div class="hist-row">' +
+  div.innerHTML=logs.map(l=>{
+    let deviceInfo='';
+    if(l.dados && l.dados.deviceFingerprint){
+      deviceInfo='<br><span class="sub" style="color:#9ca3af;font-size:10px;">📱 '+l.dados.deviceFingerprint;
+      if(l.dados.ip) deviceInfo+=' · IP: '+l.dados.ip;
+      deviceInfo+='</span>';
+    }
+    let badgeColor='#6b7280';
+    if(l.tipo==='login') badgeColor='#16a34a';
+    if(l.tipo==='login_falho') badgeColor='#dc2626';
+    if(l.tipo==='logout') badgeColor='#9ca3af';
+    if(l.tipo==='producao') badgeColor='#e87722';
+
+    return '<div class="hist-row" style="border-left:3px solid '+badgeColor+';">' +
       '<div style="flex:1;">' +
-        '<b>'+l.userNome+'</b> · '+l.tipo+'<br>' +
+        '<b>'+l.userNome+'</b> · <span style="color:'+badgeColor+';font-weight:bold;">'+l.tipo+'</span><br>' +
         '<span class="sub">'+l.descricao+'</span><br>' +
         '<span class="sub">'+l.dia+' '+l.hora+'</span>' +
+        deviceInfo +
       '</div>' +
-    '</div>'
-  ).join('');
+    '</div>';
+  }).join('');
 }
 
 function esquecerUsuario(id){
@@ -998,6 +1058,78 @@ function lembrarUsuario(id){
   if(!lembrados.includes(id)){
     lembrados.push(id);
     localStorage.setItem('tasukete_lembrados',JSON.stringify(lembrados));
+  }
+}
+
+/* ================= DEVICE FINGERPRINT ================= */
+async function getDeviceFingerprint(){
+  try {
+    // Canvas fingerprint
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    ctx.textBaseline = 'top';
+    ctx.font = '14px Arial';
+    ctx.fillText('Tasukete Robots fingerprint', 2, 2);
+    const canvasData = canvas.toDataURL();
+
+    // Dados do dispositivo
+    const dados = {
+      userAgent: navigator.userAgent,
+      platform: navigator.platform,
+      screen: screen.width + 'x' + screen.height,
+      cores: navigator.hardwareConcurrency || 'unknown',
+      memoria: navigator.deviceMemory || 'unknown',
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      idioma: navigator.language,
+      canvas: canvasData.slice(-50) // últimos 50 chars do hash
+    };
+
+    // Gerar hash simples
+    const str = JSON.stringify(dados);
+    let hash = 0;
+    for (let i = 0; i < str.length; i++) {
+      const char = str.charCodeAt(i);
+      hash = ((hash << 5) - hash) + char;
+      hash = hash & hash;
+    }
+
+    return {
+      fingerprint: 'dev_' + Math.abs(hash).toString(36),
+      dados: dados
+    };
+  } catch(e) {
+    return { fingerprint: 'dev_unknown', dados: {} };
+  }
+}
+
+async function getIPAddress(){
+  try {
+    // Tentar pegar IP público via API gratuita
+    const resp = await fetch('https://api.ipify.org?format=json', {timeout: 5000});
+    const data = await resp.json();
+    return data.ip;
+  } catch(e) {
+    // Fallback: IP local via WebRTC
+    try {
+      const pc = new RTCPeerConnection({iceServers: []});
+      pc.createDataChannel('');
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      return new Promise((resolve) => {
+        pc.onicecandidate = (ice) => {
+          if (!ice || !ice.candidate || !ice.candidate.candidate) {
+            resolve('local_unknown');
+            return;
+          }
+          const ipMatch = ice.candidate.candidate.match(/(d+.d+.d+.d+)/);
+          resolve(ipMatch ? ipMatch[1] : 'local_unknown');
+          pc.close();
+        };
+        setTimeout(() => resolve('local_timeout'), 3000);
+      });
+    } catch(e2) {
+      return 'unknown';
+    }
   }
 }
 
