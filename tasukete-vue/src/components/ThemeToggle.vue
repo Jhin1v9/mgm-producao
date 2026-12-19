@@ -1,8 +1,9 @@
 <template>
   <button 
-    @click="temaStore.toggleTema()" 
+    @click="onClick" 
+    @mouseenter="revelar"
     class="theme-toggle"
-    :class="{ 'dark': temaStore.isEscuro }"
+    :class="{ 'dark': temaStore.isEscuro, 'visivel': visivel }"
     :title="temaStore.isEscuro ? 'Mudar para tema claro' : 'Mudar para tema escuro'"
   >
     <div class="toggle-track">
@@ -30,12 +31,38 @@
 </template>
 
 <script setup>
+import { ref } from 'vue'
 import { useTemaStore } from '../stores/tema'
 
 const temaStore = useTemaStore()
+
+// Modo fantasma: quase invisivel, aparece ao clicar/passar o mouse
+const visivel = ref(false)
+let esconderTimer = null
+
+function revelar() {
+  visivel.value = true
+  clearTimeout(esconderTimer)
+  esconderTimer = setTimeout(() => { visivel.value = false }, 3000)
+}
+
+function onClick() {
+  revelar()
+  temaStore.toggleTema()
+}
 </script>
 
 <style scoped>
+.theme-toggle {
+  opacity: 0.18;
+  transition: opacity 0.5s ease;
+}
+
+.theme-toggle.visivel,
+.theme-toggle:active {
+  opacity: 1;
+}
+
 .theme-toggle {
   width: 60px;
   height: 32px;
