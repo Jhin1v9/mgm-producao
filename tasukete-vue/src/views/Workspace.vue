@@ -1,113 +1,755 @@
 <template>
-  <div class="workspace-container">
-    <div class="header">
-      <h1>Workspace</h1>
-      <div>
-        <button @click="$router.push('/producao')" class="btn-modo">Modo Operário</button>
-        <button @click="logout" class="btn-logout">Sair</button>
+  <div class="workspace" :class="{ 'sidebar-open': sidebarOpen }">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <FanucLogo :size="48" :animado="true" class="sidebar-logo" />
+        <div class="sidebar-title">
+          <h1>Tasukete</h1>
+          <span>Admin Panel</span>
+        </div>
       </div>
-    </div>
 
-    <div class="user-info">
-      <p>Bem-vindo, {{ auth.userNome }} ({{ auth.userRole }})</p>
-    </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section">
+          <span class="nav-label">Principal</span>
+          <button v-for="item in navPrincipal" :key="item.id"
+            @click="secaoAtiva = item.id"
+            :class="{ active: secaoAtiva === item.id }"
+            class="nav-item">
+            <span class="nav-icon">{{ item.icon }}</span>
+            <span class="nav-text">{{ item.label }}</span>
+            <span v-if="item.badge" class="nav-badge">{{ item.badge }}</span>
+          </button>
+        </div>
 
-    <div class="grid">
-      <div class="card" @click="$router.push('/admin')">
-        <h3>Admin</h3>
-        <p>Gerenciar usuários</p>
+        <div class="nav-section">
+          <span class="nav-label">Produção</span>
+          <button v-for="item in navProducao" :key="item.id"
+            @click="secaoAtiva = item.id"
+            :class="{ active: secaoAtiva === item.id }"
+            class="nav-item">
+            <span class="nav-icon">{{ item.icon }}</span>
+            <span class="nav-text">{{ item.label }}</span>
+          </button>
+        </div>
+
+        <div class="nav-section">
+          <span class="nav-label">Sistema</span>
+          <button v-for="item in navSistema" :key="item.id"
+            @click="secaoAtiva = item.id"
+            :class="{ active: secaoAtiva === item.id }"
+            class="nav-item">
+            <span class="nav-icon">{{ item.icon }}</span>
+            <span class="nav-text">{{ item.label }}</span>
+            <span v-if="item.badge" class="nav-badge warn">{{ item.badge }}</span>
+          </button>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-card">
+          <img v-if="auth.user?.foto" :src="auth.user.foto" class="user-avatar">
+          <div v-else class="user-avatar-placeholder">{{ auth.user?.nome?.charAt(0) }}</div>
+          <div class="user-info">
+            <strong>{{ auth.user?.nome }}</strong>
+            <span>{{ auth.user?.role }}</span>
+          </div>
+          <button @click="logout" class="btn-logout" title="Sair">🚪</button>
+        </div>
       </div>
-      <div class="card">
-        <h3>Produção</h3>
-        <p>Ver em tempo real</p>
+    </aside>
+
+    <!-- OVERLAY MOBILE -->
+    <div v-if="sidebarOpen" class="sidebar-overlay" @click="sidebarOpen = false"></div>
+
+    <!-- MAIN -->
+    <main class="main">
+      <!-- TOPBAR -->
+      <header class="topbar">
+        <button @click="sidebarOpen = !sidebarOpen" class="btn-menu">☰</button>
+        <h2>{{ secaoTitulo }}</h2>
+        <div class="topbar-actions">
+          <button class="icon-btn" @click="mostrarNotificacoes = true" title="Notificações">
+            🔔<span v-if="notificacoesNaoLidas" class="dot"></span>
+          </button>
+          <ThemeToggle />
+        </div>
+      </header>
+
+      <!-- CONTEÚDO -->
+      <div class="content">
+        <!-- VISÃO GERAL -->
+        <section v-if="secaoAtiva === 'visao'" class="section">
+          <div class="stats-grid">
+            <div class="stat-card">
+              <span class="stat-label">Produção Hoje</span>
+              <span class="stat-value">{{ stats.producaoHoje }}</span>
+              <span class="stat-trend up">+12% vs ontem</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Operários Ativos</span>
+              <span class="stat-value">{{ stats.ativos }}</span>
+              <span class="stat-sub">de {{ stats.totalOperarios }} total</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Eficiência</span>
+              <span class="stat-value">{{ stats.eficiencia }}%</span>
+              <div class="progress-bar"><div class="progress-fill" :style="{width: stats.eficiencia+'%'}"></div></div>
+            </div>
+            <div class="stat-card warn" v-if="stats.alertas > 0">
+              <span class="stat-label">Alertas</span>
+              <span class="stat-value">{{ stats.alertas }}</span>
+              <span class="stat-trend down">Requer atenção</span>
+            </div>
+          </div>
+
+          <div class="dashboard-grid">
+            <div class="card">
+              <h3>Produção por Hora</h3>
+              <div class="chart-placeholder">
+                <div v-for="(h, i) in producaoPorHora" :key="i" class="bar" :style="{height: h+'%'}"></div>
+              </div>
+            </div>
+            <div class="card">
+              <h3>Status das Mesas</h3>
+              <div class="mesas-status">
+                <div v-for="mesa in mesasStatus" :key="mesa.id" class="mesa-item" :class="mesa.status">
+                  <span class="mesa-nome">{{ mesa.nome }}</span>
+                  <span class="mesa-info">{{ mesa.operario || 'Livre' }}</span>
+                  <span class="mesa-dot"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Atividade Recente</h3>
+            <div class="feed">
+              <div v-for="(item, i) in atividadeRecente" :key="i" class="feed-item">
+                <span class="feed-icon" :class="item.tipo">{{ item.icon }}</span>
+                <div class="feed-content">
+                  <p>{{ item.texto }}</p>
+                  <span class="feed-time">{{ item.hora }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- MAPA DA FÁBRICA -->
+        <section v-if="secaoAtiva === 'mapa'" class="section">
+          <div class="card mapa-card">
+            <h3>Mapa em Tempo Real</h3>
+            <svg viewBox="0 0 800 500" class="mapa-svg">
+              <rect x="50" y="50" width="200" height="120" rx="10" :class="'mesa ' + getMesaStatus('M1')" @click="selecionarMesa('M1')" />
+              <text x="150" y="110" text-anchor="middle" class="mesa-label">MESA 1</text>
+              <rect x="550" y="50" width="200" height="120" rx="10" :class="'mesa ' + getMesaStatus('M2')" @click="selecionarMesa('M2')" />
+              <text x="650" y="110" text-anchor="middle" class="mesa-label">MESA 2</text>
+              <rect x="50" y="280" width="200" height="120" rx="10" :class="'mesa ' + getMesaStatus('M3')" @click="selecionarMesa('M3')" />
+              <text x="150" y="340" text-anchor="middle" class="mesa-label">MESA 3</text>
+              <rect x="550" y="280" width="200" height="120" rx="10" :class="'mesa ' + getMesaStatus('M4')" @click="selecionarMesa('M4')" />
+              <text x="650" y="340" text-anchor="middle" class="mesa-label">MESA 4</text>
+              <g transform="translate(350, 150)">
+                <rect x="0" y="0" width="100" height="80" rx="10" class="robo" />
+                <text x="50" y="45" text-anchor="middle" class="robo-label">ROBÔ A</text>
+              </g>
+              <g transform="translate(350, 320)">
+                <rect x="0" y="0" width="100" height="80" rx="10" class="robo" />
+                <text x="50" y="45" text-anchor="middle" class="robo-label">ROBÔ B</text>
+              </g>
+            </svg>
+          </div>
+        </section>
+
+        <!-- EQUIPE -->
+        <section v-if="secaoAtiva === 'equipe'" class="section">
+          <div class="card">
+            <div class="card-header">
+              <h3>Equipe</h3>
+              <button @click="mostrarAddUsuario = true" class="btn-primary-sm">+ Novo</button>
+            </div>
+            <table class="table">
+              <thead>
+                <tr><th>Foto</th><th>Nome</th><th>Matrícula</th><th>Função</th><th>Status</th><th>Mesa</th><th>Produção</th><th>Ações</th></tr>
+              </thead>
+              <tbody>
+                <tr v-for="u in equipe" :key="u.id">
+                  <td><img v-if="u.foto" :src="u.foto" class="table-avatar"><div v-else class="table-avatar-placeholder">{{ u.nome.charAt(0) }}</div></td>
+                  <td>{{ u.nome }}</td>
+                  <td class="mono">{{ u.matricula }}</td>
+                  <td><span class="badge" :class="u.role">{{ u.role }}</span></td>
+                  <td><span class="status-dot" :class="u.status"></span></td>
+                  <td>{{ u.mesa || '—' }}</td>
+                  <td>{{ u.producao || 0 }} peças</td>
+                  <td>
+                    <button @click="editarUsuario(u)" class="btn-icon">✏️</button>
+                    <button @click="removerUsuario(u)" class="btn-icon danger">🗑️</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- PRODUÇÃO -->
+        <section v-if="secaoAtiva === 'producao'" class="section">
+          <div class="stats-grid">
+            <div class="stat-card"><span class="stat-label">Boas</span><span class="stat-value green">{{ producao.boas }}</span></div>
+            <div class="stat-card"><span class="stat-label">Defeitos</span><span class="stat-value red">{{ producao.defeitos }}</span></div>
+            <div class="stat-card"><span class="stat-label">Retrabalho</span><span class="stat-value yellow">{{ producao.retrabalhos }}</span></div>
+            <div class="stat-card"><span class="stat-label">Paradas</span><span class="stat-value">{{ producao.paradas }}</span></div>
+          </div>
+          <div class="card">
+            <h3>Registros de Hoje</h3>
+            <div class="registros-lista">
+              <div v-for="r in producao.registros" :key="r.id" class="registro-item" :class="r.tipo">
+                <span class="reg-tipo">{{ r.tipo }}</span>
+                <span class="reg-peca">{{ r.pecaNome }}</span>
+                <span class="reg-user">{{ r.userNome }}</span>
+                <span class="reg-hora">{{ formatarHora(r.ts) }}</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PEDIDOS -->
+        <section v-if="secaoAtiva === 'pedidos'" class="section">
+          <div class="card">
+            <div class="card-header">
+              <h3>Pedidos e Tarefas</h3>
+              <button @click="mostrarNovoPedido = true" class="btn-primary-sm">+ Novo Pedido</button>
+            </div>
+            <div class="pedidos-lista">
+              <div v-for="p in pedidos" :key="p.id" class="pedido-item" :class="p.prioridade">
+                <div class="pedido-header">
+                  <span class="pedido-titulo">{{ p.titulo }}</span>
+                  <span class="pedido-prioridade" :class="p.prioridade">{{ p.prioridade }}</span>
+                </div>
+                <p class="pedido-desc">{{ p.descricao }}</p>
+                <div class="pedido-footer">
+                  <span>Por: {{ p.criadoPorNome }}</span>
+                  <span>{{ p.confirmacoes?.length || 0 }} confirmaram</span>
+                  <button v-if="p.status === 'ativo'" @click="concluirPedido(p.id)" class="btn-sm">Concluir</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- CHAT -->
+        <section v-if="secaoAtiva === 'chat'" class="section">
+          <div class="card chat-card">
+            <h3>Chat da Equipe</h3>
+            <div class="chat-mensagens">
+              <div v-for="m in chatMensagens" :key="m.id" class="chat-msg" :class="{ own: m.remetenteId === auth.user?.id }">
+                <div class="chat-bubble">
+                  <strong>{{ m.remetenteNome }}</strong>
+                  <p>{{ m.texto }}</p>
+                  <span class="chat-hora">{{ formatarHora(m.ts) }}</span>
+                </div>
+              </div>
+            </div>
+            <div class="chat-input">
+              <input v-model="novaMensagem" @keyup.enter="enviarMensagem" placeholder="Digite uma mensagem...">
+              <button @click="enviarMensagem" class="btn-primary-sm">Enviar</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- CALENDÁRIO -->
+        <section v-if="secaoAtiva === 'calendario'" class="section">
+          <div class="card">
+            <h3>Calendário de Produção</h3>
+            <div class="calendario-grid">
+              <div v-for="dia in calendarioDias" :key="dia.data" class="cal-dia" :class="{ hoje: dia.hoje, tem: dia.producao > 0 }" @click="verDia(dia)">
+                <span class="cal-num">{{ dia.dia }}</span>
+                <span v-if="dia.producao" class="cal-prod">{{ dia.producao }}</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- DISPOSITIVOS -->
+        <section v-if="secaoAtiva === 'dispositivos'" class="section">
+          <div class="card">
+            <h3>Dispositivos Autorizados</h3>
+            <div class="dispositivos-lista">
+              <div v-for="d in dispositivos" :key="d.deviceId" class="disp-item">
+                <DeviceIcon :tipo="d.tipo" :size="40" :soldando="false" />
+                <div class="disp-info">
+                  <strong>{{ d.nomeAmigavel }}</strong>
+                  <span class="mono">{{ d.ip }}</span>
+                  <span>{{ d.usuarioNome }}</span>
+                </div>
+                <span class="disp-status" :class="{ online: d.online }">{{ d.online ? 'Online' : 'Offline' }}</span>
+                <button @click="revogarDispositivo(d.deviceId)" class="btn-icon danger">🗑️</button>
+              </div>
+            </div>
+          </div>
+          <div class="card" v-if="solicitacoesDispositivo.length">
+            <h3>Solicitações Pendentes</h3>
+            <div v-for="s in solicitacoesDispositivo" :key="s.id" class="solic-item">
+              <div class="solic-info">
+                <strong>{{ s.usuarioNome }}</strong>
+                <span>{{ s.info?.nomeAmigavel }}</span>
+                <span class="mono">{{ s.info?.ip }}</span>
+              </div>
+              <button @click="aprovarDispositivo(s)" class="btn-sm green">Aprovar</button>
+              <button @click="rejeitarDispositivo(s)" class="btn-sm red">Rejeitar</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- LOGS -->
+        <section v-if="secaoAtiva === 'logs'" class="section">
+          <div class="card">
+            <div class="card-header">
+              <h3>Logs do Sistema</h3>
+              <button @click="exportarLogs" class="btn-sm">Exportar CSV</button>
+            </div>
+            <div class="logs-lista">
+              <div v-for="log in logs" :key="log.id" class="log-item" :class="log.tipo">
+                <span class="log-tipo">{{ log.tipo }}</span>
+                <span class="log-desc">{{ log.descricao }}</span>
+                <span class="log-user">{{ log.userNome }}</span>
+                <span class="log-hora">{{ formatarHora(log.created_at) }}</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SEGURANÇA -->
+        <section v-if="secaoAtiva === 'seguranca'" class="section">
+          <div class="card">
+            <h3>Logs de Segurança</h3>
+            <div class="logs-lista">
+              <div v-for="log in logsSeguranca" :key="log.id" class="log-item" :class="log.tipo">
+                <span class="log-tipo">{{ log.tipo }}</span>
+                <span class="log-desc">{{ log.descricao }}</span>
+                <span class="log-hora">{{ formatarHora(log.created_at) }}</span>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Tentativas de Login Falhas</h3>
+            <div class="logs-lista">
+              <div v-for="t in tentativasFalhas" :key="t.id" class="log-item error">
+                <span class="log-tipo">FALHA</span>
+                <span class="log-desc">Matrícula: {{ t.matricula }}</span>
+                <span class="log-hora">{{ formatarHora(t.ts) }}</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- FANUC PROGRAMAS -->
+        <section v-if="secaoAtiva === 'fanuc'" class="section">
+          <div class="card">
+            <h3>Programas FANUC (.TP)</h3>
+            <div class="fanuc-upload">
+              <input type="file" accept=".tp,.txt" @change="processarArquivoTP" class="file-input">
+              <p>Arraste ou selecione um arquivo .TP para fazer upload</p>
+            </div>
+            <div v-if="programasTP.length" class="programas-lista">
+              <div v-for="p in programasTP" :key="p.id" class="prog-item">
+                <span class="prog-nome">{{ p.nome }}</span>
+                <span class="prog-linhas">{{ p.linhas }} linhas</span>
+                <button @click="verPrograma(p)" class="btn-sm">Ver</button>
+                <button @click="compararPrograma(p)" class="btn-sm">Comparar</button>
+              </div>
+            </div>
+          </div>
+          <div class="card" v-if="programaSelecionado">
+            <h3>{{ programaSelecionado.nome }}</h3>
+            <pre class="codigo-tp">{{ programaSelecionado.conteudo }}</pre>
+          </div>
+        </section>
+
+        <!-- CONFIG -->
+        <section v-if="secaoAtiva === 'config'" class="section">
+          <div class="card">
+            <h3>Configurações</h3>
+            <div class="config-grid">
+              <div class="config-item">
+                <label>URL do Servidor</label>
+                <input v-model="config.apiUrl" type="text">
+              </div>
+              <div class="config-item">
+                <label>Meta Padrão Diária</label>
+                <input v-model="config.metaPadrao" type="number">
+              </div>
+              <div class="config-item">
+                <label>Timeout de Sessão (horas)</label>
+                <input v-model="config.timeoutSessao" type="number">
+              </div>
+            </div>
+            <button @click="salvarConfig" class="btn-primary">Salvar Configurações</button>
+          </div>
+        </section>
+
+        <!-- RELATÓRIOS -->
+        <section v-if="secaoAtiva === 'relatorios'" class="section">
+          <div class="card">
+            <h3>Relatórios</h3>
+            <div class="relatorios-grid">
+              <button @click="gerarRelatorio('diario')" class="btn-relatorio">📊 Diário</button>
+              <button @click="gerarRelatorio('semanal')" class="btn-relatorio">📈 Semanal</button>
+              <button @click="gerarRelatorio('mensal')" class="btn-relatorio">📉 Mensal</button>
+              <button @click="gerarRelatorio('custom')" class="btn-relatorio">⚙️ Personalizado</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- DADOS -->
+        <section v-if="secaoAtiva === 'dados'" class="section">
+          <div class="card">
+            <h3>Gerenciamento de Dados</h3>
+            <div class="dados-acoes">
+              <button @click="exportarTodosDados" class="btn-primary">📥 Exportar Todos os Dados</button>
+              <button @click="mostrarImport = true" class="btn-secondary">📤 Importar Dados</button>
+              <button @click="limparDados" class="btn-danger">🗑️ Limpar Dados Locais</button>
+            </div>
+          </div>
+        </section>
       </div>
-      <div class="card">
-        <h3>Equipe</h3>
-        <p>{{ totalUsuarios }} usuários</p>
-      </div>
-    </div>
+    </main>
+
+    <!-- MODAIS -->
+    <!-- (adicionar conforme necessário) -->
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
+import FanucLogo from '../components/FanucLogo.vue'
+import DeviceIcon from '../components/DeviceIcon.vue'
+import ThemeToggle from '../components/ThemeToggle.vue'
 
 const router = useRouter()
 const auth = useAuthStore()
-const totalUsuarios = ref(0)
 
-onMounted(async () => {
-  const usuarios = await auth.getUsuarios()
-  totalUsuarios.value = usuarios.length
+const sidebarOpen = ref(false)
+const secaoAtiva = ref('visao')
+const mostrarNotificacoes = ref(false)
+const mostrarAddUsuario = ref(false)
+const mostrarNovoPedido = ref(false)
+const mostrarImport = ref(false)
+
+const navPrincipal = [
+  { id: 'visao', icon: '📊', label: 'Visão Geral' },
+  { id: 'mapa', icon: '🏭', label: 'Mapa da Fábrica' },
+  { id: 'equipe', icon: '👥', label: 'Equipe' },
+]
+
+const navProducao = [
+  { id: 'producao', icon: '📦', label: 'Produção' },
+  { id: 'pedidos', icon: '📋', label: 'Pedidos', badge: '3' },
+  { id: 'chat', icon: '💬', label: 'Chat' },
+  { id: 'calendario', icon: '📅', label: 'Calendário' },
+]
+
+const navSistema = [
+  { id: 'dispositivos', icon: '📱', label: 'Dispositivos', badge: '2' },
+  { id: 'logs', icon: '📝', label: 'Logs' },
+  { id: 'seguranca', icon: '🔐', label: 'Segurança' },
+  { id: 'fanuc', icon: '🤖', label: 'FANUC Programas' },
+  { id: 'relatorios', icon: '📊', label: 'Relatórios' },
+  { id: 'dados', icon: '🗄️', label: 'Dados' },
+  { id: 'config', icon: '⚙️', label: 'Configurações' },
+]
+
+const secaoTitulo = computed(() => {
+  const all = [...navPrincipal, ...navProducao, ...navSistema]
+  return all.find(n => n.id === secaoAtiva.value)?.label || 'Dashboard'
 })
 
-const logout = () => {
-  auth.logout()
-  router.push('/login')
-}
+// Dados mockados (substituir por stores reais)
+const stats = ref({ producaoHoje: 145, ativos: 3, totalOperarios: 5, eficiencia: 87, alertas: 2 })
+const producaoPorHora = ref([30, 45, 60, 80, 75, 90, 85, 95, 70, 60, 40, 20])
+const mesasStatus = ref([
+  { id: 'M1', nome: 'Mesa 1', status: 'active', operario: 'Felipe' },
+  { id: 'M2', nome: 'Mesa 2', status: 'idle', operario: null },
+  { id: 'M3', nome: 'Mesa 3', status: 'active', operario: 'Léo' },
+  { id: 'M4', nome: 'Mesa 4', status: 'paused', operario: 'Maria' },
+])
+const atividadeRecente = ref([
+  { tipo: 'boa', icon: '✅', texto: 'Felipe registrou BOA em CONTAINER', hora: '10:23' },
+  { tipo: 'login', icon: '👤', texto: 'Léo entrou no turno', hora: '10:15' },
+  { tipo: 'parada', icon: '⚠️', texto: 'Parada em MGM-2 (fio enrolou)', hora: '09:48' },
+])
+const equipe = ref([
+  { id: 1, nome: 'Abner Gabriel', matricula: '0801', role: 'owner', status: 'active', mesa: '—', producao: 0, foto: null },
+  { id: 2, nome: 'Elias Israel', matricula: '7741', role: 'admin', status: 'active', mesa: 'M2', producao: 45, foto: null },
+  { id: 3, nome: 'Felipe Santos', matricula: '2851', role: 'operario', status: 'active', mesa: 'M1', producao: 38, foto: null },
+])
+const producao = ref({ boas: 45, defeitos: 2, retrabalhos: 1, paradas: 1, registros: [] })
+const pedidos = ref([
+  { id: 1, titulo: 'Produzir ALSINA hoje', prioridade: 'alta', descricao: 'Meta: 50 peças até 14h', criadoPorNome: 'Abner', confirmacoes: [], status: 'ativo' },
+])
+const chatMensagens = ref([])
+const novaMensagem = ref('')
+const dispositivos = ref([])
+const solicitacoesDispositivo = ref([])
+const logs = ref([])
+const logsSeguranca = ref([])
+const tentativasFalhas = ref([])
+const programasTP = ref([])
+const programaSelecionado = ref(null)
+const calendarioDias = ref([])
+const config = ref({ apiUrl: '', metaPadrao: 200, timeoutSessao: 12 })
+const notificacoesNaoLidas = ref(3)
+
+const getMesaStatus = (id) => mesasStatus.value.find(m => m.id === id)?.status || 'idle'
+const selecionarMesa = (id) => console.log('Mesa selecionada:', id)
+const formatarHora = (ts) => ts ? new Date(ts).toLocaleTimeString('pt-BR', {hour:'2-digit',minute:'2-digit'}) : '—'
+const logout = () => { auth.logout(); router.push('/login') }
+
+onMounted(() => {
+  // Carregar dados dos stores
+})
 </script>
 
 <style scoped>
-.workspace-container {
-  min-height: 100vh;
-  background: #f5f6f8;
-  padding: 20px;
-}
+.workspace { display: flex; min-height: 100vh; background: var(--bg); }
 
-.header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
+/* SIDEBAR */
+.sidebar {
+  width: 260px; background: var(--card); border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; position: fixed; height: 100vh; z-index: 100;
+  transition: transform 0.3s;
 }
+.sidebar-header { padding: 20px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--border); }
+.sidebar-logo { flex-shrink: 0; }
+.sidebar-title h1 { font-size: 18px; margin: 0; }
+.sidebar-title span { font-size: 12px; color: var(--mut); }
 
-.btn-modo {
-  padding: 10px 20px;
-  background: #3b82f6;
-  color: white;
-  border-radius: 8px;
-  margin-right: 10px;
+.sidebar-nav { flex: 1; overflow-y: auto; padding: 12px; }
+.nav-section { margin-bottom: 20px; }
+.nav-label { font-size: 11px; text-transform: uppercase; color: var(--mut); letter-spacing: 1px; padding: 0 12px; margin-bottom: 6px; display: block; }
+.nav-item {
+  width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+  border-radius: 8px; border: none; background: none; color: var(--txt); cursor: pointer;
+  font-size: 14px; transition: all 0.15s; text-align: left;
 }
+.nav-item:hover { background: var(--bg); }
+.nav-item.active { background: var(--orange); color: white; }
+.nav-icon { font-size: 18px; }
+.nav-text { flex: 1; }
+.nav-badge { background: var(--red); color: white; font-size: 10px; padding: 2px 6px; border-radius: 10px; font-weight: bold; }
+.nav-badge.warn { background: var(--yellow); }
 
-.btn-logout {
-  padding: 10px 20px;
-  background: #dc2626;
-  color: white;
-  border-radius: 8px;
+.sidebar-footer { padding: 16px; border-top: 1px solid var(--border); }
+.user-card { display: flex; align-items: center; gap: 10px; }
+.user-avatar, .user-avatar-placeholder { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+.user-avatar-placeholder { background: var(--orange); color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+.user-info { flex: 1; }
+.user-info strong { display: block; font-size: 14px; }
+.user-info span { font-size: 12px; color: var(--mut); }
+.btn-logout { background: none; border: none; font-size: 20px; cursor: pointer; }
+
+/* MAIN */
+.main { flex: 1; margin-left: 260px; display: flex; flex-direction: column; }
+.topbar {
+  height: 64px; background: var(--card); border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 16px; padding: 0 24px;
 }
+.btn-menu { display: none; background: none; border: none; font-size: 24px; cursor: pointer; }
+.topbar h2 { flex: 1; font-size: 20px; margin: 0; }
+.topbar-actions { display: flex; gap: 12px; align-items: center; }
+.icon-btn { position: relative; background: none; border: none; font-size: 22px; cursor: pointer; }
+.icon-btn .dot { position: absolute; top: 0; right: 0; width: 8px; height: 8px; background: var(--red); border-radius: 50%; }
 
-.user-info {
-  margin-bottom: 20px;
-}
+.content { flex: 1; padding: 24px; overflow-y: auto; }
+.section { max-width: 1200px; }
 
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 16px;
-}
+/* STATS */
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.stat-card { background: var(--card); border-radius: 12px; padding: 20px; border: 1px solid var(--border); }
+.stat-card.warn { border-color: var(--yellow); }
+.stat-label { font-size: 13px; color: var(--mut); display: block; margin-bottom: 8px; }
+.stat-value { font-size: 32px; font-weight: bold; display: block; }
+.stat-value.green { color: var(--green); }
+.stat-value.red { color: var(--red); }
+.stat-value.yellow { color: var(--yellow); }
+.stat-trend { font-size: 12px; margin-top: 4px; display: block; }
+.stat-trend.up { color: var(--green); }
+.stat-trend.down { color: var(--red); }
+.stat-sub { font-size: 12px; color: var(--mut); }
+.progress-bar { height: 6px; background: var(--bg); border-radius: 3px; margin-top: 8px; overflow: hidden; }
+.progress-fill { height: 100%; background: var(--green); transition: width 0.5s; }
 
-.card {
-  background: white;
-  border-radius: 12px;
-  padding: 20px;
-  cursor: pointer;
-  transition: all 0.2s;
-}
+/* DASHBOARD GRID */
+.dashboard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+.card { background: var(--card); border-radius: 12px; padding: 20px; border: 1px solid var(--border); margin-bottom: 16px; }
+.card h3 { margin: 0 0 16px; font-size: 16px; }
+.card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.card-header h3 { margin: 0; }
 
-.card:hover {
-  border-color: #e87722;
-  box-shadow: 0 4px 12px rgba(232,119,34,0.1);
-}
+.chart-placeholder { display: flex; align-items: flex-end; gap: 4px; height: 120px; }
+.chart-placeholder .bar { flex: 1; background: var(--orange); border-radius: 4px 4px 0 0; opacity: 0.8; }
 
-.card h3 {
-  font-size: 18px;
-  margin-bottom: 8px;
-}
+.mesas-status { display: flex; flex-direction: column; gap: 8px; }
+.mesa-item { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 8px; background: var(--bg); }
+.mesa-item.active { background: #dcfce7; }
+.mesa-item.paused { background: #fef3c7; }
+.mesa-item.idle { background: var(--bg); }
+.mesa-nome { font-weight: bold; }
+.mesa-info { flex: 1; font-size: 13px; color: var(--mut); }
+.mesa-dot { width: 10px; height: 10px; border-radius: 50%; }
+.mesa-item.active .mesa-dot { background: var(--green); }
+.mesa-item.paused .mesa-dot { background: var(--yellow); }
+.mesa-item.idle .mesa-dot { background: var(--mut); }
 
-.card p {
-  color: #67707e;
-  font-size: 14px;
+/* FEED */
+.feed { display: flex; flex-direction: column; gap: 12px; }
+.feed-item { display: flex; gap: 12px; align-items: flex-start; }
+.feed-icon { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+.feed-icon.boa { background: #dcfce7; }
+.feed-icon.login { background: #dbeafe; }
+.feed-icon.parada { background: #fee2e2; }
+.feed-content p { margin: 0; font-size: 14px; }
+.feed-time { font-size: 12px; color: var(--mut); }
+
+/* MAPA */
+.mapa-card { overflow: hidden; }
+.mapa-svg { width: 100%; height: auto; }
+.mesa { fill: var(--bg); stroke: var(--border); stroke-width: 2; cursor: pointer; transition: all 0.2s; }
+.mesa.active { fill: #dcfce7; stroke: var(--green); }
+.mesa.paused { fill: #fef3c7; stroke: var(--yellow); }
+.mesa:hover { stroke: var(--orange); stroke-width: 3; }
+.mesa-label { font-size: 14px; font-weight: bold; fill: var(--txt); pointer-events: none; }
+.robo { fill: var(--orange); opacity: 0.8; }
+.robo-label { font-size: 12px; fill: white; font-weight: bold; }
+
+/* TABELA */
+.table { width: 100%; border-collapse: collapse; }
+.table th { text-align: left; padding: 12px; border-bottom: 2px solid var(--border); font-size: 12px; text-transform: uppercase; color: var(--mut); }
+.table td { padding: 12px; border-bottom: 1px solid var(--border); font-size: 14px; }
+.table-avatar, .table-avatar-placeholder { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
+.table-avatar-placeholder { background: var(--orange); color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 14px; }
+.badge { padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: bold; text-transform: uppercase; }
+.badge.owner { background: #fef3c7; color: #92400e; }
+.badge.admin { background: #dbeafe; color: #1e40af; }
+.badge.operario { background: #dcfce7; color: #166534; }
+.status-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.status-dot.active { background: var(--green); }
+.status-dot.inactive { background: var(--mut); }
+.mono { font-family: monospace; font-size: 12px; }
+
+/* BOTÕES */
+.btn-primary { background: var(--orange); color: white; border: none; padding: 12px 24px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+.btn-primary-sm { background: var(--orange); color: white; border: none; padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: bold; cursor: pointer; }
+.btn-secondary { background: var(--border); color: var(--txt); border: none; padding: 12px 24px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+.btn-danger { background: var(--red); color: white; border: none; padding: 12px 24px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+.btn-sm { padding: 6px 12px; border-radius: 6px; font-size: 12px; border: none; cursor: pointer; background: var(--bg); }
+.btn-sm.green { background: var(--green); color: white; }
+.btn-sm.red { background: var(--red); color: white; }
+.btn-icon { background: none; border: none; cursor: pointer; font-size: 16px; padding: 4px; }
+.btn-icon.danger { color: var(--red); }
+
+/* REGISTROS */
+.registros-lista { display: flex; flex-direction: column; gap: 8px; }
+.registro-item { display: flex; gap: 12px; padding: 10px; border-radius: 8px; background: var(--bg); align-items: center; }
+.registro-item.boa { border-left: 4px solid var(--green); }
+.registro-item.defeito { border-left: 4px solid var(--red); }
+.reg-tipo { font-weight: bold; font-size: 12px; text-transform: uppercase; }
+.registro-item.boa .reg-tipo { color: var(--green); }
+.registro-item.defeito .reg-tipo { color: var(--red); }
+.reg-peca { flex: 1; }
+.reg-user { font-size: 13px; color: var(--mut); }
+.reg-hora { font-size: 12px; color: var(--mut); }
+
+/* PEDIDOS */
+.pedidos-lista { display: flex; flex-direction: column; gap: 12px; }
+.pedido-item { border-radius: 10px; padding: 16px; border-left: 4px solid var(--border); background: var(--bg); }
+.pedido-item.alta { border-left-color: var(--red); }
+.pedido-item.media { border-left-color: var(--yellow); }
+.pedido-item.baixa { border-left-color: var(--blue); }
+.pedido-header { display: flex; justify-content: space-between; margin-bottom: 8px; }
+.pedido-titulo { font-weight: bold; }
+.pedido-prioridade { font-size: 11px; font-weight: bold; text-transform: uppercase; padding: 2px 8px; border-radius: 10px; }
+.pedido-prioridade.alta { background: #fee2e2; color: var(--red); }
+.pedido-prioridade.media { background: #fef3c7; color: var(--yellow); }
+.pedido-prioridade.baixa { background: #dbeafe; color: var(--blue); }
+.pedido-desc { font-size: 14px; color: var(--mut); margin: 0 0 12px; }
+.pedido-footer { display: flex; gap: 16px; font-size: 13px; color: var(--mut); align-items: center; }
+
+/* CHAT */
+.chat-card { display: flex; flex-direction: column; height: 500px; }
+.chat-mensagens { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 12px; }
+.chat-msg { display: flex; }
+.chat-msg.own { justify-content: flex-end; }
+.chat-bubble { max-width: 70%; background: var(--bg); border-radius: 12px; padding: 10px 14px; }
+.chat-msg.own .chat-bubble { background: var(--orange); color: white; }
+.chat-bubble strong { font-size: 12px; display: block; margin-bottom: 4px; }
+.chat-bubble p { margin: 0; font-size: 14px; }
+.chat-hora { font-size: 11px; opacity: 0.7; display: block; margin-top: 4px; text-align: right; }
+.chat-input { display: flex; gap: 10px; padding: 12px; border-top: 1px solid var(--border); }
+.chat-input input { flex: 1; padding: 10px; border: 1px solid var(--border); border-radius: 8px; }
+
+/* CALENDÁRIO */
+.calendario-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+.cal-dia { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 8px; background: var(--bg); cursor: pointer; position: relative; }
+.cal-dia.hoje { background: var(--orange); color: white; }
+.cal-dia.tem { border: 2px solid var(--green); }
+.cal-num { font-size: 16px; font-weight: 500; }
+.cal-prod { font-size: 11px; font-weight: bold; color: var(--green); }
+
+/* DISPOSITIVOS */
+.dispositivos-lista { display: flex; flex-direction: column; gap: 12px; }
+.disp-item { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 10px; background: var(--bg); }
+.disp-info { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.disp-info strong { font-size: 15px; }
+.disp-info span { font-size: 13px; color: var(--mut); }
+.disp-status { font-size: 12px; font-weight: bold; padding: 4px 10px; border-radius: 12px; background: var(--border); }
+.disp-status.online { background: #dcfce7; color: var(--green); }
+
+.solic-item { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 10px; background: #fef3c7; margin-bottom: 10px; }
+.solic-info { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+
+/* LOGS */
+.logs-lista { display: flex; flex-direction: column; gap: 6px; max-height: 400px; overflow-y: auto; }
+.log-item { display: flex; gap: 12px; padding: 10px; border-radius: 8px; background: var(--bg); font-size: 13px; align-items: center; }
+.log-item.error { background: #fee2e2; }
+.log-tipo { font-weight: bold; font-size: 11px; text-transform: uppercase; padding: 2px 8px; border-radius: 8px; background: var(--border); flex-shrink: 0; }
+.log-item.error .log-tipo { background: var(--red); color: white; }
+.log-desc { flex: 1; }
+.log-user { font-size: 12px; color: var(--mut); }
+.log-hora { font-size: 12px; color: var(--mut); flex-shrink: 0; }
+
+/* FANUC */
+.fanuc-upload { border: 2px dashed var(--border); border-radius: 12px; padding: 40px; text-align: center; margin-bottom: 20px; }
+.file-input { display: none; }
+.programas-lista { display: flex; flex-direction: column; gap: 8px; }
+.prog-item { display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 8px; background: var(--bg); }
+.prog-nome { font-weight: bold; font-family: monospace; }
+.prog-linhas { flex: 1; font-size: 13px; color: var(--mut); }
+.codigo-tp { background: #1a1a2e; color: #a5f3fc; padding: 16px; border-radius: 8px; font-family: monospace; font-size: 13px; overflow-x: auto; white-space: pre; }
+
+/* CONFIG */
+.config-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; margin-bottom: 20px; }
+.config-item label { display: block; font-size: 13px; margin-bottom: 6px; color: var(--mut); }
+.config-item input { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; }
+
+/* RELATÓRIOS */
+.relatorios-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+.btn-relatorio { padding: 24px; border-radius: 12px; border: 2px solid var(--border); background: var(--card); cursor: pointer; font-size: 16px; font-weight: bold; transition: all 0.2s; }
+.btn-relatorio:hover { border-color: var(--orange); background: var(--bg); }
+
+/* DADOS */
+.dados-acoes { display: flex; gap: 12px; flex-wrap: wrap; }
+
+/* RESPONSIVE */
+@media (max-width: 768px) {
+  .sidebar { transform: translateX(-100%); }
+  .sidebar-open .sidebar { transform: translateX(0); }
+  .main { margin-left: 0; }
+  .btn-menu { display: block; }
+  .sidebar-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 99; }
+  .dashboard-grid { grid-template-columns: 1fr; }
+  .content { padding: 16px; }
 }
 </style>
