@@ -1,8 +1,8 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#eef0f3">
 <title>Tasukete Robots</title>
 <style>
@@ -11,13 +11,31 @@
   --txt:#1c2330; --mut:#67707e;
   --orange:#e87722; --orange-d:#c95f14;
   --green:#16a34a; --red:#dc2626; --yellow:#d97706;
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bottom:env(safe-area-inset-bottom,0px);
+  --safe-left:env(safe-area-inset-left,0px);
+  --safe-right:env(safe-area-inset-right,0px);
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 body{font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--txt);
   min-height:100vh;max-width:640px;margin:0 auto;user-select:none;
-  font-variant-numeric:tabular-nums}
-.view{display:none;min-height:100vh;flex-direction:column;padding:14px}
-.view.on{display:flex}
+  font-variant-numeric:tabular-nums;
+  touch-action:pan-y;
+  overscroll-behavior-y:contain;
+  -webkit-user-select:none;
+  -webkit-tap-highlight-color:transparent;
+  -webkit-touch-callout:none;
+  -webkit-text-size-adjust:100%;
+  overflow-x:hidden;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch}
+.view{display:none;min-height:100vh;flex-direction:column;
+  padding:calc(14px + var(--safe-top)) calc(14px + var(--safe-right)) calc(14px + var(--safe-bottom)) calc(14px + var(--safe-left));
+  padding-bottom:calc(20px + var(--safe-bottom));
+  overflow-y:visible;
+  -webkit-overflow-scrolling:touch}
+.view.on{display:flex;animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
 h1,h2,.brand{font-family:'Arial Narrow',Arial,Helvetica,sans-serif;
   text-transform:uppercase;letter-spacing:.08em}
 h1{font-size:24px}
@@ -25,7 +43,13 @@ h1{font-size:24px}
 .card{background:var(--card);border:1px solid var(--border);border-radius:10px;
   padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(28,35,48,.06)}
 button{font-family:inherit;border:none;cursor:pointer;border-radius:10px;
-  font-weight:bold;text-transform:uppercase;letter-spacing:.04em}
+  font-weight:bold;text-transform:uppercase;letter-spacing:.04em;
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+  min-height:44px;
+  min-width:44px;
+  padding:12px 20px;
+  transition:transform .1s,opacity .1s}
 .btn-big{width:100%;padding:18px;font-size:16px;margin-bottom:10px;color:#fff;
   display:flex;align-items:center;justify-content:center;gap:10px}
 .btn-green{background:var(--green)} .btn-red{background:var(--red)}
@@ -34,8 +58,13 @@ button{font-family:inherit;border:none;cursor:pointer;border-radius:10px;
 .btn-mini{padding:9px 14px;font-size:12px;background:var(--card2);color:var(--txt);
   border:1px solid var(--border);display:inline-flex;align-items:center;gap:6px}
 button:active{transform:scale(.98)}
-input,select{width:100%;padding:13px;font-size:16px;border-radius:8px;
-  border:1px solid var(--border);background:var(--card2);color:var(--txt);margin-bottom:10px}
+input,select{width:100%;padding:16px;font-size:16px;border-radius:8px;
+  border:1px solid var(--border);background:var(--card2);color:var(--txt);margin-bottom:10px;
+  touch-action:manipulation;
+  -webkit-appearance:none;
+  appearance:none;
+  user-select:text;
+  -webkit-user-select:text}
 label{font-size:11px;color:var(--mut);display:block;margin-bottom:4px;
   text-transform:uppercase;letter-spacing:.06em}
 /* brand */
@@ -44,6 +73,17 @@ label{font-size:11px;color:var(--mut);display:block;margin-bottom:4px;
   display:flex;align-items:center;justify-content:center;color:#fff;flex:0 0 auto}
 .brand-name{font-size:26px;font-weight:bold;color:var(--txt);line-height:1}
 .brand-tag{font-size:11px;color:var(--mut);letter-spacing:.14em;text-transform:uppercase}
+/* login */
+.login-box{max-width:400px;margin:0 auto;padding-top:40px}
+.login-user{display:flex;align-items:center;gap:12px;padding:14px;margin-bottom:10px;
+  background:var(--card);border:1px solid var(--border);border-radius:10px;cursor:pointer}
+.login-user:hover{border-color:var(--orange)}
+.login-user.sel{border-color:var(--orange);background:#fff5eb}
+.login-avatar{width:44px;height:44px;border-radius:50%;background:var(--orange);
+  display:flex;align-items:center;justify-content:center;color:#fff;font-weight:bold;font-size:18px}
+.login-info{flex:1}
+.login-name{font-weight:bold;font-size:15px}
+.login-role{font-size:11px;color:var(--mut);text-transform:uppercase}
 /* PIN */
 .pin-display{font-size:34px;letter-spacing:14px;text-align:center;padding:16px;
   background:var(--card);border:1px solid var(--border);border-radius:10px;
@@ -96,37 +136,115 @@ label{font-size:11px;color:var(--mut);display:block;margin-bottom:4px;
 .sec-title{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:bold;
   text-transform:uppercase;letter-spacing:.06em;color:var(--txt);margin:14px 0 6px}
 .sec-title:first-child{margin-top:0}
+.user-tag{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;
+  background:var(--card);border:1px solid var(--border);border-radius:20px;
+  font-size:12px;font-weight:bold}
 </style>
 </head>
 <body>
 
-<!-- LOGIN -->
+<!-- LOGIN: SELEÇÃO DE USUÁRIO -->
 <div class="view on" id="v-login">
-  <div class="brand-row">
-    <div class="brand-mark"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/></svg></div>
-    <div>
-      <div class="brand-name">Tasukete Robots</div>
-      <div class="brand-tag">Gestao de Producao — Solda Robotizada FANUC</div>
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;">
+    <div class="brand-row" style="margin-bottom:0;">
+      <div class="brand-mark"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/></svg></div>
+      <div>
+        <div class="brand-name">Tasukete Robots</div>
+        <div class="brand-tag" id="brandTag">Gestão de Produção — Solda Robotizada FANUC</div>
+      </div>
+    </div>
+    <!-- SELETOR DE IDIOMAS -->
+    <div style="display:flex;gap:6px;" id="langSelector">
+      <button onclick="setLang('pt', event)" style="background:none;border:2px solid var(--orange);border-radius:6px;padding:4px;cursor:pointer;" title="Português">
+        <svg width="28" height="20" viewBox="0 0 28 20"><rect width="28" height="20" fill="#009C3B"/><polygon points="14,4 24,10 14,16 4,10" fill="#FFDF00"/><circle cx="14" cy="10" r="4" fill="#002776"/></svg>
+      </button>
+      <button onclick="setLang('es', event)" style="background:none;border:2px solid #e5e7eb;border-radius:6px;padding:4px;cursor:pointer;" title="Español">
+        <svg width="28" height="20" viewBox="0 0 28 20"><rect width="28" height="20" fill="#AA151B"/><rect y="5" width="28" height="10" fill="#F1BF00"/></svg>
+      </button>
+      <button onclick="setLang('ca', event)" style="background:none;border:2px solid #e5e7eb;border-radius:6px;padding:4px;cursor:pointer;" title="Català">
+        <svg width="28" height="20" viewBox="0 0 810 540" preserveAspectRatio="xMidYMid meet">
+        <rect width="810" height="540" fill="#FCDD09"/>
+        <rect y="0" width="810" height="60" fill="#DA121A"/>
+        <rect y="120" width="810" height="60" fill="#DA121A"/>
+        <rect y="240" width="810" height="60" fill="#DA121A"/>
+        <rect y="360" width="810" height="60" fill="#DA121A"/>
+        <rect y="480" width="810" height="60" fill="#DA121A"/>
+      </svg>
+      </button>
     </div>
   </div>
-  <div class="sub" style="margin-top:12px">Digite seu PIN para entrar</div>
+  <div class="sub" style="margin-top:16px">Quem está produzindo hoje?</div>
+  <div id="userList"></div>
+  <div class="card" style="margin-top:14px;">
+    <label>OU digite sua matrícula:</label>
+    <input id="matriculaInput" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Ex: 2838" style="font-size:24px;text-align:center;letter-spacing:4px;" onkeydown="if(event.key==='Enter')document.getElementById('btnLoginMatricula').click()">
+    <button id="btnLoginMatricula" class="btn-big btn-green" onclick="loginPelaMatriculaInput()">
+      <span class="ic" data-ic="check"></span>ENTRAR
+    </button>
+  </div>
+  <button class="btn-big btn-gray" style="margin-top:10px" onclick="show('v-escolhermatricula')">
+    <span class="ic" data-ic="user"></span>Primeiro acesso? Escolha sua matrícula
+  </button>
+  <button class="btn-big btn-orange" style="margin-top:10px" onclick="show('v-novousuario')">
+    <span class="ic" data-ic="plus"></span>Novo usuário (Admin)
+  </button>
+</div>
+
+<!-- LOGIN: PIN DO USUÁRIO SELECIONADO -->
+<div class="view" id="v-pin">
+  <div class="topbar">
+    <button class="btn-mini" onclick="show('v-login')"><span class="ic" data-ic="back"></span>Voltar</button>
+    <div class="user-tag" id="pinUserName">—</div>
+  </div>
+  <div class="sub">Digite seu PIN</div>
   <div class="pin-display" id="pinDisplay">____</div>
-  <div class="pin-pad">
+  <div class="pin-pad" style="grid-template-columns:repeat(3,1fr);gap:8px;">
     <button onclick="pinAdd(1)">1</button><button onclick="pinAdd(2)">2</button><button onclick="pinAdd(3)">3</button>
     <button onclick="pinAdd(4)">4</button><button onclick="pinAdd(5)">5</button><button onclick="pinAdd(6)">6</button>
     <button onclick="pinAdd(7)">7</button><button onclick="pinAdd(8)">8</button><button onclick="pinAdd(9)">9</button>
-    <button onclick="pinClear()">C</button><button onclick="pinAdd(0)">0</button><button onclick="pinDel()">&lt;</button>
+    <button onclick="pinClear()" style="background:#dc2626;color:#fff;">C</button>
+    <button onclick="pinAdd(0)">0</button>
+    <button onclick="pinDel()" style="background:#4b5563;color:#fff;">⌫</button>
   </div>
+  <button class="btn-big btn-green" style="margin-top:12px;" onclick="login()">
+    <span class="ic" data-ic="check"></span>ENTRAR
+  </button>
   <div class="sub" id="loginMsg" style="margin-top:12px;text-align:center"></div>
+</div>
+
+<!-- NOVO USUÁRIO -->
+<div class="view" id="v-novousuario">
+  <div class="topbar">
+    <button class="btn-mini" onclick="show('v-login')"><span class="ic" data-ic="back"></span>Voltar</button>
+    <h1>Novo usuario</h1>
+  </div>
+  <div class="card">
+    <label>Nome completo *</label>
+    <input id="nuNome" placeholder="Ex: Abner Gabriel" autocomplete="off">
+    <label>Funcao *</label>
+    <select id="nuRole">
+      <option value="operario">Operario</option>
+      <option value="supervisor">Supervisor</option>
+      <option value="admin">Admin</option>
+    </select>
+    <label>NÚMERO DE MATRÍCULA *</label>
+    <input id="nuMatricula" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="Ex: 2838" autocomplete="off" style="font-size:24px;text-align:center;letter-spacing:4px;">
+    <div class="sub" style="margin-top:4px;">Número único do operário (crachá)</div>
+  </div>
+  <button class="btn-big btn-orange" onclick="criarUsuario()">
+    <span class="ic" data-ic="check"></span>Criar usuario
+  </button>
 </div>
 
 <!-- SETUP -->
 <div class="view" id="v-setup">
   <div class="topbar">
-    <h1>Producao</h1>
+    <div>
+      <h1>Producao</h1>
+      <div class="user-tag" style="margin-top:4px"><span class="ic" data-ic="user" data-s="14"></span><span id="setupUserName">—</span></div>
+    </div>
     <button class="btn-mini" onclick="logout()"><span class="ic" data-ic="logout"></span>Sair</button>
   </div>
-  <div class="sub" id="setupUser"></div>
   <div class="card">
     <div class="sec-title"><span class="ic" data-ic="factory" data-s="16"></span>Robo</div>
     <div id="robChips"></div>
@@ -164,7 +282,10 @@ label{font-size:11px;color:var(--mut);display:block;margin-bottom:4px;
 <div class="view" id="v-contador">
   <div class="topbar">
     <button class="btn-mini" onclick="show('v-setup')"><span class="ic" data-ic="back"></span>Voltar</button>
-    <h1 id="cTitulo">—</h1>
+    <div>
+      <h1 id="cTitulo">—</h1>
+      <div class="user-tag" style="margin-top:2px"><span class="ic" data-ic="user" data-s="12"></span><span id="cUserName">—</span></div>
+    </div>
     <button class="btn-mini" onclick="show('v-hist')"><span class="ic" data-ic="history"></span>Hoje</button>
   </div>
   <div class="meta-bar">
@@ -175,11 +296,31 @@ label{font-size:11px;color:var(--mut);display:block;margin-bottom:4px;
     <div class="meta-track"><div class="meta-fill" id="metaFill"></div></div>
     <div class="sub" id="metaPct" style="margin-top:4px"></div>
   </div>
+
+  <!-- CARD DO PARCEIRO -->
+  <div class="card" id="cardParceiro" style="display:none;border-left:4px solid var(--orange);">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <img id="parceiroFoto" style="width:44px;height:44px;border-radius:50%;object-fit:cover;display:none;">
+        <div>
+          <div style="font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;">Parceiro de turno</div>
+          <div style="font-weight:bold;font-size:16px;" id="parceiroNome">—</div>
+          <div class="sub" id="parceiroInfo" style="margin:2px 0 0;">—</div>
+        </div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:11px;color:var(--mut);">Produção dele</div>
+        <div style="font-weight:bold;font-size:20px;color:var(--orange);" id="parceiroProducao">0</div>
+        <div class="sub" id="parceiroStatus" style="margin:0;">—</div>
+      </div>
+    </div>
+  </div>
   <div class="contador-grid">
     <button class="c-boa" onclick="registrar('boa')"><span class="ic" data-ic="check" data-s="30"></span>BOA</button>
     <button class="c-def" onclick="registrar('defeito')"><span class="ic" data-ic="x" data-s="30"></span>DEFEITO</button>
     <button class="c-ret" onclick="registrar('retrabalho')"><span class="ic" data-ic="rotate" data-s="30"></span>RETRABALHO</button>
     <button class="c-par" onclick="registrar('parada')"><span class="ic" data-ic="pause" data-s="30"></span>PARADA</button>
+    <button class="c-int" onclick="toggleIntervalo()" style="background:#3b82f6;grid-column:span 2;"><span class="ic" data-ic="coffee" data-s="30"></span><span id="btnIntervaloTxt">INTERVALO</span></button>
   </div>
   <div class="card" style="margin-top:12px">
     <div style="display:flex;justify-content:space-around;text-align:center;font-size:13px">
@@ -189,6 +330,15 @@ label{font-size:11px;color:var(--mut);display:block;margin-bottom:4px;
       <div>Paradas<br><b id="nPar">0</b></div>
     </div>
   </div>
+  <button class="btn-big btn-gray" style="margin-top:12px;" onclick="window.open('mapa-fabrica.html','_blank')">
+    <span class="ic" data-ic="grid"></span>VER MAPA DA FÁBRICA
+  </button>
+  <button class="btn-big btn-gray" style="margin-top:8px;" onclick="mostrarRelatorio()">
+    <span class="ic" data-ic="history"></span>VER RELATÓRIO
+  </button>
+  <button class="btn-big btn-gray" style="margin-top:8px;" onclick="fimDeTurno()">
+    <span class="ic" data-ic="check"></span>FIM DE TURNO
+  </button>
 </div>
 
 <!-- REGISTRO -->
@@ -204,15 +354,10 @@ label{font-size:11px;color:var(--mut);display:block;margin-bottom:4px;
     </div>
     <div id="rMotivoWrap" style="display:none">
       <label>Motivo da parada *</label>
-      <select id="rMotivo">
+      <select id="rMotivo" onchange="handleNovoMotivo()">
         <option value="">— selecionar —</option>
-        <option>Ajuste de pontos</option>
-        <option>Manutencao robo</option>
-        <option>Falta de material</option>
-        <option>Limpeza</option>
-        <option>Teste/ensaio</option>
-        <option>Outro</option>
       </select>
+      <div class="sub" style="margin-top:4px;">Selecione ou cadastre um novo motivo</div>
     </div>
     <label>Comentario (opcional)</label>
     <input id="rComent" placeholder="Ex: orelha torta, linha 57" autocomplete="off">
@@ -227,12 +372,85 @@ label{font-size:11px;color:var(--mut);display:block;margin-bottom:4px;
   <div id="histList"></div>
 </div>
 
+<!-- WIZARD DE REGISTRO (PRIMEIRO ACESSO) -->
+<div class="view" id="v-escolhermatricula">
+  <div class="topbar">
+    <button class="btn-mini" onclick="show('v-login')"><span class="ic" data-ic="back"></span>Voltar</button>
+    <h1>Criar conta</h1>
+  </div>
+
+  <div style="display:flex;gap:8px;margin-bottom:16px;">
+    <div id="step1" style="flex:1;height:4px;background:var(--orange);border-radius:2px;"></div>
+    <div id="step2" style="flex:1;height:4px;background:#e5e7eb;border-radius:2px;"></div>
+    <div id="step3" style="flex:1;height:4px;background:#e5e7eb;border-radius:2px;"></div>
+  </div>
+
+  <div id="wizardStep1">
+    <div class="sub" style="text-align:center;margin-bottom:16px;">Passo 1 de 3 — Sua foto de perfil</div>
+    <div style="text-align:center;margin-bottom:16px;">
+      <div style="width:120px;height:120px;border-radius:50%;background:#e5e7eb;margin:0 auto;display:flex;align-items:center;justify-content:center;overflow:hidden;border:3px solid var(--border);" id="fotoPreviewContainer">
+        <span style="font-size:40px;color:#9ca3af;">📷</span>
+      </div>
+      <img id="fotoPreview" style="display:none;width:120px;height:120px;border-radius:50%;object-fit:cover;margin:0 auto;border:3px solid var(--orange);">
+    </div>
+    <label style="text-align:center;">FOTO DE PERFIL * (obrigatória)</label>
+    <input id="emFoto" type="file" accept="image/jpeg,image/png,image/webp" capture="user" style="display:none;">
+    <button class="btn-big btn-gray" onclick="document.getElementById('emFoto').click()">
+      📷 TIRAR FOTO / ESCOLHER
+    </button>
+    <button class="btn-big btn-orange" style="margin-top:12px;" onclick="wizardNext(2)" id="btnStep1" disabled>
+      PRÓXIMO →
+    </button>
+  </div>
+
+  <div id="wizardStep2" style="display:none;">
+    <div class="sub" style="text-align:center;margin-bottom:16px;">Passo 2 de 3 — Seus dados</div>
+    <div class="card">
+      <label>NOME COMPLETO *</label>
+      <input id="emNome" placeholder="Ex: Abner Gabriel Ribeiro Mendes" autocomplete="off">
+      <label>ESCOLHA SUA MATRÍCULA *</label>
+      <input id="emMatricula" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="Ex: 2838" style="font-size:28px;text-align:center;letter-spacing:6px;">
+      <div class="sub" style="margin-top:4px;">Número de 2 a 6 dígitos</div>
+      <label>FUNÇÃO *</label>
+      <select id="emRole">
+        <option value="operario">Operário</option>
+        <option value="supervisor">Supervisor</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:10px;">
+      <button class="btn-big btn-gray" style="flex:1;" onclick="wizardNext(1)">VOLTAR</button>
+      <button class="btn-big btn-orange" style="flex:2;" onclick="wizardNext(3)">PRÓXIMO</button>
+    </div>
+  </div>
+
+  <div id="wizardStep3" style="display:none;">
+    <div class="sub" style="text-align:center;margin-bottom:16px;">Passo 3 de 3 — Confirmar</div>
+    <div class="card" style="text-align:center;">
+      <img id="confirmFoto" style="width:80px;height:80px;border-radius:50%;object-fit:cover;margin:0 auto 12px;border:3px solid var(--orange);">
+      <div style="font-weight:bold;font-size:18px;" id="confirmNome">—</div>
+      <div class="sub" id="confirmMatricula">—</div>
+      <div class="sub" id="confirmRole">—</div>
+    </div>
+    <div style="display:flex;gap:10px;">
+      <button class="btn-big btn-gray" style="flex:1;" onclick="wizardNext(2)">VOLTAR</button>
+      <button class="btn-big btn-green" style="flex:2;" onclick="solicitarAprovacao()">
+        ✓ SOLICITAR APROVAÇÃO
+      </button>
+    </div>
+    <div class="sub" style="margin-top:8px;text-align:center;">
+      Seu cadastro será enviado para o administrador aprovar.
+    </div>
+  </div>
+</div>
+
 <!-- ADMIN -->
 <div class="view" id="v-admin">
   <div class="topbar"><button class="btn-mini" onclick="show('v-setup')"><span class="ic" data-ic="back"></span>Voltar</button><h1>Admin</h1></div>
   <div class="card">
     <label>URL do servidor (sync — vazio = so offline)</label>
-    <input id="cfgApi" placeholder="https://seu-tunnel.trycloudflare.com">
+    <input id="cfgApi" placeholder="http://localhost:3001/api">
+    <div class="sub" style="margin-top:4px;">Status: <span id="cfgStatus">verificando...</span></div>
+    <button class="btn-mini" onclick="testarServidor()" style="margin-top:6px;">Testar conexão</button>
     <label>Robos (virgula)</label>
     <input id="cfgRobos" value="MGM-1,MGM-2,MGM-3">
     <label>Mesas (virgula)</label>
@@ -240,13 +458,18 @@ label{font-size:11px;color:var(--mut);display:block;margin-bottom:4px;
     <button class="btn-mini" onclick="salvarConfig()"><span class="ic" data-ic="check" data-s="14"></span>Salvar config</button>
   </div>
   <div class="card">
-    <button class="btn-big btn-gray" onclick="exportarCSV()"><span class="ic" data-ic="download"></span>Exportar CSV (tudo)</button>
+    <button class="btn-big btn-gray" onclick="show('v-logs')">
+    <span class="ic" data-ic="history"></span>Logs do sistema (Owner)
+  </button>
+  <button class="btn-big btn-gray" onclick="exportarCSV()"><span class="ic" data-ic="download"></span>Exportar CSV (tudo)</button>
     <button class="btn-big btn-gray" onclick="syncAgora()"><span class="ic" data-ic="refresh"></span>Sincronizar agora</button>
     <div class="sub" id="syncStatus" style="margin-top:8px"></div>
   </div>
   <div class="card">
-    <label>Pins de acesso</label>
-    <div class="sub">Operario padrao: 1234 - Supervisor: 9999 - Admin: 0000</div>
+    <label>Usuarios cadastrados</label>
+    <div id="adminUserList"></div>
+  </div>
+  <div class="card">
     <button class="btn-big btn-red" onclick="resetApp()"><span class="ic" data-ic="trash"></span>Resetar tudo (apaga pecas e registros)</button>
   </div>
 </div>
@@ -254,7 +477,7 @@ label{font-size:11px;color:var(--mut);display:block;margin-bottom:4px;
 <div class="toast" id="toast"></div>
 
 <script>
-/* ================= LUCIDE ICONS (inline, offline) ================= */
+/* ================= LUCIDE ICONS ================= */
 const ICONS={
  check:'<path d="M20 6 9 17l-5-5"/>',
  x:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
@@ -272,7 +495,8 @@ const ICONS={
  factory:'<path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/>',
  package:'<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73Z"/><path d="M12 22V12"/><polyline points="3.29 7 12 12 20.71 7"/><path d="m7.5 4.27 9 5.15"/>',
  grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
- refresh:'<path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M8 16H3v5"/>'
+ refresh:'<path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M8 16H3v5"/>',
+ user:'<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>'
 };
 function icon(n,s=20){return `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]||''}</svg>`}
 function renderIcons(root){(root||document).querySelectorAll('[data-ic]').forEach(el=>{
@@ -281,15 +505,22 @@ function renderIcons(root){(root||document).querySelectorAll('[data-ic]').forEac
 /* ================= IndexedDB ================= */
 let db;
 function openDB(){return new Promise((res,rej)=>{
-  const r=indexedDB.open('tasukete',1);
+  console.log('[DB] Abrindo IndexedDB...');
+  const r=indexedDB.open('tasukete',6);
   r.onupgradeneeded=e=>{
     const d=e.target.result;
-    d.createObjectStore('pecas',{keyPath:'id'});
-    d.createObjectStore('registros',{keyPath:'id'});
-    d.createObjectStore('config',{keyPath:'k'});
+    if(!d.objectStoreNames.contains('pecas')) d.createObjectStore('pecas',{keyPath:'id'});
+    if(!d.objectStoreNames.contains('registros')) d.createObjectStore('registros',{keyPath:'id'});
+    if(!d.objectStoreNames.contains('config')) d.createObjectStore('config',{keyPath:'k'});
+    if(!d.objectStoreNames.contains('usuarios')) d.createObjectStore('usuarios',{keyPath:'id'});
+    if(!d.objectStoreNames.contains('solicitacoes')) d.createObjectStore('solicitacoes',{keyPath:'id'});
+    if(!d.objectStoreNames.contains('logs')) d.createObjectStore('logs',{keyPath:'id'});
+    if(!d.objectStoreNames.contains('turnos')) d.createObjectStore('turnos',{keyPath:'id'});
+    if(!d.objectStoreNames.contains('turno_usuarios')) d.createObjectStore('turno_usuarios',{keyPath:'id'});
+    if(!d.objectStoreNames.contains('motivos_parada')) d.createObjectStore('motivos_parada',{keyPath:'id'});
   };
-  r.onsuccess=e=>{db=e.target.result;res()};
-  r.onerror=rej;
+  r.onsuccess=e=>{db=e.target.result;console.log('[DB] IndexedDB aberto com sucesso');res()};
+  r.onerror=(e)=>{console.error('[DB] ERRO ao abrir IndexedDB:', e.target.error);rej(e.target.error)};
 })}
 function tx(store,mode='readonly'){return db.transaction(store,mode).objectStore(store)}
 function dbPut(store,obj){return new Promise((res,rej)=>{const r=tx(store,'readwrite').put(obj);r.onsuccess=res;r.onerror=rej})}
@@ -300,8 +531,9 @@ async function cfgGet(k,def){const r=await new Promise((res,rej)=>{const q=tx('c
 async function cfgSet(k,v){return dbPut('config',{k,v})}
 
 /* ================= ESTADO ================= */
-let sess=null;
+let sess=null; // {user: {id, nome, role, pin}, robo, mesa, peca}
 let editReg=null;
+let selUser=null; // usuário selecionado na tela de login
 
 /* ================= UI helpers ================= */
 function show(id){document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));
@@ -314,27 +546,253 @@ function turnoAtual(){const h=new Date().getHours();
   if(h>=6&&h<14)return'Matutino';if(h>=14&&h<22)return'Vespertino';return'Noturno'}
 function hoje(){return new Date().toISOString().slice(0,10)}
 
-/* ================= LOGIN ================= */
+/* ================= USUÁRIOS ================= */
+async function getUsuarios(){
+  console.log('[DB] getUsuarios() chamado, db:', typeof db);
+  if(!db){
+    console.error('[DB] ERRO: db não está inicializado!');
+    throw new Error('IndexedDB não inicializado');
+  }
+  return dbAll('usuarios');
+}
+async function renderUserList(){
+  const usuarios=await getUsuarios();
+  const div=document.getElementById('userList');
+
+  // Não mostrar Owner na lista pública
+  const publicos=usuarios.filter(u=>u.role!=='owner');
+
+  // Só mostrar lembrados (se houver lista de lembrados)
+  const lembrados=JSON.parse(localStorage.getItem('tasukete_lembrados')||'[]');
+  const aMostrar=lembrados.length>0 ? publicos.filter(u=>lembrados.includes(u.id)) : publicos;
+
+  if(!aMostrar.length){
+    div.innerHTML='<div class="sub">Nenhum usuário salvo. Digite sua matrícula abaixo ou use "Primeiro acesso".</div>';
+    return;
+  }
+  div.innerHTML=aMostrar.map(u=>`
+    <div class="login-user" style="position:relative;" onclick="loginComMatricula('${u.matricula}')">
+      ${u.foto ? `<img src="${u.foto}" style="width:44px;height:44px;border-radius:50%;object-fit:cover;flex:0 0 auto;">` : `<div class="login-avatar">${u.nome.charAt(0).toUpperCase()}</div>`}
+      <div class="login-info">
+        <div class="login-name">${u.nome}</div>
+        <div class="login-role">${u.role} · Matrícula: ${u.matricula}</div>
+      </div>
+      <button onclick="event.stopPropagation();esquecerUsuario('${u.id}')" style="position:absolute;top:8px;right:8px;background:#fee2e2;border:none;color:#dc2626;width:28px;height:28px;border-radius:50%;font-weight:bold;cursor:pointer;font-size:14px;line-height:1;">×</button>
+      <span class="ic" data-ic="back" data-s="18" style="transform:rotate(180deg);margin-right:24px;"></span>
+    </div>
+  `).join('');
+  renderIcons(div);
+}
+async function loginComMatricula(matricula){
+  console.log('[LOGIN-INPUT] Chamando login() com pinBuf:', matricula);
+  pinBuf=matricula;
+  await login();
+  console.log('[LOGIN-INPUT] login() retornou');
+}
+async function criarUsuario(){
+  const nome=document.getElementById('nuNome').value.trim();
+  const role=document.getElementById('nuRole').value;
+  let matricula=document.getElementById('nuMatricula').value.trim();
+
+  // Normalizar matrícula
+  matricula=String(matricula).replace(/^0+/, '').trim();
+
+  if(!nome){toast('Nome obrigatório');return}
+  if(!matricula||matricula.length<1){toast('Matrícula obrigatória');return}
+  if(matricula.length<2){toast('Matrícula deve ter no mínimo 2 dígitos');return}
+  if(matricula.length>6){toast('Matrícula deve ter no máximo 6 dígitos');return}
+
+  const usuarios=await getUsuarios();
+  if(usuarios.find(u=>u.nome.toLowerCase()===nome.toLowerCase())){toast('Nome já existe');return}
+  if(usuarios.find(u=>String(u.matricula).replace(/^0+/, '')===matricula)){toast('Matrícula já usada');return}
+
+  await dbPut('usuarios',{id:uuid(),nome,role,matricula,ativo:true,createdAt:Date.now()});
+  toast('Usuário criado!');vib(50);
+  document.getElementById('nuNome').value='';
+  document.getElementById('nuMatricula').value='';
+  show('v-login');renderUserList();
+}
+
+/* ================= LOGIN PIN ================= */
 let pinBuf='';
-function pinRender(){let s='';for(let i=0;i<4;i++)s+=(pinBuf[i]||'_')+' ';document.getElementById('pinDisplay').textContent=s.trim()}
-function pinAdd(n){if(pinBuf.length<4){pinBuf+=n;pinRender();if(pinBuf.length===4)setTimeout(login,150)}}
+const MATRICULA_LEN=6;
+function pinRender(){let s='';for(let i=0;i<MATRICULA_LEN;i++)s+=(pinBuf[i]||'_')+' ';document.getElementById('pinDisplay').textContent=s.trim()}
+function pinAdd(n){if(pinBuf.length<MATRICULA_LEN){pinBuf+=n;pinRender()}}
 function pinDel(){pinBuf=pinBuf.slice(0,-1);pinRender()}
 function pinClear(){pinBuf='';pinRender()}
+let tentativasLogin=0;
+const MAX_TENTATIVAS=5;
+
 async function login(){
-  const pins=await cfgGet('pins',{operario:'1234',supervisor:'9999',admin:'0000'});
-  let role=null;
-  if(pinBuf===pins.operario)role='operario';
-  else if(pinBuf===pins.supervisor)role='supervisor';
-  else if(pinBuf===pins.admin)role='admin';
-  const msg=document.getElementById('loginMsg');
-  if(!role){msg.textContent='PIN invalido';vib([80,50,80]);pinBuf='';pinRender();return}
-  sess={user:role,robo:null,mesa:null,peca:null};
-  msg.textContent='';pinClear();
-  document.getElementById('setupUser').textContent='Logado como: '+role;
-  document.getElementById('btnAdmin').style.display=(role==='supervisor'||role==='admin')?'flex':'none';
-  await renderSetup();show('v-setup');vib(50);
+  console.log('[LOGIN] ========== LOGIN INICIADO ==========');
+  console.log('[LOGIN] pinBuf:', pinBuf);
+  console.log('[LOGIN] tentativasLogin:', tentativasLogin);
+
+  if(tentativasLogin>=MAX_TENTATIVAS){
+    toast('Muitas tentativas. Aguarde 5 minutos.');
+    document.getElementById('loginMsg').textContent='Bloqueado por excesso de tentativas';
+    return;
+  }
+  let matricula=pinBuf;
+  console.log('[LOGIN] pinBuf:', matricula);
+
+  if(!matricula||matricula.length<1){
+    toast('Digite sua matrícula');
+    document.getElementById('loginMsg').textContent='Digite sua matrícula';
+    return;
+  }
+
+  // Normalizar: remover zeros à esquerda e espaços
+  matricula=String(matricula).replace(/^0+/, '').trim();
+  console.log('[LOGIN] matricula normalizada:', matricula);
+
+  console.log('[LOGIN] Buscando usuários no IndexedDB...');
+  const usuarios=await getUsuarios();
+  console.log('[LOGIN] Usuários encontrados:', usuarios.length);
+  console.log('[LOGIN] Lista de usuários:', usuarios.map(u=>u.matricula+'-'+u.nome).join(', '));
+
+  console.log('[LOGIN] Procurando matrícula:', matricula);
+  const user=usuarios.find(u=>String(u.matricula).replace(/^0+/, '')===matricula);
+  console.log('[LOGIN] Resultado da busca:', user ? 'ENCONTRADO: '+user.nome : 'NÃO ENCONTRADO');
+
+  if(!user){
+    tentativasLogin++;
+    document.getElementById('loginMsg').textContent='Matrícula não encontrada ('+tentativasLogin+'/'+MAX_TENTATIVAS+')';
+    vib([80,50,80]);pinBuf='';pinRender();
+    const mi=document.getElementById('matriculaInput');
+    if(mi)mi.value='';
+
+    // Log de login falho
+    const deviceInfo = await getDeviceFingerprint();
+    const ip = await getIPAddress();
+    await registrarLog('login_falho', 'Tentativa de login com matrícula: ' + matricula, {
+      matriculaTentada: matricula,
+      motivo: 'Matrícula não encontrada',
+      deviceFingerprint: deviceInfo.fingerprint,
+      deviceDados: deviceInfo.dados,
+      ip: ip
+    });
+    return;
+  }
+
+  if(!user.ativo){
+    document.getElementById('loginMsg').textContent='Usuário desativado';
+    vib([80,50,80]);pinBuf='';pinRender();
+
+    // Log de login falho (usuário desativado)
+    const deviceInfo = await getDeviceFingerprint();
+    const ip = await getIPAddress();
+    await registrarLog('login_falho', 'Tentativa de login com usuário desativado: ' + user.nome, {
+      matriculaTentada: matricula,
+      motivo: 'Usuário desativado',
+      deviceFingerprint: deviceInfo.fingerprint,
+      deviceDados: deviceInfo.dados,
+      ip: ip
+    });
+    return;
+  }
+
+  console.log('[LOGIN] Iniciando bloco try...');
+  try {
+    tentativasLogin=0;
+    console.log('[LOGIN] Usuário válido, criando sessão...');
+    sess={user:user,robo:null,mesa:null,peca:null};
+    document.getElementById('loginMsg').textContent='';
+    pinClear();
+
+    // Salvar sessão no localStorage pra não perder
+    localStorage.setItem('tasukete_sess', JSON.stringify({userId:user.id, ts:Date.now(), expires:Date.now()+12*60*60*1000}));
+
+    // Lembrar usuário (aparecer na lista da tela de login)
+    lembrarUsuario(user.id);
+
+    document.getElementById('setupUserName').textContent=sess.user.nome;
+    document.getElementById('btnAdmin').style.display=(sess.user.role==='supervisor'||sess.user.role==='admin'||sess.user.role==='owner')?'flex':'none';
+
+    console.log('[LOGIN] Renderizando setup...');
+
+    // Se for Owner ou Supervisor, redirecionar pro Workspace
+    if(user.role==='owner'||user.role==='supervisor'){
+      console.log('[LOGIN] Redirecionando pro Workspace...');
+      localStorage.setItem('tasukete_sess', JSON.stringify({
+        userId:user.id, 
+        userNome:user.nome,
+        role:user.role,
+        ts:Date.now(), 
+        expires:Date.now()+12*60*60*1000
+      }));
+      window.location.href='workspace.html';
+      return;
+    }
+
+    await renderSetup();
+    console.log('[LOGIN] Mostrando v-setup...');
+    show('v-setup');
+    vib(50);
+    toast('Bem-vindo, '+sess.user.nome.split(' ')[0]+'!');
+
+    // Registrar log de login com device info
+    const deviceInfo = await getDeviceFingerprint();
+    const ip = await getIPAddress();
+    await registrarLog('login', user.nome+' entrou no sistema', {
+      userId:user.id, 
+      matricula:user.matricula,
+      deviceFingerprint: deviceInfo.fingerprint,
+      deviceDados: deviceInfo.dados,
+      ip: ip
+    });
+
+    // SISTEMA DE TURNOS: Registrar usuário no turno
+    let turno=await getTurnoAberto();
+    if(!turno){
+      turno=await criarTurno();
+    }
+    await registrarUsuarioNoTurno(turno.id,user.id);
+
+    // Detectar parceiros
+    const parceiros=await detectarParceiros(turno.id,user.id);
+    if(parceiros.length>0){
+      toast('Parceiro no turno: '+parceiros[0].nome);
+      await registrarLog('parceria', 'Parceria detectada: '+user.nome+' + '+parceiros[0].nome, {
+        turnoId:turno.id,
+        parceiros:[user.id,parceiros[0].id]
+      });
+    }
+
+  } catch(e) {
+    console.error('[LOGIN] ========== ERRO NO LOGIN ==========');
+    console.error('[LOGIN] Tipo:', e.constructor.name);
+    console.error('[LOGIN] Mensagem:', e.message);
+    console.error('[LOGIN] Stack:', e.stack);
+    document.getElementById('loginMsg').textContent='Erro ao entrar: '+e.message;
+    toast('Erro ao entrar. Tente novamente.');
+    pinBuf='';pinRender();
+  }
 }
-function logout(){sess=null;show('v-login')}
+
+function logout(){
+  if(sess){
+    // Calcular duração da sessão
+    const sessData = JSON.parse(localStorage.getItem('tasukete_sess')||'{}');
+    const loginTime = sessData.ts || Date.now();
+    const logoutTime = Date.now();
+    const duracaoMs = logoutTime - loginTime;
+    const duracaoMin = Math.round(duracaoMs / 60000);
+    const duracaoHoras = Math.floor(duracaoMin / 60);
+    const duracaoMinResto = duracaoMin % 60;
+    const duracaoStr = duracaoHoras > 0 ? duracaoHoras+'h '+duracaoMinResto+'min' : duracaoMin+'min';
+
+    registrarLog('logout', sess.user.nome+' saiu do sistema (duração: '+duracaoStr+')', {
+      userId:sess.user.id,
+      duracaoMin: duracaoMin,
+      duracaoStr: duracaoStr
+    });
+
+    // Limpar sessão do localStorage
+    localStorage.removeItem('tasukete_sess');
+  }
+  sess=null;selUser=null;show('v-login');renderUserList();
+}
 
 /* ================= SETUP ================= */
 async function renderSetup(){
@@ -354,11 +812,13 @@ async function renderSetup(){
 function selRob(r){sess.robo=r;renderSetup()}
 function selMesa(m){sess.mesa=m;renderSetup()}
 async function selPeca(id){const pecas=await dbAll('pecas');sess.peca=pecas.find(p=>p.id===id);renderSetup()}
-function startProducao(){
+async function startProducao(){
   if(!sess.robo||!sess.mesa||!sess.peca){toast('Selecione ROBO + MESA + PECA');vib([80,50,80]);return}
   document.getElementById('cTitulo').textContent=sess.peca.nome;
+  document.getElementById('cUserName').textContent=sess.user.nome;
   document.getElementById('turnoLbl').textContent=sess.robo+' / '+sess.mesa+' / '+turnoAtual();
   show('v-contador');refreshContador();
+  await atualizarInfoParceiro();
 }
 
 /* ================= CADASTRO PECA ================= */
@@ -384,11 +844,12 @@ async function salvarPeca(){
     const[inpL,inpN]=r.querySelectorAll('input');
     return inpL.value?{linha:inpL.value,nome:inpN.value.trim().toUpperCase()}:null
   }).filter(Boolean);
-  await dbPut('pecas',{id:uuid(),nome,foto,meta,pontos,createdAt:Date.now()});
+  await dbPut('pecas',{id:uuid(),nome,foto,meta,pontos,createdAt:Date.now(),createdBy:sess.user.nome});
+  await registrarLog('cadastro_peca', 'Cadastrou peça: '+nome+' (meta: '+meta+')', {peca:nome, meta});
   document.getElementById('cpNome').value='';document.getElementById('cpMeta').value='0';
   document.getElementById('cpFoto').value='';document.getElementById('cpPreview').style.display='none';
   document.getElementById('cpPontos').innerHTML='';
-  toast('Peca salva no arsenal');vib(50);show('v-setup');renderSetup();
+  toast('Peca salva');vib(50);show('v-setup');renderSetup();
 }
 
 /* ================= FOTO ================= */
@@ -435,10 +896,20 @@ async function refreshContador(){
   }
 }
 
-function registrar(tipo){
+async function registrar(tipo){
   editReg={id:uuid(),tipo,pecaId:sess.peca.id,pecaNome:sess.peca.nome,
     robo:sess.robo,mesa:sess.mesa,turno:turnoAtual(),ts:Date.now(),dia:hoje(),
+    userId:sess.user.id,userNome:sess.user.nome,
     foto:null,ponto:'',comentario:'',sync:'pendente'};
+
+  // BOA = 1 toque: pula tela, salva direto
+  if(tipo==='boa'){
+    dbPut('registros',editReg).then(()=>{
+      vib(60);toast('+1 BOA');
+      editReg=null;refreshContador();
+    });
+    return;
+  }
   document.getElementById('rTitulo').textContent=tipo.toUpperCase();
   document.getElementById('rFotoLbl').textContent=(tipo==='parada')?'Foto (opcional)':'Foto da peca *';
   document.getElementById('rFoto').value='';
@@ -447,6 +918,7 @@ function registrar(tipo){
   const isDef=tipo==='defeito',isPar=tipo==='parada';
   document.getElementById('rPontoWrap').style.display=isDef?'block':'none';
   document.getElementById('rMotivoWrap').style.display=isPar?'block':'none';
+  if(isPar) await renderMotivosParada();
   if(isDef){
     const pts=sess.peca.pontos||[];
     document.getElementById('rPonto').innerHTML='<option value="">— selecionar —</option>'+
@@ -465,6 +937,15 @@ async function confirmarRegistro(){
   editReg.comentario=document.getElementById('rComent').value.trim();
   editReg.motivo=document.getElementById('rMotivo').value;
   await dbPut('registros',editReg);
+  await registrarLog('producao', editReg.tipo.toUpperCase()+' em '+editReg.pecaNome+' ('+editReg.robo+'/'+editReg.mesa+')', {tipo:editReg.tipo, peca:editReg.pecaNome});
+
+  // Sync com servidor (se online)
+  const syncOk = await syncProducaoServidor(editReg);
+  if(syncOk){
+    editReg.sync = 'sincronizado';
+    await dbPut('registros',editReg);
+    console.log('Produção sincronizada com servidor');
+  }
   vib(60);toast('+1 '+editReg.tipo);
   editReg=null;show('v-contador');refreshContador();
 }
@@ -480,7 +961,7 @@ async function renderHist(){
         <span class="badge b-${r.tipo==='defeito'?'def':r.tipo==='retrabalho'?'ret':r.tipo==='parada'?'par':'boa'}">${r.tipo}</span>
         ${r.ponto?'<span class="sub"> '+r.ponto+'</span>':''}
         ${r.motivo?'<span class="sub"> '+r.motivo+'</span>':''}
-        <div class="sub">${new Date(r.ts).toLocaleTimeString('pt-BR')}</div>
+        <div class="sub">${r.userNome||'—'} · ${new Date(r.ts).toLocaleTimeString('pt-BR')}</div>
       </div>
       <button class="btn-mini" onclick="apagarReg('${r.id}')"><span class="ic" data-ic="trash" data-s="14"></span></button>
     </div>`).join(''):'<div class="sub">Sem registros hoje.</div>';
@@ -488,15 +969,64 @@ async function renderHist(){
 }
 async function apagarReg(id){await dbDel('registros',id);renderHist();refreshContador()}
 
-/* ================= ADMIN / CSV / SYNC ================= */
+/* ================= ADMIN ================= */
+async function renderAdminSolicitacoes(){
+  const solicitacoes=(await dbAll('solicitacoes')).filter(x=>x.status==='pendente');
+  const card=document.getElementById('cardSolicitacoes');
+  const div=document.getElementById('adminSolicitacoes');
+
+  if(solicitacoes.length===0){
+    card.style.display='none';
+    return;
+  }
+
+  card.style.display='block';
+  div.innerHTML=solicitacoes.map(sol=>
+    '<div class="hist-row" style="border-left:3px solid var(--orange);">' +
+      '<div style="flex:1;">' +
+        '<b>'+sol.nome+'</b>' +
+        '<div class="sub">'+sol.role+' · Matrícula: '+sol.matricula+'</div>' +
+        '<div class="sub">'+new Date(sol.createdAt).toLocaleString('pt-BR')+'</div>' +
+      '</div>' +
+      '<div style="display:flex;gap:6px;">' +
+        '<button class="btn-mini" style="background:var(--green);color:#fff;" onclick="aprovarSolicitacao(\''+sol.id+'\')">' +
+          '<span class="ic" data-ic="check" data-s="14"></span>Aprovar' +
+        '</button>' +
+        '<button class="btn-mini" style="background:var(--red);color:#fff;" onclick="rejeitarSolicitacao(\''+sol.id+'\')">' +
+          '<span class="ic" data-ic="x" data-s="14"></span>Rejeitar' +
+        '</button>' +
+      '</div>' +
+    '</div>'
+  ).join('');
+  renderIcons(div);
+}
+
 async function showAdmin(){
   document.getElementById('cfgApi').value=await cfgGet('api','');
   document.getElementById('cfgRobos').value=await cfgGet('robos','MGM-1,MGM-2,MGM-3');
   document.getElementById('cfgMesas').value=await cfgGet('mesas','G1,G2,G3,G4');
+  // Listar usuários
+  const usuarios=await getUsuarios();
+  document.getElementById('adminUserList').innerHTML=usuarios.map(u=>
+    `<div class="hist-row"><div><b>${u.nome}</b><div class="sub">${u.role} · PIN ${u.pin}</div></div>
+     <button class="btn-mini" onclick="apagarUser('${u.id}')"><span class="ic" data-ic="trash" data-s="14"></span></button></div>`
+  ).join('')||'<div class="sub">Nenhum usuario</div>';
+  renderIcons(document.getElementById('adminUserList'));
   show('v-admin');
 }
+async function apagarUser(id){await dbDel('usuarios',id);showAdmin()}
+async function testarServidor(){
+  const url=document.getElementById('cfgApi').value.trim()||'http://localhost:3001/api';
+  localStorage.setItem('tasukete_api_url',url);
+  const online=await checkServidor();
+  document.getElementById('cfgStatus').textContent=online?'ONLINE ✅':'OFFLINE ❌';
+  document.getElementById('cfgStatus').style.color=online?'#16a34a':'#dc2626';
+  toast(online?'Servidor conectado!':'Servidor offline');
+}
+
 async function salvarConfig(){
   await cfgSet('api',document.getElementById('cfgApi').value.trim());
+  localStorage.setItem('tasukete_api_url',document.getElementById('cfgApi').value.trim());
   await cfgSet('robos',document.getElementById('cfgRobos').value);
   await cfgSet('mesas',document.getElementById('cfgMesas').value);
   toast('Config salva');renderSetup();
@@ -504,8 +1034,8 @@ async function salvarConfig(){
 async function exportarCSV(){
   const regs=(await dbAll('registros')).sort((a,b)=>a.ts-b.ts);
   if(!regs.length){toast('Sem registros');return}
-  const head='data;hora;turno;robo;mesa;peca;tipo;ponto;motivo;comentario;id\n';
-  const body=regs.map(r=>[r.dia,new Date(r.ts).toLocaleTimeString('pt-BR'),r.turno,r.robo,r.mesa,
+  const head='data;hora;turno;usuario;robo;mesa;peca;tipo;ponto;motivo;comentario;id\n';
+  const body=regs.map(r=>[r.dia,new Date(r.ts).toLocaleTimeString('pt-BR'),r.turno,r.userNome||'',r.robo,r.mesa,
     r.pecaNome,r.tipo,r.ponto||'',r.motivo||'',(r.comentario||'').replace(/;/g,','),r.id].join(';')).join('\n');
   const blob=new Blob(['\ufeff'+head+body],{type:'text/csv'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);
@@ -528,114 +1058,1147 @@ async function syncAgora(){
   }catch(e){st.textContent='Falha: '+e.message}
 }
 async function resetApp(){
-  if(!confirm('Apaga TODAS as pecas e registros deste aparelho. Continua?'))return;
-  await dbClear('pecas');await dbClear('registros');toast('Resetado');show('v-login');
+  if(!confirm('Apaga TODAS as pecas, registros e usuarios deste aparelho. Continua?'))return;
+  await dbClear('pecas');await dbClear('registros');await dbClear('usuarios');
+  toast('Resetado');show('v-login');renderUserList();
 }
 
-/* ================= HIERARQUIA DE PERMISSÕES ================= */
-// Níveis: owner=100, admin=80, supervisor=60, operario=40
-// REGRA: Só quem tem nível MAIOR pode alterar nível de outro
-// Owner (100) pode alterar qualquer um
-// Admin (80) pode alterar supervisor e operario, MAS NÃO owner
-// Supervisor (60) pode alterar operario, MAS NÃO admin nem owner
+async function loginPelaMatriculaInput(){
+  console.log('[LOGIN-INPUT] Função chamada');
+  let matricula=document.getElementById('matriculaInput').value.trim();
+  console.log('[LOGIN-INPUT] Matrícula digitada:', matricula);
 
-function getNivelMaximo(userRole){
-  const niveis={owner:100,admin:80,supervisor:60,operario:40};
-  return niveis[userRole]||0;
-}
-
-function podeAlterarNivel(usuarioAtual, alvo){
-  // Owner pode alterar qualquer um (menos ele mesmo)
-  if(usuarioAtual.role==='owner' && alvo.role!=='owner') return true;
-
-  // Admin pode alterar supervisor e operario (não owner nem admin)
-  if(usuarioAtual.role==='admin' && (alvo.role==='supervisor'||alvo.role==='operario')) return true;
-
-  // Supervisor pode alterar operario
-  if(usuarioAtual.role==='supervisor' && alvo.role==='operario') return true;
-
-  return false;
-}
-
-async function alterarNivelUsuario(alvoId, novoRole){
-  if(!sess){
-    toast('Você precisa estar logado');
-    return false;
+  if(!matricula){
+    console.log('[LOGIN-INPUT] ERRO: Matrícula vazia');
+    toast('Digite sua matrícula');
+    document.getElementById('loginMsg').textContent='Digite sua matrícula';
+    return;
   }
+
+  // Normalizar
+  matricula=String(matricula).replace(/^0+/, '').trim();
+  console.log('[LOGIN-INPUT] Matrícula normalizada:', matricula);
+
+  // Normalizar
+  matricula=String(matricula).replace(/^0+/, '').trim();
+
+  // Feedback visual
+  const btn=document.getElementById('btnLoginMatricula');
+  const oldText=btn.innerHTML;
+  btn.innerHTML='<span class="ic" data-ic="refresh"></span>ENTRANDO...';
+  btn.disabled=true;
+
+  pinBuf=matricula;
+  await login();
+
+  // Restaurar botão
+  btn.innerHTML=oldText;
+  btn.disabled=false;
+}
+
+async function solicitarAprovacao(){
+  if(!wizardFoto){
+    toast('Foto de perfil é obrigatória');
+    wizardNext(1);
+    return;
+  }
+
+  const nome=document.getElementById('emNome').value.trim();
+  let matricula=document.getElementById('emMatricula').value.trim();
+  const role=document.getElementById('emRole').value;
+
+  // Normalizar
+  matricula=String(matricula).replace(/^0+/, '').trim();
+
+  if(!nome){toast('Nome obrigatório');return}
+  if(!matricula||matricula.length<1){toast('Escolha sua matrícula');return}
+  if(matricula.length<2){toast('Matrícula deve ter no mínimo 2 dígitos');return}
+  if(matricula.length>6){toast('Matrícula deve ter no máximo 6 dígitos');return}
 
   const usuarios=await getUsuarios();
-  const alvo=usuarios.find(u=>u.id===alvoId);
+  if(usuarios.find(u=>u.nome.toLowerCase()===nome.toLowerCase())){toast('Nome já existe');return}
+  if(usuarios.find(u=>String(u.matricula).replace(/^0+/, '')===matricula)){toast('Matrícula já usada. Escolha outra.');return}
 
-  if(!alvo){
-    toast('Usuário não encontrado');
-    return false;
-  }
+  // Criar solicitação pendente (não loga ainda)
+  await dbPut('solicitacoes',{id:uuid(),nome,role,matricula,foto:wizardFoto,status:'pendente',createdAt:Date.now()});
 
-  // Verificar permissão
-  if(!podeAlterarNivel(sess.user, alvo)){
-    toast('Você não tem permissão para alterar este usuário');
-    await registrarLog('permissao_negada', sess.user.nome+' tentou alterar '+alvo.nome+' para '+novoRole, {
-      usuarioAtual:sess.user.nome,
-      alvo:alvo.nome,
-      novoRole:novoRole
-    });
-    return false;
-  }
-
-  // Não pode alterar a si mesmo
-  if(alvoId===sess.user.id){
-    toast('Você não pode alterar seu próprio nível');
-    return false;
-  }
-
-  // Alterar
-  alvo.role=novoRole;
-  alvo.nivel=getNivelMaximo(novoRole);
-  alvo.alteradoPor=sess.user.nome;
-  alvo.alteradoEm=Date.now();
-  await dbPut('usuarios',alvo);
+  // Mostrar tela de confirmação
+  mostrarConfirmacaoSolicitacao(nome, matricula);
 
   // Log
-  await registrarLog('alteracao_nivel', sess.user.nome+' alterou '+alvo.nome+' para '+novoRole, {
-    usuarioAtual:sess.user.nome,
-    alvo:alvo.nome,
-    novoRole:novoRole,
-    nivel:alvo.nivel
-  });
-
-  toast(alvo.nome+' agora é '+novoRole);
-  return true;
+  await registrarLog('solicitacao', 'Nova solicitação de cadastro: '+nome+' (matrícula: '+matricula+')', {nome, matricula});
 }
 
-/* ================= BOOT ================= */
-(async()=>{
-  await openDB();
+async function aprovarSolicitacao(id){
+  const solicitacoes=await dbAll('solicitacoes');
+  const sol=solicitacoes.find(x=>x.id===id);
+  if(!sol)return;
 
-  // Criar usuários padrão se não existirem
+  // Criar usuário ativo
+  await dbPut('usuarios',{id:uuid(),nome:sol.nome,role:sol.role,matricula:sol.matricula,foto:sol.foto||null,ativo:true,createdAt:Date.now()});
+
+  // Marcar solicitação como aprovada
+  sol.status='aprovada';
+  sol.aprovadaEm=Date.now();
+  await dbPut('solicitacoes',sol);
+
+  toast('Usuário aprovado: '+sol.nome);
+  renderAdminSolicitacoes();
+}
+
+async function rejeitarSolicitacao(id){
+  const solicitacoes=await dbAll('solicitacoes');
+  const sol=solicitacoes.find(x=>x.id===id);
+  if(!sol)return;
+
+  sol.status='rejeitada';
+  sol.rejeitadaEm=Date.now();
+  await dbPut('solicitacoes',sol);
+
+  toast('Solicitação rejeitada');
+  renderAdminSolicitacoes();
+}
+
+async function criarUsuarioPadrao(){
+  // Criar usuário Abner (Owner/Admin) com matrícula 0801 se não existir
+  const usuarios=await getUsuarios();
+  const existe=usuarios.find(u=>String(u.matricula)==='801'||String(u.matricula)==='0801');
+  if(!existe){
+    await dbPut('usuarios',{id:uuid(),nome:'Abner Gabriel',role:'owner',matricula:'0801',ativo:true,createdAt:Date.now()});
+    console.log('Usuário Owner criado: Abner Gabriel, matrícula 0801');
+  }
+}
+
+/* ================= LOGS ================= */
+async function registrarLog(tipo, descricao, dados={}){
   try {
-    const usuarios=await dbAll('usuarios');
-
-    // Abner — Owner SUPREMO (nível 100)
-    const abner=usuarios.find(u=>String(u.matricula)==='801'||String(u.matricula)==='0801');
-    if(!abner){
-      await dbPut('usuarios',{id:Date.now()+'-abner',nome:'Abner Gabriel',role:'owner',nivel:100,matricula:'0801',ativo:true,createdAt:Date.now()});
-      console.log('Owner criado: Abner Gabriel (0801)');
-    }
-
-    // Elias — Admin (nível 80)
-    const elias=usuarios.find(u=>String(u.matricula)==='2840');
-    if(!elias){
-      await dbPut('usuarios',{id:Date.now()+'-elias',nome:'Elias Israel Mendes',role:'admin',nivel:80,matricula:'2840',ativo:true,createdAt:Date.now()});
-      console.log('Admin criado: Elias Israel Mendes (2840)');
-    }
+    const log={
+      id:uuid(),
+      tipo,
+      descricao,
+      dados,
+      userId: sess ? sess.user.id : (dados.userId || null),
+      userNome: sess ? sess.user.nome : (dados.userNome || 'Sistema'),
+      ts: Date.now(),
+      dia: hoje(),
+      hora: new Date().toLocaleTimeString('pt-BR')
+    };
+    await dbPut('logs', log);
+    console.log('[LOG]', tipo, descricao);
   } catch(e) {
-    console.error('Erro ao criar usuários padrão:', e);
+    console.error('[LOG] Erro ao salvar log:', e);
+  }
+}
+
+async function getLogs(){
+  return dbAll('logs');
+}
+
+async function renderLogs(){
+  const logs=(await getLogs()).sort((a,b)=>b.ts-a.ts).slice(0,100);
+  const div=document.getElementById('logsList');
+  if(!logs.length){
+    div.innerHTML='<div class="sub">Nenhum log registrado ainda.</div>';
+    return;
+  }
+  // Sanitizar dados do usuário pra evitar XSS
+  const sanitize = (str) => String(str || '').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+  div.innerHTML=logs.map(l=>{
+    let deviceInfo='';
+    if(l.dados && l.dados.deviceFingerprint){
+      deviceInfo='<br><span class="sub" style="color:#9ca3af;font-size:10px;">📱 '+l.dados.deviceFingerprint;
+      if(l.dados.ip) deviceInfo+=' · IP: '+l.dados.ip;
+      deviceInfo+='</span>';
+    }
+    let badgeColor='#6b7280';
+    if(l.tipo==='login') badgeColor='#16a34a';
+    if(l.tipo==='login_falho') badgeColor='#dc2626';
+    if(l.tipo==='logout') badgeColor='#9ca3af';
+    if(l.tipo==='producao') badgeColor='#e87722';
+
+    return '<div class="hist-row" style="border-left:3px solid '+badgeColor+';">' +
+      '<div style="flex:1;">' +
+        '<b>'+sanitize(l.userNome)+'</b> · <span style="color:'+badgeColor+';font-weight:bold;">'+sanitize(l.tipo)+'</span><br>' +
+        '<span class="sub">'+sanitize(l.descricao)+'</span><br>' +
+        '<span class="sub">'+sanitize(l.dia)+' '+sanitize(l.hora)+'</span>' +
+        deviceInfo +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function esquecerUsuario(id){
+  const lembrados=JSON.parse(localStorage.getItem('tasukete_lembrados')||'[]');
+  const novos=lembrados.filter(x=>x!==id);
+  localStorage.setItem('tasukete_lembrados',JSON.stringify(novos));
+  toast('Usuário removido da lista');
+  renderUserList();
+}
+
+function lembrarUsuario(id){
+  const lembrados=JSON.parse(localStorage.getItem('tasukete_lembrados')||'[]');
+  if(!lembrados.includes(id)){
+    lembrados.push(id);
+    localStorage.setItem('tasukete_lembrados',JSON.stringify(lembrados));
+  }
+}
+
+/* ================= DEVICE FINGERPRINT ================= */
+async function getDeviceFingerprint(){
+  try {
+    // Canvas fingerprint
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    ctx.textBaseline = 'top';
+    ctx.font = '14px Arial';
+    ctx.fillText('Tasukete Robots fingerprint', 2, 2);
+    const canvasData = canvas.toDataURL();
+
+    // Dados do dispositivo
+    const dados = {
+      userAgent: navigator.userAgent,
+      platform: navigator.platform,
+      screen: screen.width + 'x' + screen.height,
+      cores: navigator.hardwareConcurrency || 'unknown',
+      memoria: navigator.deviceMemory || 'unknown',
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      idioma: navigator.language,
+      canvas: canvasData.slice(-50) // últimos 50 chars do hash
+    };
+
+    // Gerar hash simples
+    const str = JSON.stringify(dados);
+    let hash = 0;
+    for (let i = 0; i < str.length; i++) {
+      const char = str.charCodeAt(i);
+      hash = ((hash << 5) - hash) + char;
+      hash = hash & hash;
+    }
+
+    return {
+      fingerprint: 'dev_' + Math.abs(hash).toString(36),
+      dados: dados
+    };
+  } catch(e) {
+    return { fingerprint: 'dev_unknown', dados: {} };
+  }
+}
+
+async function getIPAddress(){
+  try {
+    // Tentar pegar IP público via API gratuita
+    const resp = await fetch('https://api.ipify.org?format=json', {timeout: 5000});
+    const data = await resp.json();
+    return data.ip;
+  } catch(e) {
+    // Fallback: IP local via WebRTC
+    try {
+      const pc = new RTCPeerConnection({iceServers: []});
+      pc.createDataChannel('');
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      return new Promise((resolve) => {
+        pc.onicecandidate = (ice) => {
+          if (!ice || !ice.candidate || !ice.candidate.candidate) {
+            resolve('local_unknown');
+            return;
+          }
+          const ipMatch = ice.candidate.candidate.match(/(d+.d+.d+.d+)/);
+          resolve(ipMatch ? ipMatch[1] : 'local_unknown');
+          pc.close();
+        };
+        setTimeout(() => resolve('local_timeout'), 3000);
+      });
+    } catch(e2) {
+      return 'unknown';
+    }
+  }
+}
+
+/* ================= SISTEMA DE TURNOS ================= */
+function getTurnoAtual(){
+  const h=new Date().getHours();
+  if(h>=6&&h<14)return{tipo:'matutino',inicio:6,fim:14};
+  if(h>=14&&h<22)return{tipo:'vespertino',inicio:14,fim:22};
+  return{tipo:'noturno',inicio:22,fim:6};
+}
+
+async function getTurnoAberto(){
+  const turnos=await dbAll('turnos');
+  const hoje=new Date().toISOString().slice(0,10);
+  const turnoInfo=getTurnoAtual();
+  return turnos.find(t=>t.data===hoje&&t.tipo===turnoInfo.tipo&&t.status==='aberto');
+}
+
+async function criarTurno(){
+  const turnoInfo=getTurnoAtual();
+  const hoje=new Date().toISOString().slice(0,10);
+  const turno={
+    id:uuid(),
+    data:hoje,
+    tipo:turnoInfo.tipo,
+    inicio:Date.now(),
+    fim:null,
+    status:'aberto',
+    usuarios:[]
+  };
+  await dbPut('turnos',turno);
+  console.log('[TURNO] Criado:',turno.tipo,hoje);
+  return turno;
+}
+
+async function registrarUsuarioNoTurno(turnoId,usuarioId){
+  const registro={
+    id:uuid(),
+    turno_id:turnoId,
+    usuario_id:usuarioId,
+    login_at:Date.now(),
+    logout_at:null,
+    status:'ativo',
+    intervalos:[],
+    fim_turno_solicitado:false
+  };
+  await dbPut('turno_usuarios',registro);
+  console.log('[TURNO] Usuário registrado no turno');
+  return registro;
+}
+
+async function getUsuariosAtivosNoTurno(turnoId){
+  const regs=await dbAll('turno_usuarios');
+  const usuarios=await getUsuarios();
+  return regs
+    .filter(r=>r.turno_id===turnoId&&r.status==='ativo'&&!r.logout_at)
+    .map(r=>{
+      const u=usuarios.find(x=>x.id===r.usuario_id);
+      return u?{...u,registro_id:r.id,login_at:r.login_at}:null;
+    })
+    .filter(Boolean);
+}
+
+async function detectarParceiros(turnoId,usuarioAtualId){
+  const ativos=await getUsuariosAtivosNoTurno(turnoId);
+  const parceiros=ativos.filter(u=>u.id!==usuarioAtualId);
+  return parceiros;
+}
+
+async function solicitarFimTurno(turnoId,usuarioId){
+  const regs=await dbAll('turno_usuarios');
+  const reg=regs.find(r=>r.turno_id===turnoId&&r.usuario_id===usuarioId&&!r.logout_at);
+  if(reg){
+    reg.fim_turno_solicitado=true;
+    reg.fim_turno_at=Date.now();
+    await dbPut('turno_usuarios',reg);
   }
 
-  renderIcons();
+  // Verificar se todos solicitaram
+  const todos=regs.filter(r=>r.turno_id===turnoId&&!r.logout_at);
+  const todosSolicitaram=todos.every(r=>r.fim_turno_solicitado);
+
+  if(todosSolicitaram&&todos.length>0){
+    // Encerrar turno
+    const turnos=await dbAll('turnos');
+    const turno=turnos.find(t=>t.id===turnoId);
+    if(turno){
+      turno.status='fechado';
+      turno.fim=Date.now();
+      await dbPut('turnos',turno);
+      console.log('[TURNO] Turno encerrado:',turno.tipo);
+    }
+    return true; // Turno encerrado
+  }
+  return false; // Aguardando outros
+}
+
+async function fimDeTurno(){
+  if(!sess)return;
+
+  const turno=await getTurnoAberto();
+  if(!turno){
+    toast('Nenhum turno aberto');
+    return;
+  }
+
+  const encerrado=await solicitarFimTurno(turno.id,sess.user.id);
+
+  // Timeout: se parceiro não confirmar em 5min, perguntar se quer forçar
+  if(!encerrado){
+    setTimeout(async ()=>{
+      const confirmar=confirm('Seu parceiro não confirmou fim de turno. Deseja encerrar mesmo assim?');
+      if(confirmar){
+        const turnos=await dbAll('turnos');
+        const t=turnos.find(x=>x.id===turno.id);
+        if(t){
+          t.status='fechado';
+          t.fim=Date.now();
+          await dbPut('turnos',t);
+          toast('Turno encerrado forçadamente');
+          await registrarLog('fim_turno_forcado', sess.user.nome+' forçou fim de turno', {turnoId:turno.id});
+          logout();
+        }
+      }
+    }, 5*60*1000); // 5 minutos
+  }
+
+  if(encerrado){
+    toast('Turno encerrado! Gerando relatório...');
+    await registrarLog('fim_turno', 'Turno '+turno.tipo+' encerrado por '+sess.user.nome, {turnoId:turno.id});
+    await mostrarRelatorio();
+  } else {
+    toast('Aguardando parceiro confirmar fim de turno...');
+    await registrarLog('fim_turno_solicitado', sess.user.nome+' solicitou fim de turno', {turnoId:turno.id});
+  }
+}
+
+/* ================= PARCEIRO + INTERVALO ================= */
+let parceiroInfo=null;
+let emIntervalo=false;
+let intervaloInicio=null;
+
+async function atualizarInfoParceiro(){
+  if(!sess)return;
+
+  const turno=await getTurnoAberto();
+  if(!turno){
+    document.getElementById('cardParceiro').style.display='none';
+    return;
+  }
+
+  const parceiros=await detectarParceiros(turno.id,sess.user.id);
+  if(parceiros.length>0){
+    const p=parceiros[0];
+    parceiroInfo=p;
+    document.getElementById('cardParceiro').style.display='block';
+    document.getElementById('parceiroNome').textContent=p.nome;
+    document.getElementById('parceiroInfo').textContent=p.role+' · Matrícula: '+p.matricula;
+    const fotoEl=document.getElementById('parceiroFoto');
+    if(p.foto){fotoEl.src=p.foto;fotoEl.style.display='block';}else{fotoEl.style.display='none';}
+
+    // Buscar produção do parceiro
+    const regs=await dbAll('registros');
+    const hoje=new Date().toISOString().slice(0,10);
+    const producaoParceiro=regs.filter(r=>r.dia===hoje&&r.userId===p.id&&r.tipo==='boa').length;
+    document.getElementById('parceiroProducao').textContent=producaoParceiro;
+
+    // Status do parceiro
+    const turnoRegs=await dbAll('turno_usuarios');
+    const regParceiro=turnoRegs.find(r=>r.turno_id===turno.id&&r.usuario_id===p.id);
+    if(regParceiro){
+      if(regParceiro.status==='intervalo'){
+        document.getElementById('parceiroStatus').textContent='EM INTERVALO';
+        document.getElementById('parceiroStatus').style.color='#3b82f6';
+      } else if(regParceiro.status==='ativo'){
+        document.getElementById('parceiroStatus').textContent='PRODUZINDO';
+        document.getElementById('parceiroStatus').style.color='#16a34a';
+      }
+    }
+  } else {
+    document.getElementById('cardParceiro').style.display='none';
+    parceiroInfo=null;
+  }
+}
+
+async function toggleIntervalo(){
+  if(!sess)return;
+
+  const turno=await getTurnoAberto();
+  if(!turno)return;
+
+  const turnoRegs=await dbAll('turno_usuarios');
+  const reg=turnoRegs.find(r=>r.turno_id===turno.id&&r.usuario_id===sess.user.id&&!r.logout_at);
+
+  if(!emIntervalo){
+    // Entrar em intervalo
+    emIntervalo=true;
+    intervaloInicio=Date.now();
+    document.getElementById('btnIntervaloTxt').textContent='VOLTAR';
+    toast('Intervalo iniciado');
+    vib(50);
+
+    if(reg){
+      reg.status='intervalo';
+      await dbPut('turno_usuarios',reg);
+    }
+
+    await registrarLog('intervalo', sess.user.nome+' foi pro intervalo', {turnoId:turno.id});
+  } else {
+    // Sair do intervalo
+    emIntervalo=false;
+    const duracaoMin=Math.round((Date.now()-intervaloInicio)/60000);
+    document.getElementById('btnIntervaloTxt').textContent='INTERVALO';
+    toast('Voltou ao trabalho ('+duracaoMin+'min de intervalo)');
+    vib(50);
+
+    if(reg){
+      reg.status='ativo';
+      if(!reg.intervalos)reg.intervalos=[];
+      reg.intervalos.push({inicio:intervaloInicio,fim:Date.now(),duracao:duracaoMin});
+      await dbPut('turno_usuarios',reg);
+    }
+
+    await registrarLog('intervalo', sess.user.nome+' voltou do intervalo ('+duracaoMin+'min)', {turnoId:turno.id,duracao:duracaoMin});
+    intervaloInicio=null;
+  }
+
+  await atualizarInfoParceiro();
+}
+
+/* ================= RELATÓRIO DO TURNO ================= */
+async function gerarRelatorioTurno(){
+  if(!sess)return null;
+
+  const turno=await getTurnoAberto();
+  if(!turno)return null;
+
+  const hoje=new Date().toISOString().slice(0,10);
+  const regs=await dbAll('registros');
+  const turnoRegs=await dbAll('turno_usuarios');
+  const usuarios=await getUsuarios();
+
+  // Buscar todos os usuários do turno
+  const usuariosTurno=turnoRegs
+    .filter(r=>r.turno_id===turno.id)
+    .map(r=>{
+      const u=usuarios.find(x=>x.id===r.usuario_id);
+      return u?{...u,registro:r}:null;
+    })
+    .filter(Boolean);
+
+  // Calcular métricas por usuário
+  const metricas=usuariosTurno.map(u=>{
+    const producoes=regs.filter(r=>r.dia===hoje&&r.userId===u.id);
+    const boas=producoes.filter(r=>r.tipo==='boa').length;
+    const defeitos=producoes.filter(r=>r.tipo==='defeito').length;
+    const retrabalhos=producoes.filter(r=>r.tipo==='retrabalho').length;
+    const paradas=producoes.filter(r=>r.tipo==='parada').length;
+
+    // Tempo produtivo
+    const loginTime=u.registro.login_at;
+    const logoutTime=u.registro.logout_at||Date.now();
+    const tempoTotalMs=logoutTime-loginTime;
+    const tempoTotalMin=Math.round(tempoTotalMs/60000);
+
+    // Intervalos
+    const intervalos=u.registro.intervalos||[];
+    const tempoIntervalosMin=intervalos.reduce((sum,i)=>sum+(i.duracao||0),0);
+
+    // Tempo produtivo = total - intervalos
+    const tempoProdutivoMin=tempoTotalMin-tempoIntervalosMin;
+    const tempoProdutivoHoras=Math.floor(tempoProdutivoMin/60);
+    const tempoProdutivoMinResto=tempoProdutivoMin%60;
+    const tempoProdutivoStr=tempoProdutivoHoras>0?tempoProdutivoHoras+'h '+tempoProdutivoMinResto+'min':tempoProdutivoMin+'min';
+
+    // Ritmo (peças por hora)
+    const ritmo=tempoProdutivoMin>0?Math.max(0,(boas/(tempoProdutivoMin/60))).toFixed(1):0;
+
+    // Tempo por peça (minutos)
+    const tempoPorPeca=boas>0?(tempoProdutivoMin/boas).toFixed(1):0;
+
+    return {
+      nome:u.nome,
+      matricula:u.matricula,
+      role:u.role,
+      login_at:loginTime,
+      logout_at:logoutTime,
+      boas,defeitos,retrabalhos,paradas,
+      tempoTotalMin,
+      tempoIntervalosMin,
+      intervalos:intervalos.length,
+      tempoProdutivoMin,
+      tempoProdutivoStr,
+      ritmo,
+      tempoPorPeca
+    };
+  });
+
+  // Métricas da mesa (produção conjunta)
+  const producoesMesa=regs.filter(r=>r.dia===hoje&&r.mesaId===sess.mesaId);
+  const totalMesa=producoesMesa.filter(r=>r.tipo==='boa').length;
+  const metaMesa=sess.peca.meta||0;
+  const pctMesa=metaMesa>0?Math.round((totalMesa/metaMesa)*100):0;
+
+  return {
+    turno,
+    data:hoje,
+    usuarios:metricas,
+    mesa:{
+      nome:sess.mesa,
+      total:totalMesa,
+      meta:metaMesa,
+      pct:pctMesa
+    }
+  };
+}
+
+async function mostrarRelatorio(){
+  const rel=await gerarRelatorioTurno();
+  if(!rel){
+    toast('Nenhum turno aberto');
+    return;
+  }
+
+  const div=document.getElementById('relatorioContent');
+
+  let html='<div style="margin-bottom:16px;">';
+  html+='<div style="font-size:18px;font-weight:bold;">Turno '+rel.turno.tipo+'</div>';
+  html+='<div class="sub">Data: '+rel.data+'</div>';
+  html+='</div>';
+
+  // Por usuário
+  for(const u of rel.usuarios){
+    html+='<div style="background:#f9fafb;border-radius:8px;padding:12px;margin-bottom:12px;">';
+    html+='<div style="font-weight:bold;font-size:16px;margin-bottom:8px;">👤 '+u.nome+'</div>';
+    html+='<div class="sub">Matrícula: '+u.matricula+' · '+u.role+'</div>';
+    html+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;font-size:13px;">';
+    html+='<div>✅ Boas: <b>'+u.boas+'</b></div>';
+    html+='<div>❌ Defeitos: <b>'+u.defeitos+'</b></div>';
+    html+='<div>🔄 Retrabalhos: <b>'+u.retrabalhos+'</b></div>';
+    html+='<div>⏸️ Paradas: <b>'+u.paradas+'</b></div>';
+    html+='<div>⏱️ Tempo produtivo: <b>'+u.tempoProdutivoStr+'</b></div>';
+    html+='<div>📊 Ritmo: <b>'+u.ritmo+' peças/hora</b></div>';
+    html+='<div>⏲️ Tempo/peça: <b>'+u.tempoPorPeca+' min</b></div>';
+    html+='<div>☕ Intervalos: <b>'+u.intervalos+' ('+u.tempoIntervalosMin+'min)</b></div>';
+    html+='</div>';
+    html+='</div>';
+  }
+
+  // Mesa conjunta
+  html+='<div style="background:#fff5eb;border-radius:8px;padding:12px;border-left:4px solid var(--orange);">';
+  html+='<div style="font-weight:bold;font-size:16px;margin-bottom:8px;">📊 MESA '+rel.mesa.nome+' (Conjunta)</div>';
+  html+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px;">';
+  html+='<div>Total: <b>'+rel.mesa.total+' peças</b></div>';
+  html+='<div>Meta: <b>'+rel.mesa.meta+' ('+rel.mesa.pct+'%)</b></div>';
+  html+='</div>';
+  html+='</div>';
+
+  div.innerHTML=html;
+  show('v-relatorio');
+}
+
+async function exportarRelatorioCSV(){
+  const rel=await gerarRelatorioTurno();
+  if(!rel)return;
+
+  let csv='Usuario;Matricula;Funcao;Boas;Defeitos;Retrabalhos;Paradas;Tempo Produtivo;Ritmo (pecas/hora);Tempo por Peca (min);Intervalos;Tempo Intervalos (min)
+';
+
+  for(const u of rel.usuarios){
+    csv+=u.nome+';'+u.matricula+';'+u.role+';'+u.boas+';'+u.defeitos+';'+u.retrabalhos+';'+u.paradas+';'+u.tempoProdutivoStr+';'+u.ritmo+';'+u.tempoPorPeca+';'+u.intervalos+';'+u.tempoIntervalosMin+'
+';
+  }
+
+  csv+='
+MESA;'+rel.mesa.nome+';Total;'+rel.mesa.total+';Meta;'+rel.mesa.meta+';'+rel.mesa.pct+'%
+';
+
+  const blob=new Blob(['﻿'+csv],{type:'text/csv'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='relatorio-turno-'+rel.data+'.csv';
+  a.click();
+
+  await registrarLog('exportacao', sess.user.nome+' exportou relatório do turno', {turnoId:rel.turno.id});
+  toast('Relatório exportado!');
+}
+
+/* ================= MOTIVOS DE PARADA ================= */
+async function getMotivosParada(){
+  const motivos=await dbAll('motivos_parada');
+  if(motivos.length===0){
+    // Criar motivos padrão
+    const padrao=[
+      {id:uuid(),nome:'Ajuste de pontos',icone:'wrench',cor:'#f59e0b',ativo:true},
+      {id:uuid(),nome:'Manutenção robô',icone:'settings',cor:'#dc2626',ativo:true},
+      {id:uuid(),nome:'Falta de material',icone:'package',cor:'#3b82f6',ativo:true},
+      {id:uuid(),nome:'Limpeza',icone:'brush',cor:'#10b981',ativo:true},
+      {id:uuid(),nome:'Fio da solda enrolou',icone:'alert',cor:'#ef4444',ativo:true},
+      {id:uuid(),nome:'Tocha desgastada',icone:'tool',cor:'#f97316',ativo:true},
+      {id:uuid(),nome:'Outro',icone:'help',cor:'#6b7280',ativo:true}
+    ];
+    for(const m of padrao){
+      await dbPut('motivos_parada',m);
+    }
+    return padrao;
+  }
+  return motivos.filter(m=>m.ativo);
+}
+
+async function cadastrarMotivoParada(nome,icone,cor){
+  const motivo={id:uuid(),nome,icone:icone||'alert',cor:cor||#dc2626,ativo:true,createdAt:Date.now()};
+  await dbPut('motivos_parada',motivo);
+  await registrarLog('cadastro_motivo', sess.user.nome+' cadastrou motivo: '+nome, {motivo:nome});
+  return motivo;
+}
+
+async function renderMotivosParada(){
+  const motivos=await getMotivosParada();
+  const select=document.getElementById('rMotivo');
+  if(!select)return;
+
+  select.innerHTML='<option value="">— selecionar —</option>'+
+    motivos.map(m=>'<option value="'+m.nome+'">'+m.nome+'</option>').join('')+
+    '<option value="__novo__">+ Cadastrar novo motivo...</option>';
+}
+
+async function handleNovoMotivo(){
+  const select=document.getElementById('rMotivo');
+  if(select.value==='__novo__'){
+    const nome=prompt('Nome do novo motivo de parada:');
+    if(nome&&nome.trim()){
+      await cadastrarMotivoParada(nome.trim());
+      await renderMotivosParada();
+      select.value=nome.trim();
+      toast('Motivo cadastrado: '+nome);
+    } else {
+      select.value='';
+    }
+  }
+}
+
+/* ================= SYNC COM SERVIDOR ================= */
+const API_URL = localStorage.getItem('tasukete_api_url') || 'http://localhost:3001/api';
+let servidorOnline = false;
+
+async function checkServidor(){
+  try {
+    const resp = await fetch(API_URL + '/health', {timeout: 5000});
+    servidorOnline = resp.ok;
+    console.log('Servidor:', servidorOnline ? 'ONLINE' : 'OFFLINE');
+    return servidorOnline;
+  } catch(e) {
+    servidorOnline = false;
+    console.log('Servidor: OFFLINE (modo local)');
+    return false;
+  }
+}
+
+async function syncProducaoServidor(registro){
+  if(!servidorOnline) return false;
+  try {
+    const resp = await fetch(API_URL + '/producao', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        tipo: registro.tipo,
+        pecaId: registro.pecaId,
+        roboId: registro.robo,
+        mesaId: registro.mesa,
+        userId: registro.userId,
+        comentario: registro.comentario,
+        ponto: registro.ponto
+      })
+    });
+    return resp.ok;
+  } catch(e) {
+    console.error('Erro ao sincronizar:', e);
+    return false;
+  }
+}
+
+async function syncLogsServidor(log){
+  if(!servidorOnline) return false;
+  try {
+    // Logs ficam locais por enquanto (o servidor tem sua própria tabela)
+    return true;
+  } catch(e) {
+    return false;
+  }
+}
+
+// Verificar servidor ao carregar
+checkServidor();
+
+/* ================= WIZARD DE REGISTRO ================= */
+let wizardFoto=null;
+
+function resetWizard(){
+  wizardFoto=null;
+  document.getElementById('fotoPreview').style.display='none';
+  document.getElementById('fotoPreviewContainer').style.display='flex';
+  document.getElementById('btnStep1').disabled=true;
+  document.getElementById('emNome').value='';
+  document.getElementById('emMatricula').value='';
+  wizardNext(1);
+}
+
+function wizardNext(step){
+  if(step===2 && !wizardFoto){
+    toast('Tire uma foto de perfil primeiro');
+    return;
+  }
+
+  if(step===3){
+    const nome=document.getElementById('emNome').value.trim();
+    const matricula=document.getElementById('emMatricula').value.trim();
+    if(!nome){toast('Digite seu nome');return;}
+    if(!matricula||matricula.length<2){toast('Escolha uma matrícula válida (2-6 dígitos)');return;}
+
+    document.getElementById('confirmFoto').src=wizardFoto;
+    document.getElementById('confirmNome').textContent=nome;
+    document.getElementById('confirmMatricula').textContent='Matrícula: '+matricula;
+    document.getElementById('confirmRole').textContent=document.getElementById('emRole').value;
+  }
+
+  document.getElementById('wizardStep1').style.display='none';
+  document.getElementById('wizardStep2').style.display='none';
+  document.getElementById('wizardStep3').style.display='none';
+  document.getElementById('wizardStep'+step).style.display='block';
+
+  for(let i=1;i<=3;i++){
+    const el=document.getElementById('step'+i);
+    if(el) el.style.background = i<=step ? 'var(--orange)' : '#e5e7eb';
+  }
+}
+
+// Preview da foto
+setTimeout(() => {
+  const fotoInput=document.getElementById('emFoto');
+  if(fotoInput){
+    fotoInput.addEventListener('change', (e) => {
+      const file=e.target.files[0];
+      if(!file)return;
+
+      const reader=new FileReader();
+      reader.onload=(ev)=>{
+        const img=new Image();
+        img.onload=()=>{
+          const canvas=document.createElement('canvas');
+          const size=200;
+          canvas.width=size;
+          canvas.height=size;
+          const ctx=canvas.getContext('2d');
+
+          const minDim=Math.min(img.width,img.height);
+          const startX=(img.width-minDim)/2;
+          const startY=(img.height-minDim)/2;
+          ctx.drawImage(img,startX,startY,minDim,minDim,0,0,size,size);
+
+          wizardFoto=canvas.toDataURL('image/jpeg',0.7);
+
+          const preview=document.getElementById('fotoPreview');
+          preview.src=wizardFoto;
+          preview.style.display='block';
+          document.getElementById('fotoPreviewContainer').style.display='none';
+          document.getElementById('btnStep1').disabled=false;
+
+          toast('Foto carregada!');
+        };
+        img.src=ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+}, 100);
+
+/* ================= INTERNACIONALIZAÇÃO (i18n) ================= */
+let currentLang = localStorage.getItem('tasukete_lang') || 'pt';
+
+const i18n = {
+  pt: {
+    // Login
+    'Quem está produzindo hoje?': 'Quem está produzindo hoje?',
+    'OU digite sua matrícula:': 'OU digite sua matrícula:',
+    'ENTRAR': 'ENTRAR',
+    'Primeiro acesso? Escolha sua matrícula': 'Primeiro acesso? Escolha sua matrícula',
+    'Novo usuário (Admin)': 'Novo usuário (Admin)',
+    'Digite sua matrícula': 'Digite sua matrícula',
+    'Matrícula não encontrada': 'Matrícula não encontrada',
+    'Usuário desativado': 'Usuário desativado',
+    'Bem-vindo': 'Bem-vindo',
+
+    // Wizard
+    'Criar conta': 'Criar conta',
+    'Passo 1 de 3 — Sua foto de perfil': 'Passo 1 de 3 — Sua foto de perfil',
+    'FOTO DE PERFIL * (obrigatória)': 'FOTO DE PERFIL * (obrigatória)',
+    'TIRAR FOTO / ESCOLHER': 'TIRAR FOTO / ESCOLHER',
+    'PRÓXIMO': 'PRÓXIMO',
+    'VOLTAR': 'VOLTAR',
+    'Passo 2 de 3 — Seus dados': 'Passo 2 de 3 — Seus dados',
+    'NOME COMPLETO *': 'NOME COMPLETO *',
+    'ESCOLHA SUA MATRÍCULA *': 'ESCOLHA SUA MATRÍCULA *',
+    'FUNÇÃO *': 'FUNÇÃO *',
+    'Operário': 'Operário',
+    'Supervisor': 'Supervisor',
+    'Passo 3 de 3 — Confirmar': 'Passo 3 de 3 — Confirmar',
+    'SOLICITAR APROVAÇÃO': 'SOLICITAR APROVAÇÃO',
+    'Seu cadastro será enviado para o administrador aprovar.': 'Seu cadastro será enviado para o administrador aprovar.',
+    'Tire uma foto de perfil primeiro': 'Tire uma foto de perfil primeiro',
+    'Digite seu nome': 'Digite seu nome',
+    'Escolha uma matrícula válida (2-6 dígitos)': 'Escolha uma matrícula válida (2-6 dígitos)',
+    'Foto carregada!': 'Foto carregada!',
+
+    // Confirmação
+    'Solicitação enviada!': 'Solicitação enviada!',
+    'Aguarde aprovação do administrador.': 'Aguarde aprovação do administrador.',
+    'Verificaremos em breve e retornaremos uma resposta.': 'Verificaremos em breve e retornaremos uma resposta.',
+    'OK, ENTENDI': 'OK, ENTENDI',
+
+    // Produção
+    'Produção': 'Produção',
+    'BOA': 'BOA',
+    'DEFEITO': 'DEFEITO',
+    'RETRABALHO': 'RETRABALHO',
+    'PARADA': 'PARADA',
+    'INTERVALO': 'INTERVALO',
+    'VOLTAR': 'VOLTAR',
+    'FIM DE TURNO': 'FIM DE TURNO',
+    'VER RELATÓRIO': 'VER RELATÓRIO',
+    'VER MAPA DA FÁBRICA': 'VER MAPA DA FÁBRICA',
+
+    // Status
+    'PRODUZINDO': 'PRODUZINDO',
+    'EM INTERVALO': 'EM INTERVALO',
+    'PARADO': 'PARADO',
+
+    // Admin
+    'Painel admin': 'Painel admin',
+    'Logs do sistema': 'Logs do sistema',
+    'Solicitações pendentes': 'Solicitações pendentes',
+    'Aprovar': 'Aprovar',
+    'Rejeitar': 'Rejeitar',
+    'Usuarios cadastrados': 'Usuarios cadastrados',
+
+    // Erros
+    'Erro ao entrar. Tente novamente.': 'Erro ao entrar. Tente novamente.',
+    'Muitas tentativas. Aguarde 5 minutos.': 'Muitas tentativas. Aguarde 5 minutos.',
+    'Bloqueado por excesso de tentativas': 'Bloqueado por excesso de tentativas',
+  },
+
+  es: {
+    // Login
+    'Quem está produzindo hoje?': '¿Quién está produciendo hoy?',
+    'OU digite sua matrícula:': 'O ingrese su matrícula:',
+    'ENTRAR': 'ENTRAR',
+    'Primeiro acesso? Escolha sua matrícula': '¿Primer acceso? Elija su matrícula',
+    'Novo usuário (Admin)': 'Nuevo usuario (Admin)',
+    'Digite sua matrícula': 'Ingrese su matrícula',
+    'Matrícula não encontrada': 'Matrícula no encontrada',
+    'Usuário desativado': 'Usuario desactivado',
+    'Bem-vindo': 'Bienvenido',
+
+    // Wizard
+    'Criar conta': 'Crear cuenta',
+    'Passo 1 de 3 — Sua foto de perfil': 'Paso 1 de 3 — Su foto de perfil',
+    'FOTO DE PERFIL * (obrigatória)': 'FOTO DE PERFIL * (obligatoria)',
+    'TIRAR FOTO / ESCOLHER': 'TOMAR FOTO / ELEGIR',
+    'PRÓXIMO': 'SIGUIENTE',
+    'VOLTAR': 'ATRÁS',
+    'Passo 2 de 3 — Seus dados': 'Paso 2 de 3 — Sus datos',
+    'NOME COMPLETO *': 'NOMBRE COMPLETO *',
+    'ESCOLHA SUA MATRÍCULA *': 'ELIJA SU MATRÍCULA *',
+    'FUNÇÃO *': 'FUNCIÓN *',
+    'Operário': 'Operario',
+    'Supervisor': 'Supervisor',
+    'Passo 3 de 3 — Confirmar': 'Paso 3 de 3 — Confirmar',
+    'SOLICITAR APROVAÇÃO': 'SOLICITAR APROBACIÓN',
+    'Seu cadastro será enviado para o administrador aprovar.': 'Su registro será enviado al administrador para aprobar.',
+    'Tire uma foto de perfil primeiro': 'Tome una foto de perfil primero',
+    'Digite seu nome': 'Ingrese su nombre',
+    'Escolha uma matrícula válida (2-6 dígitos)': 'Elija una matrícula válida (2-6 dígitos)',
+    'Foto carregada!': '¡Foto cargada!',
+
+    // Confirmação
+    'Solicitação enviada!': '¡Solicitud enviada!',
+    'Aguarde aprovação do administrador.': 'Espere la aprobación del administrador.',
+    'Verificaremos em breve e retornaremos uma resposta.': 'Verificaremos pronto y le daremos una respuesta.',
+    'OK, ENTENDI': 'OK, ENTENDIDO',
+
+    // Produção
+    'Produção': 'Producción',
+    'BOA': 'BUENA',
+    'DEFEITO': 'DEFECTO',
+    'RETRABALHO': 'RETRABAJO',
+    'PARADA': 'PARADA',
+    'INTERVALO': 'INTERVALO',
+    'VOLTAR': 'ATRÁS',
+    'FIM DE TURNO': 'FIN DE TURNO',
+    'VER RELATÓRIO': 'VER INFORME',
+    'VER MAPA DA FÁBRICA': 'VER MAPA DE FÁBRICA',
+
+    // Status
+    'PRODUZINDO': 'PRODUCIENDO',
+    'EM INTERVALO': 'EN INTERVALO',
+    'PARADO': 'DETENIDO',
+
+    // Admin
+    'Painel admin': 'Panel admin',
+    'Logs do sistema': 'Registros del sistema',
+    'Solicitações pendentes': 'Solicitudes pendientes',
+    'Aprovar': 'Aprobar',
+    'Rejeitar': 'Rechazar',
+    'Usuarios cadastrados': 'Usuarios registrados',
+
+    // Erros
+    'Erro ao entrar. Tente novamente.': 'Error al entrar. Intente nuevamente.',
+    'Muitas tentativas. Aguarde 5 minutos.': 'Demasiados intentos. Espere 5 minutos.',
+    'Bloqueado por excesso de tentativas': 'Bloqueado por exceso de intentos',
+  },
+
+  ca: {
+    // Login
+    'Quem está produzindo hoje?': 'Qui està produint avui?',
+    'OU digite sua matrícula:': 'O introduïu la vostra matrícula:',
+    'ENTRAR': 'ENTRAR',
+    'Primeiro acesso? Escolha sua matrícula': 'Primer accés? Trieu la vostra matrícula',
+    'Novo usuário (Admin)': 'Nou usuari (Admin)',
+    'Digite sua matrícula': 'Introduïu la vostra matrícula',
+    'Matrícula não encontrada': 'Matrícula no trobada',
+    'Usuário desativado': 'Usuari desactivat',
+    'Bem-vindo': 'Benvingut',
+
+    // Wizard
+    'Criar conta': 'Crear compte',
+    'Passo 1 de 3 — Sua foto de perfil': 'Pas 1 de 3 — La vostra foto de perfil',
+    'FOTO DE PERFIL * (obrigatória)': 'FOTO DE PERFIL * (obligatòria)',
+    'TIRAR FOTO / ESCOLHER': 'FER FOTO / TRIAR',
+    'PRÓXIMO': 'SEGÜENT',
+    'VOLTAR': 'ENRERE',
+    'Passo 2 de 3 — Seus dados': 'Pas 2 de 3 — Les vostres dades',
+    'NOME COMPLETO *': 'NOM COMPLET *',
+    'ESCOLHA SUA MATRÍCULA *': 'TRIEU LA VOSTRA MATRÍCULA *',
+    'FUNÇÃO *': 'FUNCIÓ *',
+    'Operário': 'Operari',
+    'Supervisor': 'Supervisor',
+    'Passo 3 de 3 — Confirmar': 'Pas 3 de 3 — Confirmar',
+    'SOLICITAR APROVAÇÃO': 'SOL·LICITAR APROVACIÓ',
+    'Seu cadastro será enviado para o administrador aprovar.': 'El vostre registre s'enviarà a l'administrador per aprovar.',
+    'Tire uma foto de perfil primeiro': 'Feu una foto de perfil primer',
+    'Digite seu nome': 'Introduïu el vostre nom',
+    'Escolha uma matrícula válida (2-6 dígitos)': 'Trieu una matrícula vàlida (2-6 dígits)',
+    'Foto carregada!': 'Foto carregada!',
+
+    // Confirmação
+    'Solicitação enviada!': 'Sol·licitud enviada!',
+    'Aguarde aprovação do administrador.': 'Espereu l'aprovació de l'administrador.',
+    'Verificaremos em breve e retornaremos uma resposta.': 'Verificarem aviat i us donarem una resposta.',
+    'OK, ENTENDI': 'OK, ENTÈS',
+
+    // Produção
+    'Produção': 'Producció',
+    'BOA': 'BONA',
+    'DEFEITO': 'DEFECTE',
+    'RETRABALHO': 'RETREBALL',
+    'PARADA': 'PARADA',
+    'INTERVALO': 'INTERVAL',
+    'VOLTAR': 'ENRERE',
+    'FIM DE TURNO': 'FI DE TORN',
+    'VER RELATÓRIO': 'VEURE INFORME',
+    'VER MAPA DA FÁBRICA': 'VEURE MAPA DE FÀBRICA',
+
+    // Status
+    'PRODUZINDO': 'PRODUÏNT',
+    'EM INTERVALO': 'EN INTERVAL',
+    'PARADO': 'ATURAT',
+
+    // Admin
+    'Painel admin': 'Tauler admin',
+    'Logs do sistema': 'Registres del sistema',
+    'Solicitações pendentes': 'Sol·licituds pendents',
+    'Aprovar': 'Aprovar',
+    'Rejeitar': 'Rebutjar',
+    'Usuarios cadastrados': 'Usuaris registrats',
+
+    // Erros
+    'Erro ao entrar. Tente novamente.': 'Error en entrar. Intenteu de nou.',
+    'Muitas tentativas. Aguarde 5 minutos.': 'Massa intents. Espereu 5 minuts.',
+    'Bloqueado por excesso de tentativas': 'Bloquejat per excés d'intents',
+  }
+};
+
+function t(key) {
+  return i18n[currentLang][key] || i18n['pt'][key] || key;
+}
+
+function setLang(lang, event) {
+  currentLang = lang;
+  localStorage.setItem('tasukete_lang', lang);
+
+  // Atualizar borda dos botões
+  document.querySelectorAll('#langSelector button').forEach(btn => {
+    btn.style.borderColor = '#e5e7eb';
+  });
+  if(event && event.target) {
+    event.target.style.borderColor = 'var(--orange)';
+  }
+
+  console.log('[i18n] Idioma alterado para:', lang);
+
+  // Atualizar textos
+  aplicarTraducoes();
+
+  toast('Idioma: ' + (lang === 'pt' ? 'Português' : lang === 'es' ? 'Español' : 'Català'));
+}
+
+function aplicarTraducoes() {
+  // Atualizar textos fixos
+  const elementos = {
+    'brandTag': 'Gestão de Produção — Solda Robotizada FANUC',
+  };
+
+  // Aplicar traduções em elementos com data-i18n
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    el.textContent = t(key);
+  });
+}
+
+// Aplicar idioma salvo ao carregar
+document.addEventListener('DOMContentLoaded', () => {
+  aplicarTraducoes();
+});
+
+/* ================= CONFIRMAÇÃO DE SOLICITAÇÃO ================= */
+function mostrarConfirmacaoSolicitacao(nome, matricula) {
+  // Criar modal de confirmação
+  const modal = document.createElement('div');
+  modal.id = 'modalConfirmacao';
+  modal.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.6);z-index:999;display:flex;align-items:center;justify-content:center;padding:20px;';
+
+  modal.innerHTML = `
+    <div style="background:#fff;border-radius:16px;padding:24px;max-width:400px;width:100%;text-align:center;">
+      <div style="width:80px;height:80px;background:#dcfce7;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
+        <span style="font-size:40px;">✓</span>
+      </div>
+      <h2 style="margin-bottom:8px;color:#16a34a;">${t('Solicitação enviada!')}</h2>
+      <p style="color:#6b7280;margin-bottom:8px;">
+        ${t('Aguarde aprovação do administrador.')}
+      </p>
+      <p style="color:#9ca3af;font-size:13px;margin-bottom:20px;">
+        ${t('Verificaremos em breve e retornaremos uma resposta.')}
+      </p>
+      <div style="background:#f3f4f6;border-radius:8px;padding:12px;margin-bottom:16px;">
+        <div style="font-weight:bold;">${nome}</div>
+        <div style="color:#6b7280;font-size:13px;">${t('Matrícula')}: ${matricula}</div>
+      </div>
+      <button onclick="fecharConfirmacao()" style="width:100%;padding:14px;background:var(--orange);color:#fff;border:none;border-radius:8px;font-weight:bold;font-size:16px;cursor:pointer;">
+        ${t('OK, ENTENDI')}
+      </button>
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+}
+
+function fecharConfirmacao() {
+  const modal = document.getElementById('modalConfirmacao');
+  if(modal) modal.remove();
+
+  // Limpar wizard e voltar pro login
+  wizardFoto = null;
+  document.getElementById('emNome').value = '';
+  document.getElementById('emMatricula').value = '';
+  document.getElementById('fotoPreview').style.display = 'none';
+  document.getElementById('fotoPreviewContainer').style.display = 'flex';
+  document.getElementById('btnStep1').disabled = true;
+
+  show('v-login');
+}
+
+/* ================= BOOT ================= *//* ================= BOOT ================= */
+(async()=>{await openDB();await criarUsuarioPadrao();renderIcons();
   const obs=new MutationObserver(()=>{if(document.getElementById('v-hist').classList.contains('on'))renderHist()});
   obs.observe(document.getElementById('v-hist'),{attributes:true});
-  pinRender();
+  await renderUserList();
   window.addEventListener('online',syncAgora);
 })();
 </script>
