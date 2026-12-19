@@ -40,23 +40,23 @@
 
     <!-- Botões de Registro -->
     <div class="botoes-grid">
-      <button @click="registrar('boa')" class="btn-boa" :disabled="emIntervalo">
+      <button @click="registrar('boa')" class="btn-boa btn-interactive hover-3d" :disabled="emIntervalo">
         <span class="icone">✓</span>
         <span>BOA</span>
       </button>
-      <button @click="registrar('defeito')" class="btn-defeito" :disabled="emIntervalo">
+      <button @click="registrar('defeito')" class="btn-defeito btn-interactive hover-3d" :disabled="emIntervalo">
         <span class="icone">✗</span>
         <span>DEFEITO</span>
       </button>
-      <button @click="registrar('retrabalho')" class="btn-retrabalho" :disabled="emIntervalo">
+      <button @click="registrar('retrabalho')" class="btn-retrabalho btn-interactive hover-3d" :disabled="emIntervalo">
         <span class="icone">↻</span>
         <span>RETRABALHO</span>
       </button>
-      <button @click="registrar('parada')" class="btn-parada" :disabled="emIntervalo">
+      <button @click="registrar('parada')" class="btn-parada btn-interactive hover-3d" :disabled="emIntervalo">
         <span class="icone">⏸</span>
         <span>PARADA</span>
       </button>
-      <button @click="toggleIntervalo" class="btn-intervalo" :class="{ ativo: emIntervalo }">
+      <button @click="toggleIntervalo" class="btn-intervalo btn-interactive" :class="{ ativo: emIntervalo }">
         <span class="icone">☕</span>
         <span v-if="!emIntervalo">INTERVALO</span>
         <span v-else>{{ intervaloRestante }}min restantes</span>
@@ -66,7 +66,7 @@
     <!-- Contadores -->
     <div class="card-contadores">
       <div class="contador">
-        <span class="contador-numero">{{ contadores.boa }}</span>
+        <span class="contador-numero" :class="{ 'count-pop': animarContador }">{{ contadores.boa }}</span>
         <span class="contador-label">Boas</span>
       </div>
       <div class="contador">
@@ -203,6 +203,7 @@ const contadores = ref({
   retrabalho: 0,
   parada: 0
 })
+const animarContador = ref(false)
 
 const motivos = ref([
   { id: 1, nome: 'Ajuste de pontos' },
