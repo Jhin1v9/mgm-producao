@@ -22,11 +22,12 @@ export const useAuthStore = defineStore('auth', {
     async login(matricula) {
       // Normalizar matrícula
       const mat = String(matricula).replace(/^0+/, '').trim()
+      const matRaw = String(matricula).trim()
 
-      // Tentar login via Supabase primeiro
+      // Tentar login via Supabase primeiro (com matricula CRUA - signIn tenta 0801 e 801)
       if (useSupabase) {
         try {
-          const user = await signInWithMatricula(mat)
+          const user = await signInWithMatricula(matRaw)
           if (user) {
             this.user = user
             this.sessao = { 
