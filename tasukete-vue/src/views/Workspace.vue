@@ -68,7 +68,41 @@
       <!-- TOPBAR -->
       <header class="topbar">
         <button @click="sidebarOpen = !sidebarOpen" class="btn-menu"><Menu :size="24" /></button>
-        <h2>{{ secaoTitulo }}</h2>
+
+        <!-- LOGO FANUC ANIMADA -->
+        <div class="header-brand">
+          <svg class="fanuc-arm" viewBox="0 0 100 100" width="42" height="42">
+            <g class="arm-base">
+              <rect x="35" y="75" width="30" height="20" rx="4" fill="#ff6b35"/>
+              <rect x="42" y="65" width="16" height="15" rx="3" fill="#e55a2b"/>
+            </g>
+            <g class="arm-joint">
+              <circle cx="50" cy="60" r="8" fill="#ff6b35"/>
+              <circle cx="50" cy="60" r="4" fill="#fff"/>
+            </g>
+            <g class="arm-segment">
+              <rect x="46" y="35" width="8" height="30" rx="4" fill="#ff6b35" transform="rotate(-20 50 60)"/>
+            </g>
+            <g class="arm-wrist">
+              <circle cx="38" cy="32" r="6" fill="#ff6b35"/>
+            </g>
+            <g class="arm-tool">
+              <rect x="34" y="20" width="8" height="15" rx="2" fill="#ccc" transform="rotate(-20 38 32)"/>
+            </g>
+            <g class="weld-spark">
+              <circle cx="30" cy="15" r="2" fill="#ffd700" class="spark s1"/>
+              <circle cx="26" cy="12" r="1.5" fill="#ff6b35" class="spark s2"/>
+              <circle cx="34" cy="10" r="1" fill="#ffd700" class="spark s3"/>
+              <circle cx="28" cy="8" r="1.5" fill="#ff6b35" class="spark s4"/>
+              <circle cx="32" cy="5" r="1" fill="#ffd700" class="spark s5"/>
+            </g>
+          </svg>
+          <div class="brand-text">
+            <h1 class="brand-name">TASUKETE</h1>
+            <span class="brand-sub">{{ secaoTitulo }}</span>
+          </div>
+        </div>
+
         <div class="topbar-actions">
           <button class="icon-btn" @click="mostrarNotificacoes = true" title="Notificações">
             <Bell :size="22" /><span v-if="notificacoesNaoLidas" class="dot"></span>
@@ -282,6 +316,22 @@
                   <div class="dstat"><span class="dstat-val red">{{ producaoUsuarioSelecionado.defeitos }}</span><span class="dstat-label">Defeitos</span></div>
                   <div class="dstat"><span class="dstat-val yellow">{{ producaoUsuarioSelecionado.retrabalhos }}</span><span class="dstat-label">Retrabalho</span></div>
                   <div class="dstat"><span class="dstat-val">{{ producaoUsuarioSelecionado.paradas }}</span><span class="dstat-label">Paradas</span></div>
+                </div>
+
+                <!-- DISPOSITIVO -->
+                <div class="drawer-dispositivo" v-if="infoDispositivoUsuario">
+                  <h4>Dispositivo</h4>
+                  <div class="disp-status" :class="infoDispositivoUsuario.status">
+                    <span v-if="infoDispositivoUsuario.status === 'autorizado'" class="disp-dot"></span>
+                    {{ infoDispositivoUsuario.status === 'autorizado' ? 'Autorizado' : 'Sem dispositivo' }}
+                  </div>
+                  <template v-if="infoDispositivoUsuario.status === 'autorizado'">
+                    <div class="disp-row"><span>Nome</span><strong>{{ infoDispositivoUsuario.nome }}</strong></div>
+                    <div class="disp-row"><span>Fingerprint</span><code>{{ infoDispositivoUsuario.fingerprint }}</code></div>
+                    <div class="disp-row"><span>IP</span><code>{{ infoDispositivoUsuario.ip }}</code></div>
+                    <div class="disp-row"><span>Hardware</span><code>{{ infoDispositivoUsuario.hardware }}</code></div>
+                    <div class="disp-row"><span>Último acesso</span><span>{{ infoDispositivoUsuario.ultimoAcesso }}</span></div>
+                  </template>
                 </div>
                 <h4>Registros de hoje</h4>
                 <div class="drawer-regs">
@@ -840,6 +890,190 @@
       </div>
     </div>
 
+
+    <!-- WIZARD PRODUÇÃO -->
+    <div v-if="wizardProducao.aberto" class="wizard-overlay" @click="wizardProducao.aberto = false">
+      <div class="wizard" @click.stop>
+        <div class="wizard-header">
+          <h3>Registrar Produção</h3>
+          <div class="wizard-progress">
+            <div class="wizard-dot" :class="{ active: wizardProducao.passo >= 0, done: wizardProducao.passo > 0 }"></div>
+            <div class="wizard-line" :class="{ done: wizardProducao.passo > 0 }"></div>
+            <div class="wizard-dot" :class="{ active: wizardProducao.passo >= 1, done: wizardProducao.passo > 1 }"></div>
+            <div class="wizard-line" :class="{ done: wizardProducao.passo > 1 }"></div>
+            <div class="wizard-dot" :class="{ active: wizardProducao.passo >= 2 }"></div>
+          </div>
+        </div>
+
+        <div class="wizard-body">
+          <!-- PASSO 0: TIPO -->
+          <div v-if="wizardProducao.passo === 0" class="wizard-step">
+            <h4>Tipo de registro</h4>
+            <div class="wizard-options">
+              <button @click="wizardProducaoDados.tipo = 'boa'" :class="{ selected: wizardProducaoDados.tipo === 'boa' }" class="wizard-opt boa">
+                <Check :size="24" /><span>BOA</span>
+              </button>
+              <button @click="wizardProducaoDados.tipo = 'defeito'" :class="{ selected: wizardProducaoDados.tipo === 'defeito' }" class="wizard-opt defeito">
+                <X :size="24" /><span>DEFEITO</span>
+              </button>
+              <button @click="wizardProducaoDados.tipo = 'retrabalho'" :class="{ selected: wizardProducaoDados.tipo === 'retrabalho' }" class="wizard-opt retrabalho">
+                <RotateCcw :size="24" /><span>RETRABALHO</span>
+              </button>
+              <button @click="wizardProducaoDados.tipo = 'parada'" :class="{ selected: wizardProducaoDados.tipo === 'parada' }" class="wizard-opt parada">
+                <Pause :size="24" /><span>PARADA</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- PASSO 1: PEÇA -->
+          <div v-if="wizardProducao.passo === 1" class="wizard-step">
+            <h4>Peça</h4>
+            <div class="wizard-field">
+              <label>Selecionar peça existente</label>
+              <select v-model="wizardProducaoDados.peca" @change="wizardProducaoDados.tipoPeca = 'existente'">
+                <option value="">— Nova peça —</option>
+                <option v-for="p in pecasExistentes" :key="p" :value="p">{{ p }}</option>
+              </select>
+            </div>
+            <div class="wizard-ou">ou</div>
+            <div class="wizard-field">
+              <label>Nova peça</label>
+              <input v-model="wizardProducaoDados.pecaNova" placeholder="Nome da nova peça" @input="wizardProducaoDados.peca = ''">
+            </div>
+            <div class="wizard-field" v-if="wizardProducaoDados.tipo === 'parada'">
+              <label>Motivo da parada</label>
+              <input v-model="wizardProducaoDados.motivo" placeholder="Ex: fio enrolou, falta material...">
+            </div>
+          </div>
+
+          <!-- PASSO 2: ROBÔ + MESA -->
+          <div v-if="wizardProducao.passo === 2" class="wizard-step">
+            <h4>Localização</h4>
+            <div class="wizard-field">
+              <label>Robô</label>
+              <select v-model="wizardProducaoDados.robo">
+                <option value="MGM-1">MGM-1</option>
+                <option value="MGM-2">MGM-2</option>
+              </select>
+            </div>
+            <div class="wizard-field">
+              <label>Mesa</label>
+              <select v-model="wizardProducaoDados.mesa">
+                <option value="M1">Mesa 1</option>
+                <option value="M2">Mesa 2</option>
+                <option value="M3">Mesa 3</option>
+                <option value="M4">Mesa 4</option>
+              </select>
+            </div>
+            <div class="wizard-field">
+              <label>Quantidade</label>
+              <input type="number" v-model.number="wizardProducaoDados.quantidade" min="1" max="99">
+            </div>
+          </div>
+        </div>
+
+        <div class="wizard-footer">
+          <button v-if="wizardProducao.passo > 0" @click="wizardProducao.passo--" class="btn-secondary">Voltar</button>
+          <button v-if="wizardProducao.passo < 2" @click="wizardProducao.passo++" class="btn-primary">Próximo</button>
+          <button v-else @click="confirmarWizardProducao" class="btn-primary">Confirmar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- WIZARD PEDIDO -->
+    <div v-if="wizardPedido.aberto" class="wizard-overlay" @click="wizardPedido.aberto = false">
+      <div class="wizard" @click.stop>
+        <div class="wizard-header">
+          <h3>Novo Pedido</h3>
+          <div class="wizard-progress">
+            <div class="wizard-dot" :class="{ active: wizardPedido.passo >= 0, done: wizardPedido.passo > 0 }"></div>
+            <div class="wizard-line" :class="{ done: wizardPedido.passo > 0 }"></div>
+            <div class="wizard-dot" :class="{ active: wizardPedido.passo >= 1, done: wizardPedido.passo > 1 }"></div>
+            <div class="wizard-line" :class="{ done: wizardPedido.passo > 1 }"></div>
+            <div class="wizard-dot" :class="{ active: wizardPedido.passo >= 2 }"></div>
+          </div>
+        </div>
+
+        <div class="wizard-body">
+          <!-- PASSO 0: PEÇA -->
+          <div v-if="wizardPedido.passo === 0" class="wizard-step">
+            <h4>Peça</h4>
+            <div class="wizard-options">
+              <button @click="wizardPedidoDados.tipo = 'existente'" :class="{ selected: wizardPedidoDados.tipo === 'existente' }" class="wizard-opt">
+                <Package :size="20" /><span>Existente</span>
+              </button>
+              <button @click="wizardPedidoDados.tipo = 'nova'" :class="{ selected: wizardPedidoDados.tipo === 'nova' }" class="wizard-opt">
+                <Plus :size="20" /><span>Nova</span>
+              </button>
+            </div>
+            <div class="wizard-field" v-if="wizardPedidoDados.tipo === 'existente'">
+              <label>Selecionar peça</label>
+              <select v-model="wizardPedidoDados.peca">
+                <option value="">Selecione...</option>
+                <option v-for="p in pecasExistentes" :key="p" :value="p">{{ p }}</option>
+              </select>
+            </div>
+            <div class="wizard-field" v-else>
+              <label>Nome da nova peça</label>
+              <input v-model="wizardPedidoDados.pecaNova" placeholder="Ex: Suporte V2, Braço articulado...">
+            </div>
+            <div class="wizard-field">
+              <label>Quantidade</label>
+              <input type="number" v-model.number="wizardPedidoDados.quantidade" min="1" max="999">
+            </div>
+          </div>
+
+          <!-- PASSO 1: PRIORIDADE -->
+          <div v-if="wizardPedido.passo === 1" class="wizard-step">
+            <h4>Prioridade</h4>
+            <div class="wizard-options">
+              <button @click="wizardPedidoDados.prioridade = 'baixa'" :class="{ selected: wizardPedidoDados.prioridade === 'baixa' }" class="wizard-opt baixa">
+                <span>BAIXA</span>
+              </button>
+              <button @click="wizardPedidoDados.prioridade = 'media'" :class="{ selected: wizardPedidoDados.prioridade === 'media' }" class="wizard-opt media">
+                <span>MÉDIA</span>
+              </button>
+              <button @click="wizardPedidoDados.prioridade = 'alta'" :class="{ selected: wizardPedidoDados.prioridade === 'alta' }" class="wizard-opt alta">
+                <span>ALTA</span>
+              </button>
+            </div>
+            <div class="wizard-field">
+              <label>Observações</label>
+              <textarea v-model="wizardPedidoDados.observacoes" rows="3" placeholder="Instruções especiais..."></textarea>
+            </div>
+          </div>
+
+          <!-- PASSO 2: RECORRÊNCIA -->
+          <div v-if="wizardPedido.passo === 2" class="wizard-step">
+            <h4>Recorrência</h4>
+            <div class="wizard-options">
+              <button @click="wizardPedidoDados.recorrencia = 'nunca'" :class="{ selected: wizardPedidoDados.recorrencia === 'nunca' }" class="wizard-opt">
+                <span>Uma vez</span>
+              </button>
+              <button @click="wizardPedidoDados.recorrencia = 'diario'" :class="{ selected: wizardPedidoDados.recorrencia === 'diario' }" class="wizard-opt">
+                <span>Diário</span>
+              </button>
+              <button @click="wizardPedidoDados.recorrencia = 'semanal'" :class="{ selected: wizardPedidoDados.recorrencia === 'semanal' }" class="wizard-opt">
+                <span>Semanal</span>
+              </button>
+              <button @click="wizardPedidoDados.recorrencia = 'mensal'" :class="{ selected: wizardPedidoDados.recorrencia === 'mensal' }" class="wizard-opt">
+                <span>Mensal</span>
+              </button>
+            </div>
+            <div class="wizard-resumo" v-if="wizardPedidoDados.recorrencia !== 'nunca'">
+              <p>Este pedido será recriado automaticamente a cada {{ wizardPedidoDados.recorrencia === 'diario' ? 'dia' : wizardPedidoDados.recorrencia === 'semanal' ? 'semana' : 'mês' }}.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="wizard-footer">
+          <button v-if="wizardPedido.passo > 0" @click="wizardPedido.passo--" class="btn-secondary">Voltar</button>
+          <button v-if="wizardPedido.passo < 2" @click="wizardPedido.passo++" class="btn-primary">Próximo</button>
+          <button v-else @click="confirmarWizardPedido" class="btn-primary">Criar Pedido</button>
+        </div>
+      </div>
+    </div>
+
     <!-- MODAIS -->
     <!-- (adicionar conforme necessário) -->
   </div>
@@ -1059,10 +1293,76 @@ const todasSecoes = computed(() => [
 ])
 
 const acaoFab = () => { fabOpen.value = !fabOpen.value }
+// ===== WIZARDS =====
+const wizardProducao = ref({ aberto: false, passo: 0 })
+const wizardPedido = ref({ aberto: false, passo: 0 })
+
+const wizardProducaoDados = ref({
+  tipo: 'boa',
+  peca: '',
+  pecaNova: '',
+  robo: 'MGM-1',
+  mesa: 'M1',
+  motivo: '',
+  quantidade: 1
+})
+
+const wizardPedidoDados = ref({
+  tipo: 'existente', // 'existente' ou 'nova'
+  peca: '',
+  pecaNova: '',
+  quantidade: 1,
+  prioridade: 'media',
+  recorrencia: 'nunca', // 'nunca', 'diario', 'semanal', 'mensal'
+  observacoes: ''
+})
+
+const pecasExistentes = computed(() => {
+  const pecas = new Set()
+  todosRegistros.value.forEach(r => { if (r.peca_nome) pecas.add(r.peca_nome) })
+  return [...pecas].sort()
+})
+
+const abrirWizardProducao = () => {
+  wizardProducao.value = { aberto: true, passo: 0 }
+  wizardProducaoDados.value = { tipo: 'boa', peca: '', pecaNova: '', robo: 'MGM-1', mesa: 'M1', motivo: '', quantidade: 1 }
+}
+
+const abrirWizardPedido = () => {
+  wizardPedido.value = { aberto: true, passo: 0 }
+  wizardPedidoDados.value = { tipo: 'existente', peca: '', pecaNova: '', quantidade: 1, prioridade: 'media', recorrencia: 'nunca', observacoes: '' }
+}
+
+const confirmarWizardProducao = async () => {
+  const d = wizardProducaoDados.value
+  const pecaFinal = d.tipo === 'nova' ? d.pecaNova : d.peca
+  for (let i = 0; i < d.quantidade; i++) {
+    await producaoStore.registrarProducao(d.tipo, pecaFinal, auth.user.id, auth.user.nome, d.robo, d.mesa, d.motivo)
+  }
+  wizardProducao.value.aberto = false
+  await producaoStore.carregarTodosRegistros()
+  todosRegistros.value = producaoStore.registros || []
+}
+
+const confirmarWizardPedido = async () => {
+  const d = wizardPedidoDados.value
+  const pecaFinal = d.tipo === 'nova' ? d.pecaNova : d.peca
+  await pedidosStore.criarPedido({
+    peca: pecaFinal,
+    quantidade: d.quantidade,
+    prioridade: d.prioridade,
+    recorrencia: d.recorrencia,
+    observacoes: d.observacoes,
+    criadoPor: auth.user.id,
+    criadoEm: Date.now()
+  })
+  wizardPedido.value.aberto = false
+}
+
 const fabAcao = (tipo) => {
   fabOpen.value = false
-  if (tipo === 'producao') { secaoAtiva.value = 'producao' }
-  else if (tipo === 'pedido') { secaoAtiva.value = 'pedidos'; mostrarNovoPedido.value = true }
+  if (tipo === 'producao') { abrirWizardProducao() }
+  else if (tipo === 'pedido') { abrirWizardPedido() }
   else if (tipo === 'mensagem') { secaoAtiva.value = 'chat' }
 }
 
@@ -1512,6 +1812,20 @@ const producaoPorUsuario = (userId) => {
   const hoje = new Date().toISOString().slice(0, 10)
   return todosRegistros.value.filter(r => r.dia === hoje && r.user_id === userId && r.tipo === 'boa').length
 }
+
+const infoDispositivoUsuario = computed(() => {
+  if (!usuarioSelecionado.value) return null
+  const disp = dispositivosStore.dispositivosAutorizados?.find(d => d.usuarioId === usuarioSelecionado.value.id)
+  if (!disp) return { status: 'sem_dispositivo' }
+  return {
+    status: 'autorizado',
+    nome: disp.nome || 'Dispositivo',
+    fingerprint: disp.fingerprint || disp.id?.slice(0, 16) || 'N/A',
+    ip: disp.ip || disp.ultimoIp || 'N/A',
+    hardware: disp.hardware || disp.userAgent?.slice(0, 50) || 'N/A',
+    ultimoAcesso: disp.ultimoAcesso ? formatarHora(disp.ultimoAcesso) : 'N/A'
+  }
+})
 
 const producaoUsuarioSelecionado = computed(() => {
   if (!usuarioSelecionado.value) return { boas: 0, defeitos: 0, retrabalhos: 0, paradas: 0, registros: [] }
@@ -2142,5 +2456,80 @@ onMounted(async () => {
 .config-slider-control input[type="range"] { flex: 1; height: 6px; border-radius: 3px; background: var(--border); outline: none; -webkit-appearance: none; }
 .config-slider-control input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: var(--orange); cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
 .slider-value { font-size: 14px; font-weight: 600; color: var(--orange); min-width: 48px; text-align: right; }
+
+
+/* DRAWER DISPOSITIVO */
+.drawer-dispositivo { margin: 16px 0; padding: 12px; background: var(--bg); border-radius: 8px; }
+.drawer-dispositivo h4 { margin: 0 0 10px; font-size: 13px; color: var(--mut); text-transform: uppercase; }
+.disp-status { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; margin-bottom: 10px; }
+.disp-status.autorizado { color: var(--green); }
+.disp-status.sem_dispositivo { color: var(--mut); }
+.disp-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+.disp-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
+.disp-row:last-child { border-bottom: none; }
+.disp-row span { color: var(--mut); }
+.disp-row code { background: var(--card); padding: 2px 6px; border-radius: 4px; font-size: 11px; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+
+/* WIZARD */
+.wizard-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 300; display: flex; align-items: center; justify-content: center; padding: 20px; animation: fadeIn 0.2s; }
+.wizard { width: 100%; max-width: 480px; background: var(--card); border-radius: 20px; overflow: hidden; animation: slideUp 0.3s cubic-bezier(0.4, 0, 0.2, 1); max-height: 90vh; display: flex; flex-direction: column; }
+.wizard-header { padding: 20px 20px 0; }
+.wizard-header h3 { margin: 0 0 16px; font-size: 18px; text-align: center; }
+.wizard-progress { display: flex; align-items: center; justify-content: center; gap: 0; margin-bottom: 20px; }
+.wizard-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--border); transition: all 0.3s; }
+.wizard-dot.active { background: var(--orange); }
+.wizard-dot.done { background: var(--green); }
+.wizard-line { width: 40px; height: 2px; background: var(--border); transition: all 0.3s; }
+.wizard-line.done { background: var(--green); }
+.wizard-body { flex: 1; overflow-y: auto; padding: 0 20px; }
+.wizard-step { padding: 10px 0; }
+.wizard-step h4 { margin: 0 0 16px; font-size: 15px; color: var(--mut); text-transform: uppercase; letter-spacing: 0.5px; }
+.wizard-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+.wizard-opt { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 12px; border-radius: 12px; border: 2px solid var(--border); background: var(--bg); color: var(--txt); cursor: pointer; font-size: 13px; font-weight: 600; transition: all 0.2s; }
+.wizard-opt:hover { border-color: var(--orange); }
+.wizard-opt.selected { border-color: var(--orange); background: var(--orange); color: white; }
+.wizard-opt.boa.selected { background: var(--green); border-color: var(--green); }
+.wizard-opt.defeito.selected { background: var(--red); border-color: var(--red); }
+.wizard-opt.retrabalho.selected { background: var(--yellow); border-color: var(--yellow); }
+.wizard-opt.parada.selected { background: var(--mut); border-color: var(--mut); }
+.wizard-opt.alta.selected { background: var(--red); border-color: var(--red); }
+.wizard-opt.media.selected { background: var(--yellow); border-color: var(--yellow); }
+.wizard-opt.baixa.selected { background: var(--green); border-color: var(--green); }
+.wizard-field { margin-bottom: 14px; }
+.wizard-field label { display: block; font-size: 12px; color: var(--mut); margin-bottom: 6px; font-weight: 500; }
+.wizard-field input, .wizard-field select, .wizard-field textarea { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--txt); font-size: 14px; outline: none; }
+.wizard-field input:focus, .wizard-field select:focus, .wizard-field textarea:focus { border-color: var(--orange); }
+.wizard-ou { text-align: center; font-size: 12px; color: var(--mut); margin: 8px 0; }
+.wizard-resumo { padding: 12px; background: var(--bg); border-radius: 8px; margin-top: 12px; }
+.wizard-resumo p { margin: 0; font-size: 13px; color: var(--mut); }
+.wizard-footer { display: flex; gap: 12px; padding: 16px 20px 20px; }
+.wizard-footer button { flex: 1; padding: 14px; border-radius: 12px; border: none; font-size: 15px; font-weight: 600; cursor: pointer; }
+
+
+/* HEADER FANUC */
+.header-brand { display: flex; align-items: center; gap: 10px; flex: 1; }
+.fanuc-arm { animation: armIdle 3s ease-in-out infinite; }
+@keyframes armIdle { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-2deg); } }
+.arm-segment { animation: armMove 2s ease-in-out infinite; transform-origin: 50px 60px; }
+@keyframes armMove { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-4deg); } }
+.arm-wrist { animation: wristMove 2s ease-in-out infinite; transform-origin: 38px 32px; }
+@keyframes wristMove { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(3deg); } }
+.weld-spark .spark { animation: sparkFly 1.2s ease-out infinite; opacity: 0; }
+.spark.s1 { animation-delay: 0s; }
+.spark.s2 { animation-delay: 0.15s; }
+.spark.s3 { animation-delay: 0.3s; }
+.spark.s4 { animation-delay: 0.45s; }
+.spark.s5 { animation-delay: 0.6s; }
+@keyframes sparkFly { 0% { opacity: 1; transform: translate(0, 0) scale(1); } 100% { opacity: 0; transform: translate(-4px, -8px) scale(0.3); } }
+.brand-text { display: flex; flex-direction: column; }
+.brand-name { margin: 0; font-size: 16px; font-weight: 800; color: var(--orange); letter-spacing: 1.5px; line-height: 1; }
+.brand-sub { font-size: 10px; color: var(--mut); margin-top: 2px; }
+@media (max-width: 480px) {
+  .brand-name { font-size: 14px; }
+  .brand-sub { font-size: 9px; }
+  .fanuc-arm { width: 36px; height: 36px; }
+}
 
 </style>
