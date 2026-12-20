@@ -899,10 +899,6 @@ const configSalva = localStorage.getItem('tasukete_config_alertas')
 if (configSalva) {
   try { configAlertas.value = { ...configAlertas.value, ...JSON.parse(configSalva) } } catch(e) {}
 }
-  metaMinima: 80,        // % mínima de eficiência
-  inatividadeMin: 30,    // minutos sem registro
-  mostrarAlertas: true
-})
 
 const alertasInteligentes = computed(() => {
   if (!configAlertas.value.mostrarAlertas) return []
