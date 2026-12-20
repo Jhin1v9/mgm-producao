@@ -268,26 +268,57 @@
 
         <!-- MAPA DA FÁBRICA -->
         <section v-if="secaoAtiva === 'mapa'" class="section">
-          <div class="card mapa-card">
-            <h3>Mapa em Tempo Real</h3>
-            <svg viewBox="0 0 800 500" class="mapa-svg">
-              <rect x="50" y="50" width="200" height="120" rx="10" :class="'mesa ' + getMesaStatus('M1')" @click="selecionarMesa('M1')" />
-              <text x="150" y="110" text-anchor="middle" class="mesa-label">MESA 1</text>
-              <rect x="550" y="50" width="200" height="120" rx="10" :class="'mesa ' + getMesaStatus('M2')" @click="selecionarMesa('M2')" />
-              <text x="650" y="110" text-anchor="middle" class="mesa-label">MESA 2</text>
-              <rect x="50" y="280" width="200" height="120" rx="10" :class="'mesa ' + getMesaStatus('M3')" @click="selecionarMesa('M3')" />
-              <text x="150" y="340" text-anchor="middle" class="mesa-label">MESA 3</text>
-              <rect x="550" y="280" width="200" height="120" rx="10" :class="'mesa ' + getMesaStatus('M4')" @click="selecionarMesa('M4')" />
-              <text x="650" y="340" text-anchor="middle" class="mesa-label">MESA 4</text>
-              <g transform="translate(350, 150)">
-                <rect x="0" y="0" width="100" height="80" rx="10" class="robo" />
-                <text x="50" y="45" text-anchor="middle" class="robo-label">ROBÔ A</text>
-              </g>
-              <g transform="translate(350, 320)">
-                <rect x="0" y="0" width="100" height="80" rx="10" class="robo" />
-                <text x="50" y="45" text-anchor="middle" class="robo-label">ROBÔ B</text>
-              </g>
-            </svg>
+          <!-- RESUMO -->
+          <div class="stats-grid">
+            <div class="stat-card">
+              <span class="stat-label">Ativos</span>
+              <span class="stat-value">{{ mapaAtivos.length }}</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Soldando</span>
+              <span class="stat-value green">{{ mapaSoldando }}</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Ajustando</span>
+              <span class="stat-value" style="color: var(--orange)">{{ mapaAjustando }}</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Pausa/Lanche</span>
+              <span class="stat-value blue">{{ mapaPausa }}</span>
+            </div>
+          </div>
+
+          <!-- MAPA DAS MESAS -->
+          <div class="mapa-tempo-real">
+            <div v-for="mesa in mapaMesas" :key="mesa.id" class="mapa-mesa-card" :class="mesa.status">
+              <div class="mapa-mesa-icon">
+                <RobotSVG v-if="mesa.status === 'soldando' || mesa.status === 'produzindo'" :size="45" :status="mesa.status" />
+                <TeachPendantSVG v-else-if="mesa.status === 'ajustando'" :size="35" :active="true" />
+                <span v-else class="mapa-emoji-lg">{{ getMapaEmoji(mesa.status) }}</span>
+              </div>
+              <div class="mapa-mesa-info">
+                <strong>{{ mesa.nome }}</strong>
+                <span class="mapa-mesa-status">{{ formatarMapaStatus(mesa.status) }}</span>
+                <span v-if="mesa.operario" class="mapa-mesa-user">👤 {{ mesa.operario.nome }}</span>
+                <span v-if="mesa.peca" class="mapa-mesa-peca">📦 {{ mesa.peca }}</span>
+              </div>
+              <span v-if="mesa.tempo" class="mapa-mesa-tempo">{{ mesa.tempo }}</span>
+            </div>
+          </div>
+
+          <!-- STATUS DOS ROBÔS -->
+          <div class="card">
+            <h3>🤖 Robôs</h3>
+            <div class="mapa-robos-lista">
+              <div v-for="robo in mapaRobos" :key="robo.nome" class="mapa-robo-row" :class="robo.status">
+                <RobotSVG :size="28" :status="robo.status" />
+                <div class="mapa-robo-info">
+                  <strong>{{ robo.nome }}</strong>
+                  <span>{{ robo.operario || 'Sem operário' }}</span>
+                </div>
+                <span class="mapa-robo-status">{{ formatarMapaStatus(robo.status) }}</span>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -1443,6 +1474,8 @@ import { useChatStore } from '../stores/chat'
 import { useDispositivosStore } from '../stores/dispositivos'
 import { useTurnosStore } from '../stores/turnos'
 import FanucLogo from '../components/FanucLogo.vue'
+import RobotSVG from '../components/RobotSVG.vue'
+import TeachPendantSVG from '../components/TeachPendantSVG.vue'
 import { supabase } from '../lib/supabase'
 import { useLogsStore } from '../stores/logs'
 import { useHorasStore } from '../stores/horas'
@@ -1465,6 +1498,88 @@ const turnosStore = useTurnosStore()
 const logsStore = useLogsStore()
 const horasStore = useHorasStore()
 const setupStore = useSetupStore()
+
+// ===== MAPA EM TEMPO REAL =====
+const mapaMesas = computed(() => {
+  const regs = todosRegistros.value || []
+  const hoje = new Date().toISOString().slice(0, 10)
+  const ativos = turnosStore.usuariosAtivos || []
+
+  return [1, 2, 3, 4].map(i => {
+    const mesaId = 'M' + i
+    const operario = ativos[i - 1]
+
+    let status = 'livre'
+    let peca = null
+    let tempo = null
+
+    if (operario) {
+      const ultimoReg = regs
+        .filter(r => r.user_id === operario.id && r.dia === hoje)
+        .sort((a, b) => b.ts - a.ts)[0]
+
+      if (ultimoReg) {
+        const minutos = (Date.now() - ultimoReg.ts) / 60000
+        peca = ultimoReg.peca_nome
+
+        if (minutos > 10) status = 'offline'
+        else if (new Date().getHours() >= 13 && new Date().getHours() < 14) status = 'lanche'
+        else if (ultimoReg.tipo === 'parada' && (ultimoReg.motivo?.includes('ajuste') || ultimoReg.motivo?.includes('setup'))) status = 'ajustando'
+        else if (ultimoReg.tipo === 'parada') status = 'pausa'
+        else if (minutos <= 2) status = 'soldando'
+        else status = 'produzindo'
+
+        tempo = minutos < 60 ? Math.floor(minutos) + 'min' : Math.floor(minutos/60) + 'h' + Math.floor(minutos%60) + 'min'
+      }
+    }
+
+    return { id: mesaId, nome: 'Mesa ' + i, status, operario, peca, tempo }
+  })
+})
+
+const mapaRobos = computed(() => {
+  const regs = todosRegistros.value || []
+  const hoje = new Date().toISOString().slice(0, 10)
+
+  return ['MGM-1', 'MGM-2'].map(nome => {
+    const ultimoReg = regs.filter(r => r.robo === nome && r.dia === hoje).sort((a, b) => b.ts - a.ts)[0]
+
+    if (!ultimoReg) return { nome, status: 'offline', operario: null }
+
+    const minutos = (Date.now() - ultimoReg.ts) / 60000
+    let status = 'produzindo'
+
+    if (minutos > 10) status = 'offline'
+    else if (ultimoReg.tipo === 'parada' && (ultimoReg.motivo?.includes('ajuste') || ultimoReg.motivo?.includes('setup'))) status = 'ajustando'
+    else if (ultimoReg.tipo === 'parada') status = 'pausa'
+    else if (minutos <= 2) status = 'soldando'
+
+    return { nome, status, operario: ultimoReg.user_nome }
+  })
+})
+
+const mapaAtivos = computed(() => turnosStore.usuariosAtivos || [])
+const mapaSoldando = computed(() => mapaMesas.value.filter(m => m.status === 'soldando').length)
+const mapaAjustando = computed(() => mapaMesas.value.filter(m => m.status === 'ajustando').length)
+const mapaPausa = computed(() => mapaMesas.value.filter(m => m.status === 'pausa' || m.status === 'lanche').length)
+
+const getMapaEmoji = (status) => {
+  const emojis = { lanche: '🍽️', pausa: '⏸️', offline: '💤', livre: '✅' }
+  return emojis[status] || '❓'
+}
+
+const formatarMapaStatus = (status) => {
+  const labels = {
+    soldando: '🔥 Soldando',
+    produzindo: '⚙️ Produzindo',
+    ajustando: '🔧 Ajustando',
+    pausa: '⏸️ Pausa',
+    lanche: '🍽️ Lanche',
+    offline: '💤 Offline',
+    livre: '✅ Livre'
+  }
+  return labels[status] || status
+}
 
 const sidebarOpen = ref(false)
 const secaoAtiva = ref('visao')
@@ -3526,5 +3641,37 @@ onMounted(async () => {
 .log-header { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
 .log-device { font-size: 10px; color: var(--mut); background: var(--bg); padding: 2px 6px; border-radius: 4px; }
 .log-meta { font-size: 10px; color: var(--mut); margin-top: 4px; }
+
+
+/* MAPA EM TEMPO REAL */
+.mapa-tempo-real { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+@media (max-width: 600px) { .mapa-tempo-real { grid-template-columns: 1fr; } }
+.mapa-mesa-card { background: var(--card); border-radius: 14px; padding: 14px; border: 2px solid var(--border); display: flex; align-items: center; gap: 12px; }
+.mapa-mesa-card.soldando { border-color: var(--green); background: rgba(34, 197, 94, 0.05); }
+.mapa-mesa-card.produzindo { border-color: var(--green); }
+.mapa-mesa-card.ajustando { border-color: var(--orange); background: rgba(255, 107, 53, 0.05); }
+.mapa-mesa-card.pausa { border-color: var(--mut); }
+.mapa-mesa-card.lanche { border-color: var(--blue); background: rgba(74, 158, 255, 0.05); }
+.mapa-mesa-card.offline { border-color: var(--border); opacity: 0.6; }
+.mapa-mesa-icon { flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.mapa-emoji-lg { font-size: 36px; }
+.mapa-mesa-info { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.mapa-mesa-info strong { font-size: 14px; }
+.mapa-mesa-status { font-size: 12px; font-weight: 600; }
+.mapa-mesa-card.soldando .mapa-mesa-status { color: var(--green); }
+.mapa-mesa-card.ajustando .mapa-mesa-status { color: var(--orange); }
+.mapa-mesa-card.lanche .mapa-mesa-status { color: var(--blue); }
+.mapa-mesa-user, .mapa-mesa-peca { font-size: 11px; color: var(--mut); }
+.mapa-mesa-tempo { font-size: 10px; color: var(--mut); flex-shrink: 0; }
+.mapa-robos-lista { display: flex; flex-direction: column; gap: 8px; }
+.mapa-robo-row { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 10px; background: var(--bg); }
+.mapa-robo-row.soldando { border-left: 3px solid var(--green); }
+.mapa-robo-row.ajustando { border-left: 3px solid var(--orange); }
+.mapa-robo-row.pausa, .mapa-robo-row.lanche { border-left: 3px solid var(--blue); }
+.mapa-robo-row.offline { border-left: 3px solid var(--border); opacity: 0.6; }
+.mapa-robo-info { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.mapa-robo-info strong { font-size: 13px; }
+.mapa-robo-info span { font-size: 11px; color: var(--mut); }
+.mapa-robo-status { font-size: 12px; font-weight: 600; }
 
 </style>
