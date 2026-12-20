@@ -207,8 +207,11 @@
         <section v-if="secaoAtiva === 'equipe'" class="section">
           <div class="card">
             <div class="card-header">
-              <h3>Equipe</h3>
-              <button @click="mostrarAddUsuario = true" class="btn-primary-sm"><Plus :size="16" /> Novo</button>
+              <h3>Equipe ({{ equipeFiltrada.length }})</h3>
+              <div class="header-actions">
+                <input v-model="buscaEquipe" type="text" placeholder="Buscar..." class="input-busca">
+                <button @click="mostrarAddUsuario = true" class="btn-primary-sm"><Plus :size="16" /> Novo</button>
+              </div>
             </div>
             <table class="table">
               <thead>
@@ -223,10 +226,10 @@
                 </tr>
                 <tr v-else-if="equipe.length === 0">
                   <td colspan="8" style="text-align:center;padding:40px;color:var(--mut)">
-                    Nenhum usuário encontrado
+                    {{ buscaEquipe ? 'Nenhum resultado para "' + buscaEquipe + '"' : 'Nenhum usuário encontrado' }}
                   </td>
                 </tr>
-                <tr v-for="u in equipe" :key="u.id">
+                <tr v-for="u in equipeFiltrada" :key="u.id" @click="selecionarUsuario(u)" class="row-clickable">
                   <td data-label="Foto"><img v-if="u.foto" :src="u.foto" class="table-avatar"><div v-else class="table-avatar-placeholder">{{ u.nome.charAt(0) }}</div></td>
                   <td data-label="Nome">{{ u.nome }}</td>
                   <td data-label="Matrícula" class="mono">{{ u.matricula }}</td>
@@ -234,13 +237,50 @@
                   <td data-label="Status"><span class="status-dot" :class="u.status"></span></td>
                   <td data-label="Mesa">{{ u.mesa || '—' }}</td>
                   <td data-label="Produção">{{ u.producao || 0 }} peças</td>
-                  <td>
+                  <td @click.stop>
+                    <button @click="selecionarUsuario(u)" class="btn-icon" title="Ver"><Eye :size="16" /></button>
+                    <button @click="mensagemDireta(u)" class="btn-icon" title="Mensagem"><MessageSquare :size="16" /></button>
                     <button @click="editarUsuario(u)" class="btn-icon"><Edit2 :size="16" /></button>
                     <button @click="removerUsuario(u)" class="btn-icon danger"><Trash2 :size="16" /></button>
                   </td>
                 </tr>
               </tbody>
             </table>
+          </div>
+
+          <!-- DRAWER USUÁRIO -->
+          <div v-if="usuarioSelecionado" class="drawer-overlay" @click="usuarioSelecionado = null">
+            <div class="drawer" @click.stop>
+              <div class="drawer-header">
+                <div class="drawer-avatar-placeholder">{{ usuarioSelecionado.nome?.charAt(0) }}</div>
+                <div class="drawer-info">
+                  <h3>{{ usuarioSelecionado.nome }}</h3>
+                  <p>{{ usuarioSelecionado.role }} · {{ usuarioSelecionado.matricula }}</p>
+                </div>
+                <button @click="usuarioSelecionado = null" class="drawer-close">×</button>
+              </div>
+              <div class="drawer-body">
+                <div class="drawer-stats">
+                  <div class="dstat"><span class="dstat-val green">{{ producaoUsuarioSelecionado.boas }}</span><span class="dstat-label">Boas</span></div>
+                  <div class="dstat"><span class="dstat-val red">{{ producaoUsuarioSelecionado.defeitos }}</span><span class="dstat-label">Defeitos</span></div>
+                  <div class="dstat"><span class="dstat-val yellow">{{ producaoUsuarioSelecionado.retrabalhos }}</span><span class="dstat-label">Retrabalho</span></div>
+                  <div class="dstat"><span class="dstat-val">{{ producaoUsuarioSelecionado.paradas }}</span><span class="dstat-label">Paradas</span></div>
+                </div>
+                <h4>Registros de hoje</h4>
+                <div class="drawer-regs">
+                  <div v-if="producaoUsuarioSelecionado.registros.length === 0" class="drawer-empty">Sem registros hoje</div>
+                  <div v-for="r in producaoUsuarioSelecionado.registros" :key="r.id" class="drawer-reg" :class="r.tipo">
+                    <span>{{ r.tipo }}</span>
+                    <span>{{ r.peca_nome || '—' }}</span>
+                    <span>{{ formatarHora(r.ts) }}</span>
+                  </div>
+                </div>
+                <div class="drawer-actions">
+                  <button @click="mensagemDireta(usuarioSelecionado)" class="btn-primary">Mensagem</button>
+                  <button @click="editarUsuario(usuarioSelecionado)" class="btn-secondary">Editar</button>
+                </div>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -501,7 +541,7 @@ import ThemeToggle from '../components/ThemeToggle.vue'
 import { 
   LayoutDashboard, Factory, Users, Package, ClipboardList, MessageSquare, 
   Calendar, Smartphone, ScrollText, ShieldCheck, Bot, BarChart3, Database, 
-  Settings, LogOut, Bell, Menu, Plus, Edit2, Trash2, Check, X, Download, Upload
+  Settings, LogOut, Bell, Menu, Plus, Edit2, Trash2, Check, X, Download, Upload, Eye
 } from 'lucide-vue-next'
 
 const router = useRouter()
@@ -800,6 +840,38 @@ const verDia = (d) => console.log('Dia:', d)
 
 const carregando = ref(true)
 const equipe = ref([])
+const buscaEquipe = ref('')
+const usuarioSelecionado = ref(null)
+
+const equipeFiltrada = computed(() => {
+  if (!buscaEquipe.value) return equipe.value
+  const q = buscaEquipe.value.toLowerCase()
+  return equipe.value.filter(u => u.nome?.toLowerCase().includes(q) || String(u.matricula).includes(q))
+})
+
+const producaoPorUsuario = (userId) => {
+  const hoje = new Date().toISOString().slice(0, 10)
+  return todosRegistros.value.filter(r => r.dia === hoje && r.user_id === userId && r.tipo === 'boa').length
+}
+
+const producaoUsuarioSelecionado = computed(() => {
+  if (!usuarioSelecionado.value) return { boas: 0, defeitos: 0, retrabalhos: 0, paradas: 0, registros: [] }
+  const hoje = new Date().toISOString().slice(0, 10)
+  const regs = todosRegistros.value.filter(r => r.dia === hoje && r.user_id === usuarioSelecionado.value.id)
+  return {
+    boas: regs.filter(r => r.tipo === 'boa').length,
+    defeitos: regs.filter(r => r.tipo === 'defeito').length,
+    retrabalhos: regs.filter(r => r.tipo === 'retrabalho').length,
+    paradas: regs.filter(r => r.tipo === 'parada').length,
+    registros: regs.sort((a, b) => b.ts - a.ts).slice(0, 10)
+  }
+})
+
+const selecionarUsuario = (u) => { usuarioSelecionado.value = u }
+const mensagemDireta = (u) => {
+  secaoAtiva.value = 'chat'
+  console.log('[WS] msg direta pra', u.nome)
+}
 
 onMounted(async () => {
   console.log('[WS] onMounted iniciando')
@@ -1168,5 +1240,39 @@ onMounted(async () => {
 .filtro-periodo .btn-export { margin-left: auto; background: var(--green); color: white; border-color: var(--green); }
 .reg-robo { font-size: 12px; color: var(--mut); }
 .stat-value.blue { color: var(--blue); }
+
+
+/* DRAWER USUÁRIO */
+.drawer-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 200; display: flex; justify-content: flex-end; }
+.drawer { width: 400px; max-width: 90vw; height: 100%; background: var(--card); overflow-y: auto; animation: slideIn 0.3s; }
+@keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+.drawer-header { display: flex; align-items: center; gap: 16px; padding: 20px; border-bottom: 1px solid var(--border); }
+.drawer-avatar-placeholder { width: 56px; height: 56px; border-radius: 50%; background: var(--orange); color: white; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 600; }
+.drawer-info { flex: 1; }
+.drawer-info h3 { margin: 0; font-size: 18px; }
+.drawer-info p { margin: 4px 0 0; font-size: 13px; color: var(--mut); }
+.drawer-close { background: none; border: none; font-size: 28px; cursor: pointer; color: var(--mut); padding: 0; width: 32px; height: 32px; }
+.drawer-body { padding: 20px; }
+.drawer-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+.dstat { text-align: center; padding: 12px; background: var(--bg); border-radius: 8px; }
+.dstat-val { display: block; font-size: 24px; font-weight: 700; }
+.dstat-val.green { color: var(--green); }
+.dstat-val.red { color: var(--red); }
+.dstat-val.yellow { color: var(--yellow); }
+.dstat-label { font-size: 11px; color: var(--mut); }
+.drawer-body h4 { margin: 0 0 12px; font-size: 14px; }
+.drawer-regs { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+.drawer-empty { text-align: center; color: var(--mut); padding: 20px; font-size: 13px; }
+.drawer-reg { display: flex; justify-content: space-between; padding: 10px 12px; background: var(--bg); border-radius: 6px; font-size: 13px; }
+.drawer-reg.boa { border-left: 3px solid var(--green); }
+.drawer-reg.defeito { border-left: 3px solid var(--red); }
+.drawer-reg.retrabalho { border-left: 3px solid var(--yellow); }
+.drawer-reg.parada { border-left: 3px solid var(--mut); }
+.drawer-actions { display: flex; gap: 12px; }
+.btn-secondary { padding: 10px 20px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--txt); cursor: pointer; }
+.row-clickable { cursor: pointer; }
+.row-clickable:hover { background: var(--bg); }
+.header-actions { display: flex; gap: 12px; align-items: center; }
+.input-busca { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--txt); font-size: 13px; width: 200px; }
 
 </style>
