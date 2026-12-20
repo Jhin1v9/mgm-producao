@@ -1,0 +1,625 @@
+<template>
+  <div class="operario-app">
+    <!-- HEADER -->
+    <header class="op-header">
+      <div class="op-user">
+        <div class="op-avatar">{{ auth.user?.nome?.charAt(0) }}</div>
+        <div>
+          <strong>{{ auth.user?.nome }}</strong>
+          <span>{{ turnoAtual }}</span>
+        </div>
+      </div>
+      <button @click="logout" class="op-logout"><LogOut :size="20" /></button>
+    </header>
+
+    <!-- MODO PARCEIRO -->
+    <div v-if="modoParceiro" class="op-parceiro-banner">
+      <Users :size="16" />
+      <span>Modo Parceiro — {{ parceiroNome }}</span>
+    </div>
+
+    <!-- META DO DIA -->
+    <div class="op-meta-card">
+      <div class="op-meta-info">
+        <span class="op-meta-label">Meta do dia</span>
+        <strong class="op-meta-value">{{ producaoHoje }}/{{ metaDia }}</strong>
+      </div>
+      <div class="op-meta-bar">
+        <div class="op-meta-fill" :style="{ width: Math.min(100, (producaoHoje / metaDia) * 100) + '%' }"></div>
+      </div>
+    </div>
+
+    <!-- CONTADORES -->
+    <div class="op-contadores">
+      <div class="op-contador boa">
+        <span class="op-num">{{ contadores.boa }}</span>
+        <span class="op-label">Boas</span>
+      </div>
+      <div class="op-contador defeito">
+        <span class="op-num">{{ contadores.defeito }}</span>
+        <span class="op-label">Defeitos</span>
+      </div>
+      <div class="op-contador retrabalho">
+        <span class="op-num">{{ contadores.retrabalho }}</span>
+        <span class="op-label">Retrabalho</span>
+      </div>
+    </div>
+
+    <!-- BOTÕES GRANDES -->
+    <div class="op-botoes">
+      <button @click="registrar('boa')" class="op-btn boa" :disabled="registrando">
+        <Check :size="48" />
+        <span>BOA</span>
+      </button>
+      <button @click="registrar('defeito')" class="op-btn defeito" :disabled="registrando">
+        <X :size="48" />
+        <span>DEFEITO</span>
+      </button>
+      <button @click="registrar('retrabalho')" class="op-btn retrabalho" :disabled="registrando">
+        <RotateCcw :size="48" />
+        <span>RETRABALHO</span>
+      </button>
+    </div>
+
+    <!-- FOTO -->
+    <button @click="tirarFoto" class="op-btn-foto">
+      <Camera :size="24" />
+      <span>Foto da peça</span>
+    </button>
+    <input type="file" ref="fileInput" @change="processarFoto" accept="image/*" capture="environment" style="display: none">
+
+    <!-- PARADA -->
+    <button @click="abrirModalParada" class="op-btn-parada">
+      <Pause :size="20" />
+      <span>Registrar Parada</span>
+    </button>
+
+    <!-- HISTÓRICO DO DIA -->
+    <div class="op-historico">
+      <div class="op-historico-header">
+        <h3>Meu histórico hoje</h3>
+        <button @click="verHistoricoCompleto" class="op-link">Ver todos</button>
+      </div>
+      <div class="op-historico-lista">
+        <div v-if="meusRegistrosHoje.length === 0" class="op-empty">
+          Nenhum registro ainda
+        </div>
+        <div v-for="r in meusRegistrosHoje.slice(0, 5)" :key="r.id" class="op-registro" :class="r.tipo">
+          <span class="op-reg-tipo">{{ r.tipo }}</span>
+          <span class="op-reg-peca">{{ r.peca_nome || '—' }}</span>
+          <span class="op-reg-hora">{{ formatarHora(r.ts) }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL PARADA -->
+    <div v-if="modalParada" class="op-modal-overlay" @click="modalParada = false">
+      <div class="op-modal" @click.stop>
+        <h3>Registrar Parada</h3>
+        <p>Motivo da parada:</p>
+        <select v-model="motivoParada">
+          <option value="">Selecione...</option>
+          <option value="fio_enrolando">Fio enrolando</option>
+          <option value="falta_material">Falta de material</option>
+          <option value="ajuste_programa">Ajuste de programa</option>
+          <option value="manutencao">Manutenção</option>
+          <option value="limpeza">Limpeza</option>
+          <option value="outro">Outro</option>
+        </select>
+        <textarea v-if="motivoParada === 'outro'" v-model="motivoParadaOutro" placeholder="Descreva o motivo..." rows="2"></textarea>
+        <div class="op-modal-acoes">
+          <button @click="modalParada = false" class="op-btn-cancelar">Cancelar</button>
+          <button @click="confirmarParada" class="op-btn-confirmar">Confirmar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOAST -->
+    <div v-if="toast.mostrar" class="op-toast" :class="toast.tipo">
+      {{ toast.mensagem }}
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, computed, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { useAuthStore } from '../stores/auth'
+import { useProducaoStore } from '../stores/producao'
+import { useTurnosStore } from '../stores/turnos'
+import { LogOut, Check, X, RotateCcw, Camera, Pause, Users } from 'lucide-vue-next'
+
+const router = useRouter()
+const auth = useAuthStore()
+const producaoStore = useProducaoStore()
+const turnosStore = useTurnosStore()
+
+const registrando = ref(false)
+const modalParada = ref(false)
+const motivoParada = ref('')
+const motivoParadaOutro = ref('')
+const fileInput = ref(null)
+
+const toast = ref({ mostrar: false, mensagem: '', tipo: '' })
+
+// MODO PARCEIRO
+const modoParceiro = ref(false)
+const parceiroNome = ref('')
+
+const metaDia = ref(100)
+
+const turnoAtual = computed(() => {
+  const h = new Date().getHours()
+  if (h >= 6 && h < 14) return 'Turno 6h-14h'
+  if (h >= 14 && h < 22) return 'Turno 14h-22h'
+  return 'Fora de turno'
+})
+
+const producaoHoje = computed(() => {
+  const hoje = new Date().toISOString().slice(0, 10)
+  return producaoStore.registros?.filter(r => r.dia === hoje && r.tipo === 'boa').length || 0
+})
+
+const contadores = computed(() => {
+  const hoje = new Date().toISOString().slice(0, 10)
+  const regs = producaoStore.registros?.filter(r => r.dia === hoje) || []
+  return {
+    boa: regs.filter(r => r.tipo === 'boa').length,
+    defeito: regs.filter(r => r.tipo === 'defeito').length,
+    retrabalho: regs.filter(r => r.tipo === 'retrabalho').length
+  }
+})
+
+const meusRegistrosHoje = computed(() => {
+  const hoje = new Date().toISOString().slice(0, 10)
+  return producaoStore.registros?.filter(r => r.dia === hoje && r.user_id === auth.user?.id) || []
+})
+
+const mostrarToast = (msg, tipo = 'sucesso') => {
+  toast.value = { mostrar: true, mensagem: msg, tipo }
+  setTimeout(() => { toast.value.mostrar = false }, 2000)
+}
+
+const registrar = async (tipo) => {
+  if (registrando.value) return
+  registrando.value = true
+
+  try {
+    await producaoStore.registrarProducao(
+      tipo,
+      'Peça atual', // TODO: pegar peça selecionada
+      auth.user.id,
+      auth.user.nome,
+      'MGM-1',
+      'M1',
+      ''
+    )
+    mostrarToast(`${tipo.toUpperCase()} registrado!`)
+  } catch (e) {
+    mostrarToast('Erro ao registrar', 'erro')
+  } finally {
+    registrando.value = false
+  }
+}
+
+const tirarFoto = () => {
+  fileInput.value?.click()
+}
+
+const processarFoto = (e) => {
+  const file = e.target.files[0]
+  if (!file) return
+  // TODO: anexar foto ao último registro
+  mostrarToast('Foto anexada!')
+  e.target.value = ''
+}
+
+const abrirModalParada = () => {
+  modalParada.value = true
+  motivoParada.value = ''
+  motivoParadaOutro.value = ''
+}
+
+const confirmarParada = async () => {
+  const motivo = motivoParada.value === 'outro' ? motivoParadaOutro.value : motivoParada.value
+  if (!motivo) return
+
+  await producaoStore.registrarProducao(
+    'parada',
+    '',
+    auth.user.id,
+    auth.user.nome,
+    'MGM-1',
+    'M1',
+    motivo
+  )
+  modalParada.value = false
+  mostrarToast('Parada registrada')
+}
+
+const verHistoricoCompleto = () => {
+  // TODO: navegar pra tela de histórico completo
+  mostrarToast('Em desenvolvimento')
+}
+
+const formatarHora = (ts) => {
+  return new Date(ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+}
+
+const logout = () => {
+  auth.logout()
+  router.push('/login')
+}
+
+onMounted(async () => {
+  await producaoStore.carregarTodosRegistros()
+
+  // Verificar modo parceiro
+  const ativos = turnosStore.usuariosAtivos || []
+  if (ativos.length > 1) {
+    const parceiro = ativos.find(u => u.id !== auth.user?.id)
+    if (parceiro) {
+      modoParceiro.value = true
+      parceiroNome.value = parceiro.nome
+    }
+  }
+})
+</script>
+
+<style scoped>
+.operario-app {
+  min-height: 100vh;
+  background: var(--bg);
+  padding: 16px;
+  padding-bottom: 32px;
+}
+
+/* HEADER */
+.op-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.op-user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.op-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--orange);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.op-user strong {
+  display: block;
+  font-size: 16px;
+}
+
+.op-user span {
+  font-size: 12px;
+  color: var(--mut);
+}
+
+.op-logout {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--mut);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* PARCEIRO */
+.op-parceiro-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: #dbeafe;
+  color: var(--blue);
+  border-radius: 10px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* META */
+.op-meta-card {
+  background: var(--card);
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+
+.op-meta-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.op-meta-label {
+  font-size: 14px;
+  color: var(--mut);
+}
+
+.op-meta-value {
+  font-size: 24px;
+  color: var(--orange);
+}
+
+.op-meta-bar {
+  height: 8px;
+  background: var(--bg);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.op-meta-fill {
+  height: 100%;
+  background: var(--orange);
+  border-radius: 4px;
+  transition: width 0.3s;
+}
+
+/* CONTADORES */
+.op-contadores {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.op-contador {
+  background: var(--card);
+  border-radius: 12px;
+  padding: 16px;
+  text-align: center;
+}
+
+.op-contador.boa .op-num { color: var(--green); }
+.op-contador.defeito .op-num { color: var(--red); }
+.op-contador.retrabalho .op-num { color: var(--yellow); }
+
+.op-num {
+  display: block;
+  font-size: 32px;
+  font-weight: 700;
+}
+
+.op-label {
+  font-size: 12px;
+  color: var(--mut);
+}
+
+/* BOTÕES GRANDES */
+.op-botoes {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.op-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px;
+  border-radius: 16px;
+  border: none;
+  font-size: 20px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.1s;
+  color: white;
+}
+
+.op-btn:active {
+  transform: scale(0.98);
+}
+
+.op-btn:disabled {
+  opacity: 0.6;
+}
+
+.op-btn.boa { background: var(--green); }
+.op-btn.defeito { background: var(--red); }
+.op-btn.retrabalho { background: var(--yellow); }
+
+/* FOTO E PARADA */
+.op-btn-foto, .op-btn-parada {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--txt);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: 12px;
+}
+
+/* HISTÓRICO */
+.op-historico {
+  background: var(--card);
+  border-radius: 16px;
+  padding: 16px;
+}
+
+.op-historico-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.op-historico-header h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.op-link {
+  background: none;
+  border: none;
+  color: var(--orange);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.op-historico-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.op-empty {
+  text-align: center;
+  color: var(--mut);
+  padding: 20px;
+  font-size: 14px;
+}
+
+.op-registro {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  background: var(--bg);
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.op-registro.boa { border-left: 3px solid var(--green); }
+.op-registro.defeito { border-left: 3px solid var(--red); }
+.op-registro.retrabalho { border-left: 3px solid var(--yellow); }
+.op-registro.parada { border-left: 3px solid var(--mut); }
+
+.op-reg-tipo {
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 11px;
+}
+
+.op-reg-peca {
+  flex: 1;
+  margin: 0 12px;
+  color: var(--mut);
+}
+
+.op-reg-hora {
+  color: var(--mut);
+  font-size: 12px;
+}
+
+/* MODAL */
+.op-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  z-index: 200;
+  display: flex;
+  align-items: flex-end;
+}
+
+.op-modal {
+  width: 100%;
+  background: var(--card);
+  border-radius: 20px 20px 0 0;
+  padding: 24px;
+}
+
+.op-modal h3 {
+  margin: 0 0 12px;
+}
+
+.op-modal p {
+  margin: 0 0 12px;
+  color: var(--mut);
+}
+
+.op-modal select, .op-modal textarea {
+  width: 100%;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--txt);
+  font-size: 15px;
+  margin-bottom: 12px;
+}
+
+.op-modal-acoes {
+  display: flex;
+  gap: 12px;
+}
+
+.op-modal-acoes button {
+  flex: 1;
+  padding: 14px;
+  border-radius: 12px;
+  border: none;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.op-btn-cancelar {
+  background: var(--bg);
+  color: var(--txt);
+  border: 1px solid var(--border) !important;
+}
+
+.op-btn-confirmar {
+  background: var(--orange);
+  color: white;
+}
+
+/* TOAST */
+.op-toast {
+  position: fixed;
+  bottom: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 14px 28px;
+  border-radius: 28px;
+  font-size: 15px;
+  font-weight: 600;
+  color: white;
+  z-index: 300;
+  animation: toastIn 0.3s, toastOut 0.3s 1.7s;
+}
+
+.op-toast.sucesso { background: var(--green); }
+.op-toast.erro { background: var(--red); }
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateX(-50%) translateY(20px); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
+@keyframes toastOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+</style>
