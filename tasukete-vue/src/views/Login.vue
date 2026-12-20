@@ -57,6 +57,24 @@
     <div class="login-box">
       <h2>{{ t('quemEstaProduzindo') }}</h2>
 
+      <!-- Botão Face ID (se disponível) -->
+      <button 
+        v-if="webauthnDisponivel && temBiometria"
+        @click="loginComBiometria"
+        class="btn-biometria"
+        :disabled="loadingBio"
+      >
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/>
+          <path d="M12 8v4l2 2"/>
+        </svg>
+        {{ loadingBio ? 'Verificando...' : 'Entrar com Face ID' }}
+      </button>
+
+      <div v-if="webauthnDisponivel && temBiometria" class="divider">
+        <span>ou use a matrícula</span>
+      </div>
+
       <!-- Input de matrícula -->
       <div class="input-group">
         <label>{{ t('digiteMatricula') }}</label>
@@ -515,5 +533,104 @@ onMounted(async () => {
 .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; padding: 18px; z-index: 1000; }
 .modal-content { background: var(--card); border-radius: 18px; padding: 22px; width: 100%; max-height: 90vh; overflow-y: auto; animation: dm-pop 0.25s ease-out; }
 @keyframes dm-pop { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
+
+
+/* BOTÃO BIOMETRIA */
+.btn-biometria {
+  width: 100%;
+  padding: 16px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  border: 2px solid var(--orange);
+  background: var(--orange);
+  color: white;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  transition: all 0.2s;
+}
+
+.btn-biometria:hover:not(:disabled) {
+  background: #e55a2b;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(255, 107, 53, 0.3);
+}
+
+.btn-biometria:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0;
+  color: var(--mut);
+  font-size: 13px;
+}
+
+.divider::before,
+.divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* PROMPT BIOMETRIA */
+.prompt-biometria {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--card);
+  border-radius: 20px 20px 0 0;
+  padding: 24px;
+  z-index: 200;
+  box-shadow: 0 -4px 20px rgba(0,0,0,0.15);
+  animation: slideUp 0.3s ease;
+}
+
+.prompt-biometria h3 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.prompt-biometria p {
+  margin: 0 0 20px;
+  color: var(--mut);
+  font-size: 14px;
+}
+
+.prompt-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.prompt-actions button {
+  flex: 1;
+  padding: 14px;
+  border-radius: 12px;
+  border: none;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-ativar {
+  background: var(--orange);
+  color: white;
+}
+
+.btn-depois {
+  background: var(--bg);
+  color: var(--txt);
+  border: 1px solid var(--border) !important;
+}
 
 </style>
