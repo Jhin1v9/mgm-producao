@@ -162,6 +162,23 @@
               </div>
             </div>
 
+            <div class="card alertas-card" v-if="alertasInteligentes.length > 0">
+              <div class="alertas-header">
+                <h3>Alertas Inteligentes</h3>
+                <span class="alertas-count">{{ alertasInteligentes.length }}</span>
+              </div>
+              <div class="alertas-lista">
+                <div v-for="(alerta, i) in alertasInteligentes" :key="i" class="alerta-item" :class="alerta.nivel" @click="alerta.acao && alerta.acao()">
+                  <component :is="alerta.icon" :size="18" class="alerta-icon" />
+                  <div class="alerta-content">
+                    <strong>{{ alerta.titulo }}</strong>
+                    <p>{{ alerta.descricao }}</p>
+                  </div>
+                  <span class="alerta-nivel">{{ alerta.nivel === 'critico' ? '!' : 'i' }}</span>
+                </div>
+              </div>
+            </div>
+
             <div class="card" v-if="tarefasAdmin.length > 0">
               <h3>Tarefas Pendentes</h3>
               <div class="tarefas-lista">
@@ -345,21 +362,98 @@
 
         <!-- CHAT -->
         <section v-if="secaoAtiva === 'chat'" class="section">
-          <div class="card chat-card">
-            <h3>Chat da Equipe</h3>
-            <div class="chat-mensagens">
-              <div v-for="m in chatMensagens" :key="m.id" class="chat-msg" :class="{ own: m.remetenteId === auth.user?.id }">
-                <div class="chat-bubble">
-                  <strong>{{ m.remetenteNome }}</strong>
-                  <p>{{ m.texto }}</p>
-                  <span class="chat-hora">{{ formatarHora(m.ts) }}</span>
+          <div class="chat-layout">
+            <!-- SIDEBAR CONVERSAS -->
+            <div class="card chat-sidebar" :class="{ hidden: conversaAberta }">
+              <div class="chat-sidebar-header">
+                <h3>Conversas</h3>
+                <span v-if="totalNaoLidas > 0" class="chat-badge">{{ totalNaoLidas }}</span>
+              </div>
+              <div class="chat-conversas">
+                <div v-for="c in conversas" :key="c.id" 
+                     class="chat-conversa" 
+                     :class="{ active: conversaAtiva === c.id }"
+                     @click="abrirConversa(c.id)">
+                  <div class="conversa-avatar">{{ c.nome.charAt(0) }}</div>
+                  <div class="conversa-info">
+                    <strong>{{ c.nome }}</strong>
+                    <span class="conversa-preview">{{ c.ultimaMsg || 'Sem mensagens' }}</span>
+                  </div>
+                  <div class="conversa-meta">
+                    <span v-if="c.hora" class="conversa-hora">{{ c.hora }}</span>
+                    <span v-if="c.naoLidas > 0" class="conversa-badge">{{ c.naoLidas }}</span>
+                  </div>
                 </div>
               </div>
             </div>
-            <div class="chat-input">
-              <input v-model="novaMensagem" @keyup.enter="enviarMensagem" placeholder="Digite uma mensagem...">
-              <button @click="enviarMensagem" class="btn-primary-sm">Enviar</button>
+
+            <!-- ÁREA DE MENSAGENS -->
+            <div class="card chat-main" :class="{ active: conversaAberta }">
+              <div class="chat-header">
+                <button @click="conversaAberta = false" class="chat-voltar">
+                  <ChevronLeft :size="20" />
+                </button>
+                <div class="chat-header-info">
+                  <h3>{{ conversaAtualNome }}</h3>
+                  <span v-if="digitando" class="chat-digitando">{{ digitandoNome }} está digitando...</span>
+                </div>
+              </div>
+
+              <div class="chat-mensagens" ref="chatContainer">
+                <div v-for="(m, i) in chatMensagensComData" :key="m.id">
+                  <div v-if="m.mostrarData" class="chat-data-sep">
+                    <span>{{ m.separadorData }}</span>
+                  </div>
+                  <div class="chat-msg" :class="{ own: m.remetenteId === auth.user?.id }">
+                    <div class="chat-avatar" v-if="m.remetenteId !== auth.user?.id">{{ m.remetenteNome?.charAt(0) }}</div>
+                    <div class="chat-bubble" :class="m.tipo">
+                      <div class="chat-bubble-header" v-if="m.remetenteId !== auth.user?.id">
+                        <strong>{{ m.remetenteNome }}</strong>
+                      </div>
+                      <p v-if="m.texto">{{ m.texto }}</p>
+                      <img v-if="m.foto" :src="m.foto" class="chat-img" @click="ampliarFoto(m.foto)">
+                      <div class="chat-bubble-footer">
+                        <span class="chat-hora">{{ formatarHora(m.ts) }}</span>
+                        <span v-if="m.remetenteId === auth.user?.id" class="chat-status" :class="m.status">
+                          {{ m.status === 'lido' ? '✓✓' : m.status === 'entregue' ? '✓✓' : '✓' }}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div v-if="digitando" class="chat-msg">
+                  <div class="chat-avatar">{{ digitandoNome?.charAt(0) }}</div>
+                  <div class="chat-bubble typing">
+                    <span class="typing-dot"></span>
+                    <span class="typing-dot"></span>
+                    <span class="typing-dot"></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="chat-input-area">
+                <input 
+                  v-model="novaMensagem" 
+                  @keyup.enter="enviarMensagem" 
+                  @input="onDigitando"
+                  placeholder="Digite uma mensagem..." 
+                  class="chat-input"
+                >
+                <input type="file" ref="fileInput" @change="enviarFoto" accept="image/*" style="display: none">
+                <button @click="$refs.fileInput.click()" class="chat-btn-icon" title="Enviar foto">
+                  <Camera :size="20" />
+                </button>
+                <button @click="enviarMensagem" class="chat-btn-send" :disabled="!novaMensagem.trim()">
+                  <Send :size="20" />
+                </button>
+              </div>
             </div>
+          </div>
+
+          <!-- MODAL FOTO -->
+          <div v-if="fotoAmpliada" class="modal-foto" @click="fotoAmpliada = null">
+            <img :src="fotoAmpliada" class="modal-foto-img">
+            <button class="modal-foto-close">×</button>
           </div>
         </section>
 
@@ -655,6 +749,88 @@ const mostrarAddUsuario = ref(false)
 const mostrarNovoPedido = ref(false)
 const mostrarImport = ref(false)
 const mostrarMaisMenu = ref(false)
+
+// ===== ALERTAS INTELIGENTES =====
+const configAlertas = ref({
+  metaMinima: 80,        // % mínima de eficiência
+  inatividadeMin: 30,    // minutos sem registro
+  mostrarAlertas: true
+})
+
+const alertasInteligentes = computed(() => {
+  if (!configAlertas.value.mostrarAlertas) return []
+  const lista = []
+  const hoje = new Date().toISOString().slice(0, 10)
+  const agora = Date.now()
+
+  // 1. Meta abaixo do mínimo
+  const eficiencia = producaoStore.metaPercentual || 0
+  if (eficiencia > 0 && eficiencia < configAlertas.value.metaMinima) {
+    lista.push({
+      tipo: 'meta',
+      nivel: 'critico',
+      icon: TrendingDown,
+      titulo: 'Meta abaixo do esperado',
+      descricao: `Eficiência em ${eficiencia}% (mínimo: ${configAlertas.value.metaMinima}%)`,
+      acao: () => { secaoAtiva.value = 'producao' }
+    })
+  }
+
+  // 2. Funcionário sem atividade
+  equipe.value.forEach(u => {
+    const ultimoReg = todosRegistros.value
+      .filter(r => r.dia === hoje && r.user_id === u.id)
+      .sort((a, b) => b.ts - a.ts)[0]
+
+    if (!ultimoReg) {
+      // Nenhum registro hoje
+      const loginAt = turnosStore.usuariosAtivos?.find(t => t.id === u.id)?.login_at
+      if (loginAt && (agora - loginAt) > configAlertas.value.inatividadeMin * 60000) {
+        lista.push({
+          tipo: 'inatividade',
+          nivel: 'aviso',
+          icon: Clock,
+          titulo: `${u.nome} sem registros`,
+          descricao: `Nenhuma produção desde o login (${Math.floor((agora - loginAt) / 60000)}min)`,
+          usuario: u
+        })
+      }
+    } else {
+      const minutosSemReg = Math.floor((agora - ultimoReg.ts) / 60000)
+      if (minutosSemReg > configAlertas.value.inatividadeMin) {
+        lista.push({
+          tipo: 'inatividade',
+          nivel: 'aviso',
+          icon: Clock,
+          titulo: `${u.nome} parado há ${minutosSemReg}min`,
+          descricao: `Último registro: ${ultimoReg.tipo} às ${formatarHora(ultimoReg.ts)}`,
+          usuario: u
+        })
+      }
+    }
+  })
+
+  // 3. Muitos defeitos seguidos
+  const ultimos10 = todosRegistros.value
+    .filter(r => r.dia === hoje)
+    .sort((a, b) => b.ts - a.ts)
+    .slice(0, 10)
+  const defeitosSeguidos = ultimos10.filter(r => r.tipo === 'defeito').length
+  if (defeitosSeguidos >= 3) {
+    lista.push({
+      tipo: 'qualidade',
+      nivel: 'critico',
+      icon: AlertTriangle,
+      titulo: 'Sequência de defeitos',
+      descricao: `${defeitosSeguidos} defeitos nos últimos ${ultimos10.length} registros`,
+      acao: () => { secaoAtiva.value = 'producao' }
+    })
+  }
+
+  return lista
+})
+
+const totalAlertasAtivos = computed(() => alertasInteligentes.value.length)
 const fabOpen = ref(false)
 
 // ===== BOTTOM TABS (mobile) =====
@@ -904,8 +1080,85 @@ const exportarCSV = () => {
   URL.revokeObjectURL(url)
 }
 const pedidos = computed(() => pedidosStore.pedidosPorPrioridade || [])
-const chatMensagens = computed(() => chatStore.mensagensConversaAtiva || [])
+// ===== CHAT MELHORADO =====
+const conversas = ref([
+  { id: 'geral', nome: 'Geral', ultimaMsg: '', naoLidas: 0, hora: '' },
+  { id: 'producao', nome: 'Produção', ultimaMsg: '', naoLidas: 0, hora: '' }
+])
+const conversaAtiva = ref('geral')
+const conversaAberta = ref(false)
 const novaMensagem = ref('')
+const digitando = ref(false)
+const digitandoNome = ref('')
+const fotoAmpliada = ref(null)
+const chatContainer = ref(null)
+
+const chatMensagens = computed(() => chatStore.mensagensConversaAtiva || [])
+
+const chatMensagensComData = computed(() => {
+  const hoje = new Date().toISOString().slice(0, 10)
+  const ontem = new Date(Date.now() - 86400000).toISOString().slice(0, 10)
+  let ultimaData = ''
+
+  return chatMensagens.value.map(m => {
+    const dataMsg = new Date(m.ts).toISOString().slice(0, 10)
+    let separador = ''
+    let mostrarData = false
+
+    if (dataMsg !== ultimaData) {
+      mostrarData = true
+      if (dataMsg === hoje) separador = 'Hoje'
+      else if (dataMsg === ontem) separador = 'Ontem'
+      else separador = dataMsg.split('-').reverse().join('/')
+      ultimaData = dataMsg
+    }
+
+    return { ...m, mostrarData, separadorData: separador }
+  })
+})
+
+const conversaAtualNome = computed(() => 
+  conversas.value.find(c => c.id === conversaAtiva.value)?.nome || 'Chat'
+)
+
+const totalNaoLidas = computed(() => 
+  conversas.value.reduce((sum, c) => sum + (c.naoLidas || 0), 0)
+)
+
+const abrirConversa = (id) => {
+  conversaAtiva.value = id
+  conversaAberta.value = true
+  const c = conversas.value.find(x => x.id === id)
+  if (c) c.naoLidas = 0
+}
+
+const onDigitando = () => {
+  digitando.value = true
+  digitandoNome.value = 'Alguém'
+  setTimeout(() => { digitando.value = false }, 2000)
+}
+
+const enviarFoto = (e) => {
+  const file = e.target.files[0]
+  if (!file) return
+  const reader = new FileReader()
+  reader.onload = (ev) => {
+    chatStore.enviarMensagem(conversaAtiva.value, '', auth.user.id, auth.user.nome, ev.target.result)
+  }
+  reader.readAsDataURL(file)
+  e.target.value = ''
+}
+
+const ampliarFoto = (url) => { fotoAmpliada.value = url }
+
+// Auto-scroll
+const scrollToBottom = () => {
+  setTimeout(() => {
+    if (chatContainer.value) {
+      chatContainer.value.scrollTop = chatContainer.value.scrollHeight
+    }
+  }, 100)
+}
 const dispositivos = computed(() => dispositivosStore.dispositivosAutorizados || [])
 const solicitacoesDispositivo = computed(() => dispositivosStore.solicitacoesPendentes || [])
 const logs = ref([])
@@ -999,8 +1252,9 @@ const logout = () => { auth.logout(); router.push('/login') }
 // ===== AÇÕES =====
 const enviarMensagem = async () => {
   if (!novaMensagem.value.trim()) return
-  await chatStore.enviarMensagem('geral', novaMensagem.value, auth.user.id, auth.user.nome)
+  await chatStore.enviarMensagem(conversaAtiva.value, novaMensagem.value, auth.user.id, auth.user.nome)
   novaMensagem.value = ''
+  scrollToBottom()
 }
 
 const concluirPedido = async (id) => {
@@ -1551,6 +1805,97 @@ onMounted(async () => {
   .bottom-bar { display: none; }
   .fab { display: none; }
   .fab-menu { display: none; }
+}
+
+
+/* ALERTAS INTELIGENTES */
+.alertas-card { border-left: 4px solid var(--orange); }
+.alertas-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.alertas-header h3 { margin: 0; font-size: 15px; }
+.alertas-count { background: var(--red); color: white; font-size: 11px; padding: 2px 8px; border-radius: 10px; font-weight: 600; }
+.alerta-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 8px; margin-bottom: 8px; cursor: pointer; transition: background 0.2s; }
+.alerta-item:hover { background: var(--bg); }
+.alerta-item.critico { background: #fef2f2; border-left: 3px solid var(--red); }
+.alerta-item.aviso { background: #fffbeb; border-left: 3px solid var(--yellow); }
+.alerta-icon { flex-shrink: 0; margin-top: 2px; }
+.alerta-item.critico .alerta-icon { color: var(--red); }
+.alerta-item.aviso .alerta-icon { color: var(--yellow); }
+.alerta-content { flex: 1; }
+.alerta-content strong { font-size: 13px; display: block; margin-bottom: 2px; }
+.alerta-content p { font-size: 12px; color: var(--mut); margin: 0; }
+.alerta-nivel { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+.alerta-item.critico .alerta-nivel { background: var(--red); color: white; }
+.alerta-item.aviso .alerta-nivel { background: var(--yellow); color: white; }
+
+
+/* CHAT MELHORADO */
+.chat-layout { display: grid; grid-template-columns: 300px 1fr; gap: 0; height: calc(100vh - 140px); }
+.chat-sidebar { border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; }
+.chat-sidebar.hidden { display: none; }
+.chat-sidebar-header { display: flex; align-items: center; justify-content: space-between; padding: 16px; border-bottom: 1px solid var(--border); }
+.chat-sidebar-header h3 { margin: 0; font-size: 16px; }
+.chat-badge { background: var(--red); color: white; font-size: 11px; padding: 2px 8px; border-radius: 10px; font-weight: 600; }
+.chat-conversas { flex: 1; overflow-y: auto; }
+.chat-conversa { display: flex; align-items: center; gap: 12px; padding: 12px 16px; cursor: pointer; border-bottom: 1px solid var(--border); transition: background 0.2s; }
+.chat-conversa:hover { background: var(--bg); }
+.chat-conversa.active { background: var(--bg); border-left: 3px solid var(--orange); }
+.conversa-avatar { width: 44px; height: 44px; border-radius: 50%; background: var(--orange); color: white; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 600; flex-shrink: 0; }
+.conversa-info { flex: 1; min-width: 0; }
+.conversa-info strong { display: block; font-size: 14px; margin-bottom: 2px; }
+.conversa-preview { font-size: 12px; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.conversa-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.conversa-hora { font-size: 11px; color: var(--mut); }
+.conversa-badge { background: var(--green); color: white; font-size: 10px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-weight: 600; }
+
+.chat-main { display: flex; flex-direction: column; overflow: hidden; }
+.chat-main.active { display: flex; }
+.chat-header { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.chat-voltar { display: none; background: none; border: none; cursor: pointer; color: var(--txt); padding: 4px; }
+.chat-header-info h3 { margin: 0; font-size: 15px; }
+.chat-digitando { font-size: 12px; color: var(--green); }
+
+.chat-mensagens { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.chat-data-sep { text-align: center; margin: 12px 0; }
+.chat-data-sep span { background: var(--bg); color: var(--mut); font-size: 11px; padding: 4px 12px; border-radius: 12px; }
+.chat-msg { display: flex; gap: 8px; align-items: flex-end; }
+.chat-msg.own { flex-direction: row-reverse; }
+.chat-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--blue); color: white; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; flex-shrink: 0; }
+.chat-bubble { max-width: 70%; padding: 10px 14px; border-radius: 16px; background: var(--bg); position: relative; }
+.chat-msg.own .chat-bubble { background: #dcf8c6; color: #1a1a1a; }
+.chat-bubble-header strong { font-size: 12px; color: var(--orange); display: block; margin-bottom: 4px; }
+.chat-bubble p { margin: 0; font-size: 14px; line-height: 1.4; word-break: break-word; }
+.chat-img { max-width: 200px; border-radius: 8px; margin-top: 6px; cursor: pointer; }
+.chat-bubble-footer { display: flex; align-items: center; gap: 4px; justify-content: flex-end; margin-top: 4px; }
+.chat-hora { font-size: 11px; color: var(--mut); }
+.chat-status { font-size: 11px; color: var(--mut); }
+.chat-status.lido { color: var(--blue); }
+.chat-bubble.typing { display: flex; gap: 4px; padding: 16px 20px; }
+.typing-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mut); animation: typing 1.4s infinite; }
+.typing-dot:nth-child(2) { animation-delay: 0.2s; }
+.typing-dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes typing { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-6px); } }
+
+.chat-input-area { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--border); background: var(--card); }
+.chat-input { flex: 1; padding: 12px 16px; border-radius: 24px; border: 1px solid var(--border); background: var(--bg); color: var(--txt); font-size: 14px; outline: none; }
+.chat-input:focus { border-color: var(--orange); }
+.chat-btn-icon { width: 44px; height: 44px; border-radius: 50%; border: none; background: var(--bg); color: var(--mut); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.chat-btn-icon:hover { background: var(--border); }
+.chat-btn-send { width: 44px; height: 44px; border-radius: 50%; border: none; background: var(--orange); color: white; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.chat-btn-send:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.modal-foto { position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 300; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.modal-foto-img { max-width: 90vw; max-height: 90vh; border-radius: 8px; }
+.modal-foto-close { position: absolute; top: 20px; right: 20px; width: 40px; height: 40px; border-radius: 50%; border: none; background: rgba(255,255,255,0.2); color: white; font-size: 24px; cursor: pointer; }
+
+/* RESPONSIVE CHAT */
+@media (max-width: 768px) {
+  .chat-layout { grid-template-columns: 1fr; height: calc(100vh - 180px); }
+  .chat-sidebar { display: flex; }
+  .chat-sidebar.hidden { display: none; }
+  .chat-main { display: none; }
+  .chat-main.active { display: flex; }
+  .chat-voltar { display: block; }
+  .chat-bubble { max-width: 85%; }
 }
 
 </style>
