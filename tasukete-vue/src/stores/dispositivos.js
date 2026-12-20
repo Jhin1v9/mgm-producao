@@ -200,7 +200,7 @@ export const useDispositivosStore = defineStore('dispositivos', {
             .eq('device_id', info.deviceId)
             .eq('user_id', usuarioId)
             .eq('ativo', true)
-            .single()
+            .maybeSingle()
 
           if (!error && data) {
             return { autorizado: true, dispositivo: data }

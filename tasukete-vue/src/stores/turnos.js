@@ -53,6 +53,15 @@ export const useTurnosStore = defineStore('turnos', {
     async getTurnoAberto() {
       return new Promise((resolve, reject) => {
         const request = indexedDB.open('tasukete', 9)
+        request.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains('turnos')) {
+            db.createObjectStore('turnos', { keyPath: 'id' });
+          }
+          if (!db.objectStoreNames.contains('turno_usuarios')) {
+            db.createObjectStore('turno_usuarios', { keyPath: 'id' });
+          }
+        }
         request.onsuccess = (e) => {
           const db = e.target.result
           const tx = db.transaction('turnos', 'readonly')
