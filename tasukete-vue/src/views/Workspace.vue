@@ -107,12 +107,15 @@
           <div class="dashboard-grid">
             <div class="card">
               <h3>Produção por Hora</h3>
-              <div class="chart-placeholder">
-                <div v-if="producaoPorHora.every(h => h === 0)" style="text-align:center;color:var(--mut);padding:40px 20px;font-size:14px">
+              <div class="chart-with-labels">
+                <div v-if="producaoPorHora.every(h => h.valor === 0)" style="text-align:center;color:var(--mut);padding:40px 20px;font-size:14px">
                   Sem registros de produção ainda hoje
                 </div>
                 <template v-else>
-                NaN
+                  <div v-for="(h, i) in producaoPorHora" :key="i" class="bar-wrapper">
+                    <div class="bar" :style="{height: h.valor+'%'}"></div>
+                    <span class="bar-label">{{ h.hora }}</span>
+                  </div>
                 </template>
               </div>
             </div>
@@ -128,17 +131,47 @@
             </div>
           </div>
 
-          <div class="card">
-            <h3>Atividade Recente</h3>
-            <div class="feed">
-              <div v-if="atividadeRecente.length === 0" style="text-align:center;color:var(--mut);padding:40px 20px;font-size:14px">
-                Nenhuma atividade registrada hoje
+          <div class="dashboard-grid">
+            <div class="card">
+              <h3>Atividade Recente</h3>
+              <div class="feed">
+                <div v-if="atividadeRecente.length === 0" style="text-align:center;color:var(--mut);padding:40px 20px;font-size:14px">
+                  Nenhuma atividade registrada hoje
+                </div>
+                <div v-else v-for="(item, i) in atividadeRecente" :key="i" class="feed-item">
+                  <component :is="item.icon" :size="18" class="feed-icon" :class="item.tipo" />
+                  <div class="feed-content">
+                    <p>{{ item.texto }}</p>
+                    <span class="feed-time">{{ item.hora }}</span>
+                  </div>
+                </div>
               </div>
-              <div v-else v-for="(item, i) in atividadeRecente" :key="i" class="feed-item">
-                <component :is="item.icon" :size="18" class="feed-icon" :class="item.tipo" />
-                <div class="feed-content">
-                  <p>{{ item.texto }}</p>
-                  <span class="feed-time">{{ item.hora }}</span>
+            </div>
+
+            <div class="card" v-if="alertasReais.length > 0">
+              <h3>Alertas</h3>
+              <div class="alertas-lista">
+                <div v-for="(alerta, i) in alertasReais" :key="i" class="alerta-item" :class="alerta.tipo">
+                  <component :is="alerta.icon" :size="18" class="alerta-icon" />
+                  <div class="alerta-content">
+                    <strong>{{ alerta.titulo }}</strong>
+                    <p>{{ alerta.descricao }}</p>
+                    <span class="alerta-hora">{{ alerta.hora }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card" v-if="tarefasAdmin.length > 0">
+              <h3>Tarefas Pendentes</h3>
+              <div class="tarefas-lista">
+                <div v-for="(tarefa, i) in tarefasAdmin" :key="i" class="tarefa-item">
+                  <component :is="tarefa.icon" :size="18" class="tarefa-icon" />
+                  <div class="tarefa-content">
+                    <strong>{{ tarefa.titulo }}</strong>
+                    <p>{{ tarefa.descricao }}</p>
+                  </div>
+                  <button @click="tarefa.acao" class="btn-acao">Resolver</button>
                 </div>
               </div>
             </div>
@@ -510,7 +543,7 @@ const stats = computed(() => ({
   alertas: pedidosStore.temPrioridadeAlta ? 1 : 0
 }))
 
-// Produção por hora — calculado dos registros reais
+// Produção por hora — calculado dos registros reais, com labels
 const producaoPorHora = computed(() => {
   const horas = Array(12).fill(0)
   const registros = producaoStore.registros?.filter(r => r.tipo === 'boa') || []
@@ -520,7 +553,77 @@ const producaoPorHora = computed(() => {
     if (idx >= 0 && idx < 12) horas[idx]++
   })
   const max = Math.max(...horas, 1)
-  return horas.map(v => Math.round((v / max) * 100))
+  return horas.map((v, i) => ({
+    hora: (i + 6) + 'h',
+    valor: Math.round((v / max) * 100),
+    total: v
+  }))
+})
+
+// Alertas reais: pedidos prioritários + paradas de produção
+const alertasReais = computed(() => {
+  const lista = []
+  // Pedidos prioritários
+  const pedidosUrgentes = pedidosStore.pedidos?.filter(p => p.prioridade === 'alta' && p.status !== 'concluido') || []
+  pedidosUrgentes.forEach(p => {
+    lista.push({
+      tipo: 'pedido',
+      icon: ClipboardList,
+      titulo: 'Pedido prioritário',
+      descricao: p.descricao || p.produto || 'Sem descrição',
+      hora: formatarHora(p.criado_em || p.ts)
+    })
+  })
+  // Paradas de produção
+  const paradas = producaoStore.registros?.filter(r => r.tipo === 'parada') || []
+  paradas.slice(0, 3).forEach(p => {
+    lista.push({
+      tipo: 'parada',
+      icon: ShieldCheck,
+      titulo: 'Parada registrada',
+      descricao: p.motivo || 'Sem motivo',
+      hora: formatarHora(p.ts)
+    })
+  })
+  return lista.slice(0, 5)
+})
+
+// Tarefas pendentes de administração
+const tarefasAdmin = computed(() => {
+  const tarefas = []
+  // Solicitações de dispositivos pendentes
+  const solicitacoes = dispositivosStore.solicitacoesPendentes || []
+  solicitacoes.forEach(s => {
+    tarefas.push({
+      tipo: 'dispositivo',
+      icon: Smartphone,
+      titulo: 'Autorizar dispositivo',
+      descricao: s.usuarioNome || s.usuarioId || 'Usuário desconhecido',
+      acao: () => aprovarDispositivo(s)
+    })
+  })
+  // Pedidos pendentes de aprovação
+  const pendentes = pedidosStore.pedidos?.filter(p => p.status === 'pendente') || []
+  pendentes.slice(0, 3).forEach(p => {
+    tarefas.push({
+      tipo: 'pedido',
+      icon: Package,
+      titulo: 'Aprovar pedido',
+      descricao: p.descricao || p.produto || 'Sem descrição',
+      acao: () => console.log('Aprovar pedido:', p.id)
+    })
+  })
+  // Usuários sem turno aberto (se houver equipe mas ninguém ativo)
+  if (equipe.length > 0 && turnosStore.usuariosAtivos.length === 0) {
+    tarefas.push({
+      tipo: 'turno',
+      icon: Users,
+      titulo: 'Iniciar turno',
+      descricao: 'Nenhum operário com turno aberto',
+      acao: () => turnosStore.inicializarTurno(auth.user?.id)
+    })
+  }
+  return tarefas.slice(0, 4)
 })
 
 // Mesas — mapeadas dos usuários ativos no turno
@@ -946,4 +1049,41 @@ onMounted(async () => {
   .disp-item { flex-wrap: wrap; }
   .pedido-footer { flex-wrap: wrap; gap: 8px; }
 }
+
+/* CHART COM LABELS */
+.chart-with-labels { display: flex; align-items: flex-end; gap: 6px; height: 140px; padding-bottom: 20px; position: relative; }
+.bar-wrapper { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; }
+.bar-wrapper .bar { width: 100%; background: var(--orange); border-radius: 4px 4px 0 0; opacity: 0.8; transition: height 0.3s; }
+.bar-wrapper .bar:hover { opacity: 1; }
+.bar-label { font-size: 10px; color: var(--mut); margin-top: 4px; position: absolute; bottom: 0; }
+
+/* ALERTAS */
+.alertas-lista { display: flex; flex-direction: column; gap: 10px; }
+.alerta-item { display: flex; gap: 12px; padding: 12px; border-radius: 8px; background: var(--bg); border-left: 3px solid var(--orange); }
+.alerta-item.pedido { border-left-color: var(--red); }
+.alerta-item.parada { border-left-color: var(--yellow); }
+.alerta-icon { flex-shrink: 0; margin-top: 2px; }
+.alerta-item.pedido .alerta-icon { color: var(--red); }
+.alerta-item.parada .alerta-icon { color: var(--yellow); }
+.alerta-content { flex: 1; }
+.alerta-content strong { font-size: 13px; display: block; margin-bottom: 2px; }
+.alerta-content p { font-size: 12px; color: var(--mut); margin: 0 0 4px; }
+.alerta-hora { font-size: 11px; color: var(--mut); }
+
+/* TAREFAS */
+.tarefas-lista { display: flex; flex-direction: column; gap: 10px; }
+.tarefa-item { display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: 8px; background: var(--bg); }
+.tarefa-icon { flex-shrink: 0; color: var(--blue); }
+.tarefa-content { flex: 1; }
+.tarefa-content strong { font-size: 13px; display: block; margin-bottom: 2px; }
+.tarefa-content p { font-size: 12px; color: var(--mut); margin: 0; }
+.btn-acao { padding: 6px 12px; border-radius: 6px; border: none; background: var(--orange); color: white; font-size: 12px; cursor: pointer; }
+.btn-acao:hover { opacity: 0.9; }
+
+/* DASHBOARD GRID 2 COLUNAS */
+.dashboard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+@media (max-width: 768px) {
+  .dashboard-grid { grid-template-columns: 1fr; }
+}
+
 </style>
