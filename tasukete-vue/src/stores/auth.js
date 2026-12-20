@@ -37,16 +37,34 @@ export const useAuthStore = defineStore('auth', {
   },
 
   actions: {
-    async login(matricula) {
+    async login(matricula, senha = null) {
       // Normalizar matrícula
       const mat = String(matricula).replace(/^0+/, '').trim()
       const matRaw = String(matricula).trim()
+
+      // Verificar bloqueio por tentativas
+      if (this.tentativasLogin >= 5) {
+        throw new Error('Muitas tentativas. Aguarde 5 minutos.')
+      }
 
       // Tentar login via Supabase primeiro (com matricula CRUA - signIn tenta 0801 e 801)
       if (useSupabase) {
         try {
           const user = await signInWithMatricula(matRaw)
           if (user) {
+            // Validar senha se o usuário tiver uma cadastrada
+            if (user.senha_hash && senha) {
+              const { verificarSenha } = await import('../lib/hash')
+              const senhaValida = await verificarSenha(senha, user.senha_hash, user.senha_salt)
+              if (!senhaValida) {
+                this.tentativasLogin++
+                throw new Error('Senha incorreta')
+              }
+              this.tentativasLogin = 0
+            } else if (user.senha_hash && !senha) {
+              this.tentativasLogin++
+              throw new Error('Senha obrigatória')
+            }
             this.user = user
             this.sessao = { 
               userId: user.id, 
@@ -273,3 +291,4 @@ export const useAuthStore = defineStore('auth', {
     }
   }
 })
+
