@@ -141,6 +141,32 @@ export const useProducaoStore = defineStore('producao', {
       })
     },
 
+    async carregarTodosRegistros() {
+      // Tenta Supabase primeiro (cross-device)
+      if (useSupabase) {
+        try {
+          const { data, error } = await supabase
+            .from('producao')
+            .select('*')
+            .order('ts', { ascending: false })
+            .limit(500)
+          if (!error && data) {
+            this.registros = data
+            this.producaoHoje = data.filter(r => r.dia === new Date().toISOString().slice(0, 10) && r.tipo === 'boa').length
+            this.contadores = {
+              boa: data.filter(r => r.dia === new Date().toISOString().slice(0, 10) && r.tipo === 'boa').length,
+              defeito: data.filter(r => r.dia === new Date().toISOString().slice(0, 10) && r.tipo === 'defeito').length,
+              retrabalho: data.filter(r => r.dia === new Date().toISOString().slice(0, 10) && r.tipo === 'retrabalho').length,
+              parada: data.filter(r => r.dia === new Date().toISOString().slice(0, 10) && r.tipo === 'parada').length
+            }
+            return data
+          }
+        } catch (e) { console.log('[PROD] Supabase falhou:', e.message) }
+      }
+      // Fallback IndexedDB
+      return this.carregarRegistrosHoje()
+    },
+
     getTurnoAtual() {
       const h = new Date().getHours()
       if (h >= 6 && h < 14) return 'matutino'
