@@ -538,32 +538,111 @@
         </section>
 
         <!-- DISPOSITIVOS -->
-        <section v-if="secaoAtiva === 'dispositivos'" class="section">
-          <div class="card">
-            <h3>Dispositivos Autorizados</h3>
-            <div class="dispositivos-lista">
-              <div v-for="d in dispositivos" :key="d.deviceId" class="disp-item">
-                <DeviceIcon :tipo="d.tipo" :size="40" :soldando="false" />
-                <div class="disp-info">
-                  <strong>{{ d.nomeAmigavel }}</strong>
-                  <span class="mono">{{ d.ip }}</span>
-                  <span>{{ d.usuarioNome }}</span>
+                <section v-if="secaoAtiva === 'dispositivos'" class="section">
+          <!-- SOLICITAÇÕES PENDENTES -->
+          <div class="card" v-if="solicitacoesPendentes.length > 0">
+            <div class="card-header">
+              <h3>Solicitações Pendentes ({{ solicitacoesPendentes.length }})</h3>
+            </div>
+            <div class="solicitacoes-lista">
+              <div v-for="sol in solicitacoesPendentes" :key="sol.id" class="solicitacao-item">
+                <div class="sol-icon" :class="sol.tipo">
+                  <Smartphone v-if="sol.tipo === 'novo'" :size="24" />
+                  <RefreshCw v-else-if="sol.tipo === 'troca'" :size="24" />
+                  <Unlock v-else :size="24" />
                 </div>
-                <span class="disp-status" :class="{ online: d.online }">{{ d.online ? 'Online' : 'Offline' }}</span>
-                <button @click="revogarDispositivo(d.deviceId)" class="btn-icon danger"><Trash2 :size="16" /></button>
+                <div class="sol-info">
+                  <strong>{{ sol.tipo === 'novo' ? 'Novo dispositivo' : sol.tipo === 'troca' ? 'Troca de dispositivo' : 'Solicitação de desbloqueio' }}</strong>
+                  <span class="sol-usuario">{{ getNomeUsuario(sol.user_id) }}</span>
+                  <span class="sol-hardware">{{ sol.hardware }}</span>
+                  <span class="sol-ip">IP: {{ sol.ip }}</span>
+                  <span v-if="sol.mensagem" class="sol-msg">"{{ sol.mensagem }}"</span>
+                  <span class="sol-data">{{ formatarData(sol.criado_em) }}</span>
+                </div>
+                <div class="sol-acoes">
+                  <button @click="aceitarSolicitacao(sol.id)" class="btn-success-sm">Aceitar</button>
+                  <button @click="abrirModalRecusar(sol.id)" class="btn-danger-sm">Recusar</button>
+                </div>
               </div>
             </div>
           </div>
-          <div class="card" v-if="solicitacoesDispositivo.length">
-            <h3>Solicitações Pendentes</h3>
-            <div v-for="s in solicitacoesDispositivo" :key="s.id" class="solic-item">
-              <div class="solic-info">
-                <strong>{{ s.usuarioNome }}</strong>
-                <span>{{ s.info?.nomeAmigavel }}</span>
-                <span class="mono">{{ s.info?.ip }}</span>
+
+          <!-- DISPOSITIVOS AUTORIZADOS -->
+          <div class="card">
+            <div class="card-header">
+              <h3>Dispositivos Autorizados ({{ dispositivosAutorizados.length }})</h3>
+            </div>
+            <div class="dispositivos-lista">
+              <div v-if="dispositivosAutorizados.length === 0" class="empty-state">
+                Nenhum dispositivo autorizado
               </div>
-              <button @click="aprovarDispositivo(s)" class="btn-sm green"><Check :size="14" /> Aprovar</button>
-              <button @click="rejeitarDispositivo(s)" class="btn-sm red"><X :size="14" /> Rejeitar</button>
+              <div v-for="d in dispositivosAutorizados" :key="d.id" class="disp-item">
+                <div class="disp-icon">
+                  <Smartphone :size="32" />
+                </div>
+                <div class="disp-info">
+                  <strong>{{ d.nome || 'Dispositivo' }}</strong>
+                  <span class="disp-usuario">{{ getNomeUsuario(d.user_id) }}</span>
+                  <span class="disp-detail">IP: {{ d.ip }}</span>
+                  <span class="disp-detail">FP: {{ d.fingerprint?.slice(0, 16) }}...</span>
+                  <span class="disp-detail">{{ d.hardware }}</span>
+                  <span class="disp-detail">Último acesso: {{ formatarData(d.autorizado_em) }}</span>
+                </div>
+                <div class="disp-acoes">
+                  <button @click="abrirModalBloquear(d.id)" class="btn-warning-sm">Bloquear</button>
+                  <button @click="removerDispositivo(d.id)" class="btn-icon danger"><Trash2 :size="16" /></button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- DISPOSITIVOS BLOQUEADOS -->
+          <div class="card" v-if="dispositivosBloqueados.length > 0">
+            <div class="card-header">
+              <h3>Bloqueados ({{ dispositivosBloqueados.length }})</h3>
+            </div>
+            <div class="dispositivos-lista">
+              <div v-for="d in dispositivosBloqueados" :key="d.id" class="disp-item bloqueado">
+                <div class="disp-icon bloqueado">
+                  <Smartphone :size="32" />
+                </div>
+                <div class="disp-info">
+                  <strong>{{ d.nome || 'Dispositivo' }}</strong>
+                  <span class="disp-usuario">{{ getNomeUsuario(d.user_id) }}</span>
+                  <span class="disp-detail">IP: {{ d.ip }}</span>
+                  <span class="disp-motivo">Motivo: {{ d.motivo_bloqueio }}</span>
+                  <span class="disp-detail">Bloqueado em: {{ formatarData(d.bloqueado_em) }}</span>
+                </div>
+                <div class="disp-acoes">
+                  <button @click="desbloquearDispositivo(d.id)" class="btn-success-sm">Desbloquear</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- MODAL BLOQUEAR -->
+          <div v-if="modalBloquear.aberto" class="modal-overlay" @click="modalBloquear.aberto = false">
+            <div class="modal" @click.stop>
+              <h3>Bloquear Dispositivo</h3>
+              <p>Motivo do bloqueio (opcional):</p>
+              <textarea v-model="modalBloquear.motivo" rows="3" placeholder="Ex: Perda do aparelho, suspeita de acesso não autorizado..."></textarea>
+              <div class="modal-acoes">
+                <button @click="modalBloquear.aberto = false" class="btn-secondary">Cancelar</button>
+                <button @click="confirmarBloquear" class="btn-danger">Bloquear</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- MODAL RECUSAR -->
+          <div v-if="modalRecusar.aberto" class="modal-overlay" @click="modalRecusar.aberto = false">
+            <div class="modal" @click.stop>
+              <h3>Recusar Solicitação</h3>
+              <p>Mensagem para o usuário (opcional):</p>
+              <textarea v-model="modalRecusar.mensagem" rows="3" placeholder="Ex: Por favor, vá até o escritório para verificação..."></textarea>
+              <div class="modal-acoes">
+                <button @click="modalRecusar.aberto = false" class="btn-secondary">Cancelar</button>
+                <button @click="confirmarRecusar" class="btn-danger">Recusar</button>
+              </div>
             </div>
           </div>
         </section>
@@ -1332,6 +1411,84 @@ const confirmarWizardPedido = async () => {
     criadoEm: Date.now()
   })
   wizardPedido.value.aberto = false
+}
+
+// ===== ADMINISTRAÇÃO DE DISPOSITIVOS =====
+const modalBloquear = ref({ aberto: false, dispositivoId: null, motivo: '' })
+const modalRecusar = ref({ aberto: false, solicitacaoId: null, mensagem: '' })
+
+const getNomeUsuario = (userId) => {
+  const u = equipe.value.find(e => e.id === userId)
+  return u?.nome || 'Usuário desconhecido'
+}
+
+const formatarData = (ts) => {
+  if (!ts) return '—'
+  return new Date(ts).toLocaleString('pt-BR', { 
+    day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' 
+  })
+}
+
+const abrirModalBloquear = (dispositivoId) => {
+  modalBloquear.value = { aberto: true, dispositivoId, motivo: '' }
+}
+
+const confirmarBloquear = async () => {
+  const result = await dispositivosStore.bloquearDispositivo(
+    modalBloquear.value.dispositivoId,
+    modalBloquear.value.motivo
+  )
+  if (result.success) {
+    modalBloquear.value.aberto = false
+    mostrarToast('Dispositivo bloqueado')
+  } else {
+    mostrarToast('Erro: ' + result.error)
+  }
+}
+
+const desbloquearDispositivo = async (dispositivoId) => {
+  const result = await dispositivosStore.desbloquearDispositivo(dispositivoId)
+  if (result.success) {
+    mostrarToast('Dispositivo desbloqueado')
+  } else {
+    mostrarToast('Erro: ' + result.error)
+  }
+}
+
+const abrirModalRecusar = (solicitacaoId) => {
+  modalRecusar.value = { aberto: true, solicitacaoId, mensagem: '' }
+}
+
+const confirmarRecusar = async () => {
+  const result = await dispositivosStore.recusarSolicitacao(
+    modalRecusar.value.solicitacaoId,
+    modalRecusar.value.mensagem
+  )
+  if (result.success) {
+    modalRecusar.value.aberto = false
+    mostrarToast('Solicitação recusada')
+  } else {
+    mostrarToast('Erro: ' + result.error)
+  }
+}
+
+const aceitarSolicitacao = async (solicitacaoId) => {
+  const result = await dispositivosStore.aceitarSolicitacao(solicitacaoId, null)
+  if (result.success) {
+    mostrarToast('Solicitação aceita')
+  } else {
+    mostrarToast('Erro: ' + result.error)
+  }
+}
+
+const removerDispositivo = async (dispositivoId) => {
+  if (!confirm('Remover este dispositivo permanentemente?')) return
+  const result = await dispositivosStore.removerDispositivo(dispositivoId)
+  if (result.success) {
+    mostrarToast('Dispositivo removido')
+  } else {
+    mostrarToast('Erro: ' + result.error)
+  }
 }
 
 const fabAcao = (tipo) => {
@@ -2506,5 +2663,48 @@ onMounted(async () => {
   .brand-sub { font-size: 9px; }
   .fanuc-arm { width: 36px; height: 36px; }
 }
+
+
+/* ADMINISTRAÇÃO DE DISPOSITIVOS */
+.solicitacoes-lista { display: flex; flex-direction: column; gap: 12px; }
+.solicitacao-item { display: flex; gap: 16px; padding: 16px; background: var(--bg); border-radius: 12px; border-left: 4px solid var(--orange); }
+.sol-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.sol-icon.novo { background: #dbeafe; color: var(--blue); }
+.sol-icon.troca { background: #fef3c7; color: var(--yellow); }
+.sol-icon.desbloqueio { background: #fee2e2; color: var(--red); }
+.sol-info { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.sol-info strong { font-size: 14px; }
+.sol-usuario { font-size: 13px; color: var(--orange); font-weight: 600; }
+.sol-hardware { font-size: 12px; color: var(--mut); }
+.sol-ip { font-size: 11px; color: var(--mut); font-family: monospace; }
+.sol-msg { font-size: 12px; font-style: italic; color: var(--txt); padding: 6px; background: var(--card); border-radius: 6px; margin-top: 4px; }
+.sol-data { font-size: 11px; color: var(--mut); margin-top: 4px; }
+.sol-acoes { display: flex; flex-direction: column; gap: 8px; justify-content: center; }
+.btn-success-sm { padding: 8px 16px; border-radius: 8px; border: none; background: var(--green); color: white; font-size: 12px; font-weight: 600; cursor: pointer; }
+.btn-danger-sm { padding: 8px 16px; border-radius: 8px; border: none; background: var(--red); color: white; font-size: 12px; font-weight: 600; cursor: pointer; }
+.btn-warning-sm { padding: 8px 16px; border-radius: 8px; border: none; background: var(--yellow); color: white; font-size: 12px; font-weight: 600; cursor: pointer; }
+
+.dispositivos-lista { display: flex; flex-direction: column; gap: 12px; }
+.disp-item { display: flex; gap: 16px; padding: 16px; background: var(--bg); border-radius: 12px; align-items: flex-start; }
+.disp-item.bloqueado { opacity: 0.7; border-left: 4px solid var(--red); }
+.disp-icon { width: 48px; height: 48px; border-radius: 12px; background: var(--card); display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--orange); }
+.disp-icon.bloqueado { color: var(--red); }
+.disp-info { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.disp-info strong { font-size: 14px; }
+.disp-usuario { font-size: 13px; color: var(--orange); font-weight: 600; }
+.disp-detail { font-size: 11px; color: var(--mut); font-family: monospace; }
+.disp-motivo { font-size: 12px; color: var(--red); font-style: italic; }
+.disp-acoes { display: flex; gap: 8px; align-items: center; }
+.empty-state { text-align: center; color: var(--mut); padding: 40px; font-size: 14px; }
+
+/* MODAIS */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 300; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.modal { width: 100%; max-width: 400px; background: var(--card); border-radius: 16px; padding: 24px; }
+.modal h3 { margin: 0 0 12px; font-size: 18px; }
+.modal p { margin: 0 0 12px; color: var(--mut); font-size: 14px; }
+.modal textarea { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--txt); font-size: 14px; resize: vertical; }
+.modal-acoes { display: flex; gap: 12px; margin-top: 16px; }
+.modal-acoes button { flex: 1; padding: 12px; border-radius: 8px; border: none; font-size: 14px; font-weight: 600; cursor: pointer; }
+.btn-danger { background: var(--red); color: white; }
 
 </style>
