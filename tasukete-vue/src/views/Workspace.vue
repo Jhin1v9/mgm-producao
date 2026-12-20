@@ -623,6 +623,7 @@
                   <span class="disp-detail">Último acesso: {{ formatarData(d.autorizado_em) }}</span>
                 </div>
                 <div class="disp-acoes">
+                  <button @click="abrirModalEditarDispositivo(d)" class="btn-icon" title="Editar"><Edit2 :size="16" /></button>
                   <button @click="abrirModalBloquear(d.id)" class="btn-warning-sm">Bloquear</button>
                   <button @click="removerDispositivo(d.id)" class="btn-icon danger"><Trash2 :size="16" /></button>
                 </div>
@@ -1368,6 +1369,37 @@
       </div>
     </div>
 
+
+    <!-- MODAL EDITAR DISPOSITIVO -->
+    <div v-if="mostrarEditDisp" class="modal-overlay" @click="mostrarEditDisp = false">
+      <div class="modal" @click.stop>
+        <h3>Editar Dispositivo</h3>
+        <div class="form-group">
+          <label>Nome do dispositivo</label>
+          <input v-model="formEditDisp.nome" type="text" placeholder="Ex: iPhone 15 do Abner">
+        </div>
+        <div class="form-group">
+          <label>Usuário vinculado</label>
+          <select v-model="formEditDisp.user_id">
+            <option value="">— Sem usuário —</option>
+            <option v-for="u in equipe" :key="u.id" :value="u.id">{{ u.nome }}</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select v-model="formEditDisp.status">
+            <option value="autorizado">Autorizado</option>
+            <option value="bloqueado">Bloqueado</option>
+            <option value="pendente">Pendente</option>
+          </select>
+        </div>
+        <div class="modal-acoes">
+          <button @click="mostrarEditDisp = false" class="btn-secondary">Cancelar</button>
+          <button @click="salvarEdicaoDispositivo" class="btn-primary">Salvar</button>
+        </div>
+      </div>
+    </div>
+
     <!-- MODAIS -->
     <!-- (adicionar conforme necessário) -->
   </div>
@@ -1659,6 +1691,52 @@ const confirmarWizardPedido = async () => {
     criadoEm: Date.now()
   })
   wizardPedido.value.aberto = false
+}
+
+// ===== ADMINISTRAÇÃO DE DISPOSITIVOS =====
+// Editar dispositivo
+const mostrarEditDisp = ref(false)
+const dispositivoEditando = ref(null)
+const formEditDisp = ref({ nome: '', user_id: '', status: 'autorizado' })
+
+const abrirModalEditarDispositivo = (d) => {
+  dispositivoEditando.value = d
+  formEditDisp.value = {
+    nome: d.nome || '',
+    user_id: d.user_id || '',
+    status: d.status || 'autorizado'
+  }
+  mostrarEditDisp.value = true
+}
+
+const salvarEdicaoDispositivo = async () => {
+  try {
+    const { error } = await supabase
+      .from('dispositivos')
+      .update({
+        nome: formEditDisp.value.nome,
+        user_id: formEditDisp.value.user_id || null,
+        status: formEditDisp.value.status
+      })
+      .eq('id', dispositivoEditando.value.id)
+
+    if (error) throw error
+
+    // Atualizar local
+    const idx = dispositivosStore.dispositivos.findIndex(d => d.id === dispositivoEditando.value.id)
+    if (idx > -1) {
+      dispositivosStore.dispositivos[idx] = { 
+        ...dispositivosStore.dispositivos[idx], 
+        ...formEditDisp.value 
+      }
+    }
+
+    mostrarEditDisp.value = false
+    mostrarToast('Dispositivo atualizado!')
+    logsStore.registrarLog('editar_dispositivo', formEditDisp.value.nome)
+  } catch (e) {
+    mostrarToast('Erro: ' + e.message, 'erro')
+  }
 }
 
 // ===== ADMINISTRAÇÃO DE DISPOSITIVOS =====
