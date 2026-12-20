@@ -831,6 +831,107 @@
           </div>
         </section>
 
+        <!-- SETUP INTELIGENTE -->
+        <section v-if="secaoAtiva === 'setup'" class="section">
+          <!-- RESUMO GERAL -->
+          <div class="stats-grid">
+            <div class="stat-card">
+              <span class="stat-label">Total Setups</span>
+              <span class="stat-value">{{ setupStore.totalSetups }}</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Valeram a Pena</span>
+              <span class="stat-value green">{{ setupStore.setupsQueValeram }}</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Neutros</span>
+              <span class="stat-value yellow">{{ setupStore.setupsNeutros }}</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Não Adiantaram</span>
+              <span class="stat-value red">{{ setupStore.setupsNaoValeram }}</span>
+            </div>
+          </div>
+
+          <!-- TEMPO TOTAL -->
+          <div class="card">
+            <div class="setup-total-tempo">
+              <span>⏱️ Tempo total investido em setups:</span>
+              <strong>{{ Math.round(setupStore.tempoTotalSetup / 60000) }} minutos</strong>
+            </div>
+          </div>
+
+          <!-- BOTÃO DETECTAR AUTOMÁTICO -->
+          <div class="card">
+            <button @click="detectarSetups" class="btn-primary btn-full">
+              🔍 Detectar Setups Automaticamente
+            </button>
+            <p class="setup-hint">Busca paradas com motivo de setup/ajuste nos registros</p>
+          </div>
+
+          <!-- LISTA DE SETUPS -->
+          <div class="card">
+            <h3>Análise de Setups</h3>
+            <div class="setups-lista">
+              <div v-if="setupStore.setups.length === 0" class="setup-empty">
+                Nenhum setup registrado ainda
+              </div>
+              <div v-for="setup in setupStore.setupsComAnalise" :key="setup.id" class="setup-card" :class="setup.analise?.veredito">
+                <div class="setup-header">
+                  <div class="setup-info">
+                    <strong>{{ setup.motivo }}</strong>
+                    <span>{{ setup.user_nome }} — {{ setup.robo }}</span>
+                    <span>{{ formatarData(setup.inicio) }}</span>
+                  </div>
+                  <div class="setup-tempo">
+                    <span class="setup-duracao">{{ Math.round(setup.duracao / 60000) }}min</span>
+                  </div>
+                </div>
+
+                <!-- ANÁLISE ANTES/DEPOIS -->
+                <div v-if="setup.analise" class="setup-analise">
+                  <div class="setup-comparacao">
+                    <div class="setup-lado antes">
+                      <span class="setup-lado-label">ANTES</span>
+                      <span class="setup-lado-valor">{{ setup.analise.qualidadeAntes }}%</span>
+                      <span class="setup-lado-detail">{{ setup.analise.antes.total }} peças</span>
+                    </div>
+                    <div class="setup-seta">
+                      <span v-if="setup.analise.melhoria > 0">📈 +{{ setup.analise.melhoria }}%</span>
+                      <span v-else-if="setup.analise.melhoria < 0">📉 {{ setup.analise.melhoria }}%</span>
+                      <span v-else>➡️ {{ setup.analise.melhoria }}%</span>
+                    </div>
+                    <div class="setup-lado depois">
+                      <span class="setup-lado-label">DEPOIS</span>
+                      <span class="setup-lado-valor">{{ setup.analise.qualidadeDepois }}%</span>
+                      <span class="setup-lado-detail">{{ setup.analise.depois.total }} peças</span>
+                    </div>
+                  </div>
+
+                  <!-- VEREDITO -->
+                  <div class="setup-veredito" :class="setup.analise.cor">
+                    <span class="setup-veredito-icone">{{ setup.analise.icone }}</span>
+                    <span class="setup-veredito-texto">{{ setup.analise.mensagem }}</span>
+                  </div>
+
+                  <!-- DETALHES -->
+                  <div class="setup-detalhes">
+                    <div class="setup-detalhe">
+                      <span>Boas: {{ setup.analise.antes.boas }} → {{ setup.analise.depois.boas }}</span>
+                    </div>
+                    <div class="setup-detalhe">
+                      <span>Defeitos: {{ setup.analise.antes.defeitos }} → {{ setup.analise.depois.defeitos }}</span>
+                    </div>
+                    <div class="setup-detalhe">
+                      <span>Retrabalho: {{ setup.analise.antes.retrabalhos }} → {{ setup.analise.depois.retrabalhos }}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <!-- HORAS -->
         <section v-if="secaoAtiva === 'horas'" class="section">
           <!-- FILTRO -->
@@ -1285,6 +1386,7 @@ import FanucLogo from '../components/FanucLogo.vue'
 import { supabase } from '../lib/supabase'
 import { useLogsStore } from '../stores/logs'
 import { useHorasStore } from '../stores/horas'
+import { useSetupStore } from '../stores/setup'
 import DeviceIcon from '../components/DeviceIcon.vue'
 import ThemeToggle from '../components/ThemeToggle.vue'
 import { 
@@ -1302,6 +1404,7 @@ const dispositivosStore = useDispositivosStore()
 const turnosStore = useTurnosStore()
 const logsStore = useLogsStore()
 const horasStore = useHorasStore()
+const setupStore = useSetupStore()
 
 const sidebarOpen = ref(false)
 const secaoAtiva = ref('visao')
@@ -1718,6 +1821,12 @@ const registrarSaidaTurno = async () => {
   await horasStore.registrarSaida(turnoAbertoAtual.value.id)
   mostrarToast('Saída registrada!')
   logsStore.registrarLog('registrar_saida', 'Turno fechado')
+}
+
+const detectarSetups = () => {
+  setupStore.detectarSetupsAutomaticos()
+  mostrarToast('Setups detectados!')
+  logsStore.registrarLog('detectar_setups', setupStore.totalSetups + ' setups encontrados')
 }
 
 const fabAcao = (tipo) => {
@@ -3222,5 +3331,41 @@ onMounted(async () => {
 .turno-atual strong { display: block; font-size: 15px; }
 .turno-atual span { font-size: 13px; color: var(--mut); }
 .btn-full { width: 100%; padding: 16px; font-size: 16px; }
+
+
+/* SETUP INTELIGENTE */
+.setup-total-tempo { display: flex; justify-content: space-between; align-items: center; padding: 16px; background: var(--bg); border-radius: 10px; font-size: 14px; }
+.setup-total-tempo strong { font-size: 18px; color: var(--orange); }
+.setup-hint { text-align: center; color: var(--mut); font-size: 12px; margin-top: 8px; }
+.setups-lista { display: flex; flex-direction: column; gap: 16px; }
+.setup-empty { text-align: center; color: var(--mut); padding: 40px; font-size: 14px; }
+.setup-card { background: var(--bg); border-radius: 12px; padding: 16px; border-left: 4px solid var(--border); }
+.setup-card.valeu { border-left-color: var(--green); }
+.setup-card.neutro { border-left-color: var(--yellow); }
+.setup-card.nao_valeu { border-left-color: var(--red); }
+.setup-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+.setup-info { display: flex; flex-direction: column; gap: 4px; }
+.setup-info strong { font-size: 14px; }
+.setup-info span { font-size: 12px; color: var(--mut); }
+.setup-duracao { font-size: 20px; font-weight: 700; color: var(--orange); }
+.setup-analise { margin-top: 12px; }
+.setup-comparacao { display: grid; grid-template-columns: 1fr auto 1fr; gap: 16px; align-items: center; margin-bottom: 12px; }
+.setup-lado { text-align: center; padding: 12px; background: var(--card); border-radius: 10px; }
+.setup-lado.antes { border: 2px solid var(--red); }
+.setup-lado.depois { border: 2px solid var(--green); }
+.setup-lado-label { display: block; font-size: 10px; color: var(--mut); text-transform: uppercase; margin-bottom: 4px; }
+.setup-lado-valor { display: block; font-size: 28px; font-weight: 700; }
+.setup-lado.antes .setup-lado-valor { color: var(--red); }
+.setup-lado.depois .setup-lado-valor { color: var(--green); }
+.setup-lado-detail { display: block; font-size: 11px; color: var(--mut); margin-top: 4px; }
+.setup-seta { text-align: center; font-size: 16px; font-weight: 700; }
+.setup-veredito { display: flex; align-items: flex-start; gap: 10px; padding: 12px; border-radius: 8px; margin-bottom: 12px; }
+.setup-veredito.green { background: #dcfce7; color: #166534; }
+.setup-veredito.yellow { background: #fef9c3; color: #854d0e; }
+.setup-veredito.red { background: #fee2e2; color: #991b1b; }
+.setup-veredito-icone { font-size: 20px; flex-shrink: 0; }
+.setup-veredito-texto { font-size: 13px; font-weight: 600; line-height: 1.4; }
+.setup-detalhes { display: flex; gap: 16px; flex-wrap: wrap; }
+.setup-detalhe { font-size: 12px; color: var(--mut); }
 
 </style>
