@@ -14,6 +14,7 @@ import Dispositivos from '../views/Dispositivos.vue'
 import OperarioView from '../views/OperarioView.vue'
 import CadastroView from '../views/CadastroView.vue'
 import MapaView from '../views/MapaView.vue'
+import BugsView from '../views/BugsView.vue'
 
 const routes = [
   { path: '/', redirect: '/login' },
@@ -122,6 +123,7 @@ router.beforeEach(async (to, from, next) => {
 })
 
 export default router
+
 
 
 
