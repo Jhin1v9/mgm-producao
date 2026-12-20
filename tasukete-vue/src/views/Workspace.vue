@@ -198,25 +198,54 @@
               </div>
             </div>
 
-            <div class="card logs-card">
+            <!-- NO TRABALHO -->
+            <div class="card logs-trabalho-card">
               <div class="card-header">
-                <h3>Atividade do Sistema</h3>
+                <h3>🔧 No Trabalho</h3>
                 <button @click="logsStore.carregarLogs()" class="btn-refresh-sm" title="Atualizar">
                   <RefreshCw :size="14" />
                 </button>
               </div>
               <div class="logs-lista">
-                <div v-if="logsStore.logsHoje.length === 0" class="logs-empty">
-                  Nenhuma atividade hoje
+                <div v-if="logsStore.logsTrabalho.length === 0" class="logs-empty">
+                  Nenhuma atividade de trabalho hoje
                 </div>
-                <div v-for="log in logsStore.logsHoje.slice(0, 10)" :key="log.id" class="log-item" :class="log.acao">
+                <div v-for="log in logsStore.logsTrabalho.slice(0, 10)" :key="log.id" class="log-item trabalho" :class="log.acao">
+                  <span class="log-icone">{{ getIconeTrabalho(log.acao) }}</span>
+                  <div class="log-info">
+                    <div class="log-header">
+                      <strong>{{ log.user_nome }}</strong>
+                      <span class="log-device">{{ log.device_nome }}</span>
+                    </div>
+                    <span class="log-acao">{{ formatarAcaoTrabalho(log.acao) }}</span>
+                    <span v-if="log.detalhe" class="log-detalhe">{{ log.detalhe }}</span>
+                    <span class="log-meta">{{ log.dia?.split('-').reverse().join('/') }} às {{ log.hora }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SISTEMA -->
+            <div class="card logs-sistema-card">
+              <div class="card-header">
+                <h3>⚙️ Sistema</h3>
+                <span class="logs-count">{{ logsStore.logsSistema.length }}</span>
+              </div>
+              <div class="logs-lista">
+                <div v-if="logsStore.logsSistema.length === 0" class="logs-empty">
+                  Nenhum log de sistema hoje
+                </div>
+                <div v-for="log in logsStore.logsSistema.slice(0, 5)" :key="log.id" class="log-item sistema" :class="log.acao">
                   <span class="log-icone">{{ getIconeLog(log.acao) }}</span>
                   <div class="log-info">
-                    <strong>{{ log.user_nome }}</strong>
+                    <div class="log-header">
+                      <strong>{{ log.user_nome }}</strong>
+                      <span class="log-device">{{ log.device_nome }}</span>
+                    </div>
                     <span class="log-acao">{{ formatarAcaoLog(log.acao) }}</span>
                     <span v-if="log.detalhe" class="log-detalhe">{{ log.detalhe }}</span>
+                    <span class="log-meta">{{ log.dia?.split('-').reverse().join('/') }} às {{ log.hora }}</span>
                   </div>
-                  <span class="log-hora">{{ formatarHora(log.ts) }}</span>
                 </div>
               </div>
             </div>
@@ -1666,7 +1695,7 @@ const abrirWizardPedido = () => {
 }
 
 const confirmarWizardProducao = async () => {
-  logsStore.registrarLog('registrar_producao', wizardProducaoDados.value.tipo + ' - ' + (wizardProducaoDados.value.pecaNova || wizardProducaoDados.value.peca))
+  logsStore.registrarLogTrabalho('peca_' + wizardProducaoDados.value.tipo, wizardProducaoDados.value.pecaNova || wizardProducaoDados.value.peca)
   const d = wizardProducaoDados.value
   const pecaFinal = d.tipo === 'nova' ? d.pecaNova : d.peca
   for (let i = 0; i < d.quantidade; i++) {
@@ -1906,6 +1935,48 @@ const detectarSetups = () => {
   logsStore.registrarLog('detectar_setups', setupStore.totalSetups + ' setups encontrados')
 }
 
+// ===== LOGS DE TRABALHO =====
+const getIconeTrabalho = (acao) => {
+  const icones = {
+    'peca_boa': '✅',
+    'peca_defeito': '❌',
+    'peca_retrabalho': '🔄',
+    'inicio_turno': '▶️',
+    'fim_turno': '⏹️',
+    'almoco': '🍽️',
+    'pausa': '⏸️',
+    'voltou': '▶️',
+    'setup_inicio': '🔧',
+    'setup_fim': '✅',
+    'parada': '⚠️',
+    'retomada': '✅'
+  }
+  return icones[acao] || '🔧'
+}
+
+const formatarAcaoTrabalho = (acao) => {
+  const acoes = {
+    'peca_boa': 'entregou +1 peça boa',
+    'peca_defeito': 'encontrou defeito em peça',
+    'peca_retrabalho': 'registrou retrabalho',
+    'inicio_turno': 'começou o turno',
+    'fim_turno': 'terminou o turno',
+    'almoco': 'foi almoçar',
+    'pausa': 'fez uma pausa',
+    'voltou': 'voltou ao trabalho',
+    'setup_inicio': 'começou a ajustar pontos',
+    'setup_fim': 'terminou o ajuste',
+    'parada': 'parou o robô',
+    'retomada': 'retomou a produção'
+  }
+  return acoes[acao] || acao
+}
+
+// Registrar eventos de trabalho automaticamente
+const registrarEventoTrabalho = (acao, detalhe = '') => {
+  logsStore.registrarLogTrabalho(acao, detalhe)
+}
+
 const fabAcao = (tipo) => {
   fabOpen.value = false
   if (tipo === 'producao') { abrirWizardProducao() }
@@ -2122,7 +2193,7 @@ const metricasAvancadas = computed(() => {
 })
 
 const exportarCSV = () => {
-  logsStore.registrarLog('exportar_csv', 'Exportou relatório ' + periodoProducao.value)
+  logsStore.registrarLogSistema('exportar_csv', 'Exportou relatório ' + periodoProducao.value)
   const regs = producaoFiltrada.value.registros
   if (regs.length === 0) return alert('Sem registros pra exportar')
   const header = 'Data,Hora,Tipo,Peça,Robô,Mesa,Operário,Motivo\n'
@@ -2488,7 +2559,7 @@ const mensagemDireta = (u) => {
 
 onMounted(async () => {
   // Registrar log de login
-  logsStore.registrarLog('login', 'Entrou no workspace')
+  logsStore.registrarLogSistema('login', 'Entrou no workspace')
   console.log('[WS] onMounted iniciando')
 
   // Equipe
@@ -3439,5 +3510,21 @@ onMounted(async () => {
 .setup-veredito-texto { font-size: 13px; font-weight: 600; line-height: 1.4; }
 .setup-detalhes { display: flex; gap: 16px; flex-wrap: wrap; }
 .setup-detalhe { font-size: 12px; color: var(--mut); }
+
+
+/* LOGS SEPARADOS */
+.logs-trabalho-card { border-left: 4px solid var(--green); }
+.logs-sistema-card { border-left: 4px solid var(--mut); opacity: 0.9; }
+.logs-count { background: var(--mut); color: white; font-size: 11px; padding: 2px 8px; border-radius: 10px; }
+.log-item.trabalho { border-left: 3px solid var(--green); }
+.log-item.sistema { border-left: 3px solid var(--mut); }
+.log-item.trabalho.peca_boa { border-left-color: var(--green); }
+.log-item.trabalho.peca_defeito { border-left-color: var(--red); }
+.log-item.trabalho.peca_retrabalho { border-left-color: var(--yellow); }
+.log-item.trabalho.almoco, .log-item.trabalho.pausa { border-left-color: var(--blue); }
+.log-item.trabalho.setup_inicio, .log-item.trabalho.setup_fim { border-left-color: var(--orange); }
+.log-header { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
+.log-device { font-size: 10px; color: var(--mut); background: var(--bg); padding: 2px 6px; border-radius: 4px; }
+.log-meta { font-size: 10px; color: var(--mut); margin-top: 4px; }
 
 </style>
