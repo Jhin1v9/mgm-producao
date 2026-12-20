@@ -1,4 +1,7 @@
 import { defineStore } from 'pinia'
+import { supabase, isSupabaseConfigured } from '../lib/supabase'
+
+const useSupabase = isSupabaseConfigured()
 
 export const useTurnosStore = defineStore('turnos', {
   state: () => ({
@@ -48,6 +51,14 @@ export const useTurnosStore = defineStore('turnos', {
         console.error('Erro ao inicializar turno:', e)
         throw e
       }
+    },
+
+    async sincronizarTurnoSupabase(turno) {
+      if (!useSupabase) return
+      try {
+        const { error } = await supabase.from('turnos').upsert(turno, { onConflict: 'id' })
+        if (error) console.log('[TURNOS] Supabase erro:', error.message)
+      } catch (e) { console.log('[TURNOS] Sync falhou:', e.message) }
     },
 
     async getTurnoAberto() {
