@@ -1425,6 +1425,11 @@ const confirmarWizardPedido = async () => {
 }
 
 // ===== ADMINISTRAÇÃO DE DISPOSITIVOS =====
+// Computeds locais que expõem os getters do store pro template
+const solicitacoesPendentes = computed(() => dispositivosStore.solicitacoesPendentes || [])
+const dispositivosAutorizados = computed(() => dispositivosStore.dispositivosAutorizados || [])
+const dispositivosBloqueados = computed(() => dispositivosStore.dispositivosBloqueados || [])
+
 const modalBloquear = ref({ aberto: false, dispositivoId: null, motivo: '' })
 const modalRecusar = ref({ aberto: false, solicitacaoId: null, mensagem: '' })
 
