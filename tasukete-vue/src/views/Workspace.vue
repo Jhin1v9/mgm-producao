@@ -563,6 +563,60 @@
       </div>
     </main>
 
+    <!-- BOTTOM TAB BAR (mobile) -->
+    <nav class="bottom-bar">
+      <button v-for="item in bottomTabs" :key="item.id"
+        @click="secaoAtiva = item.id"
+        :class="{ active: secaoAtiva === item.id }"
+        class="bottom-tab">
+        <component :is="item.icon" :size="22" />
+        <span class="bottom-label">{{ item.label }}</span>
+        <span v-if="item.badge" class="bottom-badge">{{ item.badge }}</span>
+      </button>
+      <button @click="mostrarMaisMenu = true" class="bottom-tab">
+        <Menu :size="22" />
+        <span class="bottom-label">Mais</span>
+      </button>
+    </nav>
+
+    <!-- FAB AÇÃO PRIMÁRIA -->
+    <button @click="acaoFab" class="fab" :class="{ open: fabOpen }">
+      <Plus :size="28" v-if="!fabOpen" />
+      <X :size="28" v-else />
+    </button>
+    <div v-if="fabOpen" class="fab-menu">
+      <button @click="fabAcao('producao')" class="fab-item">
+        <Package :size="20" />
+        <span>Registrar produção</span>
+      </button>
+      <button @click="fabAcao('pedido')" class="fab-item">
+        <ClipboardList :size="20" />
+        <span>Novo pedido</span>
+      </button>
+      <button @click="fabAcao('mensagem')" class="fab-item">
+        <MessageSquare :size="20" />
+        <span>Mensagem</span>
+      </button>
+    </div>
+
+    <!-- SHEET "MAIS" (mobile) -->
+    <div v-if="mostrarMaisMenu" class="sheet-overlay" @click="mostrarMaisMenu = false">
+      <div class="sheet" @click.stop>
+        <div class="sheet-handle"></div>
+        <h3 class="sheet-title">Todas as seções</h3>
+        <div class="sheet-grid">
+          <button v-for="item in todasSecoes" :key="item.id"
+            @click="secaoAtiva = item.id; mostrarMaisMenu = false"
+            :class="{ active: secaoAtiva === item.id }"
+            class="sheet-item">
+            <component :is="item.icon" :size="24" />
+            <span>{{ item.label }}</span>
+            <span v-if="item.badge" class="sheet-badge">{{ item.badge }}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- MODAIS -->
     <!-- (adicionar conforme necessário) -->
   </div>
@@ -600,6 +654,31 @@ const mostrarNotificacoes = ref(false)
 const mostrarAddUsuario = ref(false)
 const mostrarNovoPedido = ref(false)
 const mostrarImport = ref(false)
+const mostrarMaisMenu = ref(false)
+const fabOpen = ref(false)
+
+// ===== BOTTOM TABS (mobile) =====
+const bottomTabs = computed(() => [
+  { id: 'visao', icon: LayoutDashboard, label: 'Início' },
+  { id: 'producao', icon: Package, label: 'Produção' },
+  { id: 'equipe', icon: Users, label: 'Equipe' },
+  { id: 'chat', icon: MessageSquare, label: 'Chat', badge: chatStore.totalNaoLidas > 0 ? chatStore.totalNaoLidas : '' },
+  { id: 'pedidos', icon: ClipboardList, label: 'Pedidos', badge: pedidosStore.totalPendentes > 0 ? pedidosStore.totalPendentes : '' }
+])
+
+const todasSecoes = computed(() => [
+  ...navPrincipal,
+  ...navProducao,
+  ...navSistema
+])
+
+const acaoFab = () => { fabOpen.value = !fabOpen.value }
+const fabAcao = (tipo) => {
+  fabOpen.value = false
+  if (tipo === 'producao') { secaoAtiva.value = 'producao' }
+  else if (tipo === 'pedido') { secaoAtiva.value = 'pedidos'; mostrarNovoPedido.value = true }
+  else if (tipo === 'mensagem') { secaoAtiva.value = 'chat' }
+}
 
 const navPrincipal = [
   { id: 'visao', icon: LayoutDashboard, label: 'Visão Geral' },
@@ -1427,5 +1506,51 @@ onMounted(async () => {
 .btn-close-sm { width: 28px; height: 28px; border-radius: 6px; border: none; background: var(--bg); color: var(--mut); cursor: pointer; font-size: 16px; }
 .detalhe-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
 .detalhe-regs { display: flex; flex-direction: column; gap: 6px; }
+
+
+/* ===== BOTTOM TAB BAR (mobile) ===== */
+.bottom-bar { display: none; position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid var(--border); z-index: 90; padding: 4px 0 max(4px, env(safe-area-inset-bottom)); box-shadow: 0 -2px 12px rgba(0,0,0,0.08); }
+.bottom-tab { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border: none; background: none; color: var(--mut); cursor: pointer; font-size: 10px; position: relative; transition: color 0.2s; }
+.bottom-tab.active { color: var(--orange); }
+.bottom-tab.active::before { content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 24px; height: 3px; background: var(--orange); border-radius: 0 0 4px 4px; }
+.bottom-label { font-size: 10px; font-weight: 500; }
+.bottom-badge { position: absolute; top: 2px; right: calc(50% - 18px); min-width: 16px; height: 16px; padding: 0 4px; background: var(--red); color: white; border-radius: 8px; font-size: 9px; display: flex; align-items: center; justify-content: center; font-weight: 600; }
+
+/* ===== FAB ===== */
+.fab { display: none; position: fixed; bottom: 80px; right: 16px; width: 56px; height: 56px; border-radius: 50%; background: var(--orange); color: white; border: none; cursor: pointer; z-index: 95; box-shadow: 0 4px 16px rgba(0,0,0,0.2); align-items: center; justify-content: center; transition: transform 0.2s, box-shadow 0.2s; }
+.fab:hover { transform: scale(1.05); box-shadow: 0 6px 20px rgba(0,0,0,0.25); }
+.fab.open { transform: rotate(45deg); }
+.fab-menu { display: none; position: fixed; bottom: 148px; right: 16px; z-index: 95; flex-direction: column; gap: 8px; }
+.fab-item { display: flex; align-items: center; gap: 8px; padding: 10px 16px; background: var(--card); border: 1px solid var(--border); border-radius: 24px; color: var(--txt); cursor: pointer; font-size: 13px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); white-space: nowrap; }
+.fab-item:hover { background: var(--orange); color: white; border-color: var(--orange); }
+
+/* ===== SHEET "MAIS" ===== */
+.sheet-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 150; display: flex; align-items: flex-end; animation: fadeIn 0.2s; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.sheet { width: 100%; max-height: 70vh; background: var(--card); border-radius: 20px 20px 0 0; padding: 8px 20px 20px; overflow-y: auto; animation: slideUp 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.sheet-handle { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 8px auto 16px; }
+.sheet-title { margin: 0 0 16px; font-size: 16px; text-align: center; }
+.sheet-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.sheet-item { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; color: var(--txt); cursor: pointer; font-size: 12px; position: relative; }
+.sheet-item.active { background: var(--orange); color: white; border-color: var(--orange); }
+.sheet-badge { position: absolute; top: 4px; right: 4px; min-width: 18px; height: 18px; padding: 0 5px; background: var(--red); color: white; border-radius: 9px; font-size: 10px; display: flex; align-items: center; justify-content: center; font-weight: 600; }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.open { transform: translateX(0); }
+  .main { margin-left: 0 !important; padding-bottom: 80px; }
+  .bottom-bar { display: flex; }
+  .fab { display: flex; }
+  .fab-menu { display: flex; }
+  .content { padding: 12px; }
+}
+@media (min-width: 769px) {
+  .sidebar { transform: translateX(0); }
+  .bottom-bar { display: none; }
+  .fab { display: none; }
+  .fab-menu { display: none; }
+}
 
 </style>
