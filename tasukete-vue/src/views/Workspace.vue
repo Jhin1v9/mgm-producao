@@ -518,7 +518,7 @@ const atividadeRecente = ref([
   { tipo: 'parada', icon: ShieldCheck, texto: 'Parada em MGM-2 (fio enrolou)', hora: '09:48' },
 ])
 
-const equipe = reactive([])
+
 const producao = computed(() => ({
   boas: producaoStore.contadores?.boa || 0,
   defeitos: producaoStore.contadores?.defeito || 0,
