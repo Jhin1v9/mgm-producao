@@ -277,6 +277,29 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+/* Variáveis CSS locais (o style.css global não é importado) */
+:root {
+  --bg: #f5f5f7;
+  --card: #ffffff;
+  --txt: #1a1a2e;
+  --mut: #6b7280;
+  --orange: #ff6b35;
+  --green: #22c55e;
+  --red: #ef4444;
+  --blue: #4a9eff;
+  --yellow: #eab308;
+  --border: #e5e7eb;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1a1a2e;
+    --card: #252542;
+    --txt: #f3f4f6;
+    --mut: #9ca3af;
+    --border: #374151;
+  }
+}
 .cadastro-app {
   min-height: 100vh;
   background: var(--bg);
