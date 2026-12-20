@@ -199,6 +199,29 @@
               </div>
             </div>
 
+            <div class="card logs-card">
+              <div class="card-header">
+                <h3>Atividade do Sistema</h3>
+                <button @click="logsStore.carregarLogs()" class="btn-refresh-sm" title="Atualizar">
+                  <RefreshCw :size="14" />
+                </button>
+              </div>
+              <div class="logs-lista">
+                <div v-if="logsStore.logsHoje.length === 0" class="logs-empty">
+                  Nenhuma atividade hoje
+                </div>
+                <div v-for="log in logsStore.logsHoje.slice(0, 10)" :key="log.id" class="log-item" :class="log.acao">
+                  <span class="log-icone">{{ getIconeLog(log.acao) }}</span>
+                  <div class="log-info">
+                    <strong>{{ log.user_nome }}</strong>
+                    <span class="log-acao">{{ formatarAcaoLog(log.acao) }}</span>
+                    <span v-if="log.detalhe" class="log-detalhe">{{ log.detalhe }}</span>
+                  </div>
+                  <span class="log-hora">{{ formatarHora(log.ts) }}</span>
+                </div>
+              </div>
+            </div>
+
             <div class="card" v-if="tarefasAdmin.length > 0">
               <h3>Tarefas Pendentes</h3>
               <div class="tarefas-lista">
@@ -1154,6 +1177,7 @@ import { useChatStore } from '../stores/chat'
 import { useDispositivosStore } from '../stores/dispositivos'
 import { useTurnosStore } from '../stores/turnos'
 import FanucLogo from '../components/FanucLogo.vue'
+import { useLogsStore } from '../stores/logs'
 import DeviceIcon from '../components/DeviceIcon.vue'
 import ThemeToggle from '../components/ThemeToggle.vue'
 import { 
@@ -1169,6 +1193,7 @@ const pedidosStore = usePedidosStore()
 const chatStore = useChatStore()
 const dispositivosStore = useDispositivosStore()
 const turnosStore = useTurnosStore()
+const logsStore = useLogsStore()
 
 const sidebarOpen = ref(false)
 const secaoAtiva = ref('visao')
@@ -1399,6 +1424,7 @@ const abrirWizardPedido = () => {
 }
 
 const confirmarWizardProducao = async () => {
+  logsStore.registrarLog('registrar_producao', wizardProducaoDados.value.tipo + ' - ' + (wizardProducaoDados.value.pecaNova || wizardProducaoDados.value.peca))
   const d = wizardProducaoDados.value
   const pecaFinal = d.tipo === 'nova' ? d.pecaNova : d.peca
   for (let i = 0; i < d.quantidade; i++) {
@@ -1505,6 +1531,38 @@ const removerDispositivo = async (dispositivoId) => {
   } else {
     mostrarToast('Erro: ' + result.error)
   }
+}
+
+const getIconeLog = (acao) => {
+  const icones = {
+    'login': '🔐',
+    'logout': '👋',
+    'registrar_producao': '⚙️',
+    'exportar_csv': '📥',
+    'registrar_parada': '⏸️',
+    'criar_pedido': '📋',
+    'editar_usuario': '✏️',
+    'excluir_usuario': '🗑️',
+    'bloquear_dispositivo': '🔒',
+    'desbloquear_dispositivo': '🔓'
+  }
+  return icones[acao] || '📌'
+}
+
+const formatarAcaoLog = (acao) => {
+  const acoes = {
+    'login': 'fez login',
+    'logout': 'saiu do sistema',
+    'registrar_producao': 'registrou produção',
+    'exportar_csv': 'baixou relatório',
+    'registrar_parada': 'registrou parada',
+    'criar_pedido': 'criou pedido',
+    'editar_usuario': 'editou usuário',
+    'excluir_usuario': 'excluiu usuário',
+    'bloquear_dispositivo': 'bloqueou dispositivo',
+    'desbloquear_dispositivo': 'desbloqueou dispositivo'
+  }
+  return acoes[acao] || acao
 }
 
 const fabAcao = (tipo) => {
@@ -1723,6 +1781,7 @@ const metricasAvancadas = computed(() => {
 })
 
 const exportarCSV = () => {
+  logsStore.registrarLog('exportar_csv', 'Exportou relatório ' + periodoProducao.value)
   const regs = producaoFiltrada.value.registros
   if (regs.length === 0) return alert('Sem registros pra exportar')
   const header = 'Data,Hora,Tipo,Peça,Robô,Mesa,Operário,Motivo\n'
@@ -2021,6 +2080,8 @@ const mensagemDireta = (u) => {
 }
 
 onMounted(async () => {
+  // Registrar log de login
+  logsStore.registrarLog('login', 'Entrou no workspace')
   console.log('[WS] onMounted iniciando')
 
   // Equipe
@@ -2892,5 +2953,27 @@ onMounted(async () => {
 .modal-acoes { display: flex; gap: 12px; margin-top: 16px; }
 .modal-acoes button { flex: 1; padding: 12px; border-radius: 8px; border: none; font-size: 14px; font-weight: 600; cursor: pointer; }
 .btn-danger { background: var(--red); color: white; }
+
+
+/* LOGS DE ATIVIDADE */
+.logs-card { border-left: 4px solid var(--blue); }
+.logs-card .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.logs-card .card-header h3 { margin: 0; font-size: 15px; }
+.btn-refresh-sm { width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--mut); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.btn-refresh-sm:hover { background: var(--orange); color: white; border-color: var(--orange); }
+.logs-lista { display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow-y: auto; }
+.logs-empty { text-align: center; color: var(--mut); padding: 20px; font-size: 13px; }
+.log-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; background: var(--bg); border-radius: 8px; font-size: 13px; }
+.log-icone { font-size: 16px; flex-shrink: 0; }
+.log-info { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.log-info strong { font-size: 13px; }
+.log-acao { font-size: 12px; color: var(--txt); }
+.log-detalhe { font-size: 11px; color: var(--mut); font-style: italic; }
+.log-hora { font-size: 11px; color: var(--mut); flex-shrink: 0; }
+.log-item.login { border-left: 3px solid var(--green); }
+.log-item.logout { border-left: 3px solid var(--mut); }
+.log-item.registrar_producao { border-left: 3px solid var(--orange); }
+.log-item.exportar_csv { border-left: 3px solid var(--blue); }
+.log-item.registrar_parada { border-left: 3px solid var(--yellow); }
 
 </style>
