@@ -583,6 +583,7 @@ const compararPrograma = (p) => console.log('Comparar:', p)
 const verDia = (d) => console.log('Dia:', d)
 
 const carregando = ref(true)
+const equipe = ref([])
 
 onMounted(async () => {
   console.log('[WS] onMounted iniciando')
