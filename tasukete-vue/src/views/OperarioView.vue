@@ -9,7 +9,18 @@
           <span>{{ turnoAtual }}</span>
         </div>
       </div>
-      <button @click="logout" class="op-logout"><LogOut :size="20" /></button>
+      <div class="op-header-actions">
+        <button 
+          v-if="auth.user?.role === 'admin' || auth.user?.role === 'owner'"
+          @click="irProAdmin" 
+          class="op-btn-admin"
+          title="Voltar pro modo admin"
+        >
+          <Shield :size="18" />
+          <span>Admin</span>
+        </button>
+        <button @click="logout" class="op-logout"><LogOut :size="20" /></button>
+      </div>
     </header>
 
     <!-- MODO PARCEIRO -->
@@ -161,7 +172,7 @@ import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { useProducaoStore } from '../stores/producao'
 import { useTurnosStore } from '../stores/turnos'
-import { LogOut, Check, X, RotateCcw, Camera, Pause, Users } from 'lucide-vue-next'
+import { LogOut, Check, X, RotateCcw, Camera, Pause, Users, Shield } from 'lucide-vue-next'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -278,6 +289,10 @@ const verHistoricoCompleto = () => {
 
 const formatarHora = (ts) => {
   return new Date(ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+}
+
+const irProAdmin = () => {
+  router.push('/workspace')
 }
 
 const logout = () => {
@@ -734,5 +749,27 @@ onUnmounted(() => {
 .op-comp-label { font-size: 12px; color: var(--mut); text-transform: uppercase; }
 .op-comp-split { display: flex; justify-content: space-between; font-size: 12px; color: var(--mut); }
 .op-comp-split span:first-child { color: var(--orange); }
+
+
+/* BOTÃO MODO ADMIN */
+.op-header-actions { display: flex; gap: 8px; align-items: center; }
+.op-btn-admin {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--orange);
+  background: transparent;
+  color: var(--orange);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.op-btn-admin:hover {
+  background: var(--orange);
+  color: white;
+}
 
 </style>
