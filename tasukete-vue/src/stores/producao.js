@@ -167,6 +167,67 @@ export const useProducaoStore = defineStore('producao', {
       return this.carregarRegistrosHoje()
     },
 
+    async registrarProducao(tipo, peca, userId, userNome, robo, mesa, motivo) {
+      const agora = Date.now()
+      const hoje = new Date().toISOString().slice(0, 10)
+
+      const registro = {
+        id: 'reg_' + agora + '_' + Math.random().toString(36).slice(2, 8),
+        tipo,
+        peca_nome: peca,
+        user_id: userId,
+        user_nome: userNome,
+        robo,
+        mesa,
+        motivo: motivo || '',
+        dia: hoje,
+        ts: agora
+      }
+
+      try {
+        const db = await this.getDB()
+        await db.put('registros', registro)
+      } catch (e) {
+        console.log('[PROD] IndexedDB erro:', e.message)
+      }
+
+      if (useSupabase) {
+        try {
+          const { error } = await supabase.from('producao').insert(registro)
+          if (error) console.log('[PROD] Supabase erro:', error.message)
+        } catch (e) {
+          console.log('[PROD] Supabase falhou:', e.message)
+        }
+      }
+
+      this.registros.unshift(registro)
+      if (registro.dia === hoje) {
+        this.producaoHoje = this.registros.filter(r => r.dia === hoje && r.tipo === 'boa').length
+        this.contadores = {
+          boa: this.registros.filter(r => r.dia === hoje && r.tipo === 'boa').length,
+          defeito: this.registros.filter(r => r.dia === hoje && r.tipo === 'defeito').length,
+          retrabalho: this.registros.filter(r => r.dia === hoje && r.tipo === 'retrabalho').length,
+          parada: this.registros.filter(r => r.dia === hoje && r.tipo === 'parada').length
+        }
+      }
+
+      return registro
+    },
+
+    getDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open('tasukete', 9)
+        req.onsuccess = () => resolve(req.result)
+        req.onerror = () => reject(req.error)
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result
+          if (!db.objectStoreNames.contains('registros')) {
+            db.createObjectStore('registros', { keyPath: 'id' })
+          }
+        }
+      })
+    },
+
     getTurnoAtual() {
       const h = new Date().getHours()
       if (h >= 6 && h < 14) return 'matutino'
