@@ -1,14 +1,12 @@
 import { defineStore } from 'pinia'
+import { supabase, isSupabaseConfigured, insertRow, fetchTable } from '../lib/supabase'
+
+const useSupabase = isSupabaseConfigured()
 
 export const useProducaoStore = defineStore('producao', {
   state: () => ({
     registros: [],
-    contadores: {
-      boa: 0,
-      defeito: 0,
-      retrabalho: 0,
-      parada: 0
-    },
+    contadores: { boa: 0, defeito: 0, retrabalho: 0, parada: 0 },
     producaoHoje: 0,
     meta: 200,
     pecaSelecionada: null,
@@ -18,32 +16,20 @@ export const useProducaoStore = defineStore('producao', {
 
   getters: {
     totalRegistros: (state) => state.registros.length,
-
     totalBoas: (state) => state.contadores.boa,
-
     metaPercentual: (state) => {
       if (!state.meta) return 0
       return Math.min(100, Math.round((state.producaoHoje / state.meta) * 100))
     },
-
     metaAtingida: (state) => state.producaoHoje >= state.meta,
-
     ritmo: (state) => {
-      // Calcular peças por hora baseado nos registros de hoje
       const hoje = new Date().toISOString().slice(0, 10)
-      const registrosHoje = state.registros.filter(r => 
-        r.dia === hoje && r.tipo === 'boa'
-      )
-
+      const registrosHoje = state.registros.filter(r => r.dia === hoje && r.tipo === 'boa')
       if (registrosHoje.length === 0) return 0
-
-      // Calcular tempo produtivo (simplificado)
       const agora = new Date()
       const inicioTurno = new Date()
-      inicioTurno.setHours(6, 0, 0, 0) // 6h do turno matutino
-
+      inicioTurno.setHours(6, 0, 0, 0)
       const horasProdutivas = (agora - inicioTurno) / (1000 * 60 * 60)
-
       return horasProdutivas > 0 ? (registrosHoje.length / horasProdutivas).toFixed(1) : 0
     }
   },
@@ -53,34 +39,33 @@ export const useProducaoStore = defineStore('producao', {
       const registro = {
         id: Date.now() + '-' + Math.random().toString(36).substr(2, 9),
         tipo,
-        pecaId: this.pecaSelecionada?.id || null,
-        pecaNome: this.pecaSelecionada?.nome || '',
+        peca_id: this.pecaSelecionada?.id || null,
+        peca_nome: this.pecaSelecionada?.nome || '',
         robo: this.robo,
         mesa: this.mesa,
         turno: this.getTurnoAtual(),
         dia: new Date().toISOString().slice(0, 10),
         ts: Date.now(),
-        userId: dados.userId,
-        userNome: dados.userNome,
+        user_id: dados.userId,
+        user_nome: dados.userNome,
         foto: dados.foto || null,
         motivo: dados.motivo || null,
         comentario: dados.comentario || '',
-        ponto: dados.ponto || null,
-        sync: 'pendente'
+        ponto: dados.ponto || null
       }
 
-      // Atualizar contadores
       this.contadores[tipo]++
-      if (tipo === 'boa') {
-        this.producaoHoje++
+      if (tipo === 'boa') this.producaoHoje++
+
+      // IndexedDB local (sempre)
+      try { await this.salvarRegistro(registro) } catch (e) { console.log('[PROD] IDB erro:', e.message) }
+
+      // Supabase (se configurado)
+      if (useSupabase) {
+        try { await insertRow('producao', registro) } catch (e) { console.log('[PROD] Supabase erro:', e.message) }
       }
 
-      // Salvar no IndexedDB
-      await this.salvarRegistro(registro)
-
-      // Adicionar à lista local
       this.registros.unshift(registro)
-
       return registro
     },
 
@@ -102,37 +87,53 @@ export const useProducaoStore = defineStore('producao', {
     async carregarRegistrosHoje() {
       const hoje = new Date().toISOString().slice(0, 10)
 
-      // Timeout de segurança: nunca travar mais de 3s
+      // Tenta Supabase primeiro
+      if (useSupabase) {
+        try {
+          const { data, error } = await supabase
+            .from('producao')
+            .select('*')
+            .eq('dia', hoje)
+            .order('ts', { ascending: false })
+          if (!error && data) {
+            this.registros = data
+            this.producaoHoje = data.filter(r => r.tipo === 'boa').length
+            this.contadores = {
+              boa: data.filter(r => r.tipo === 'boa').length,
+              defeito: data.filter(r => r.tipo === 'defeito').length,
+              retrabalho: data.filter(r => r.tipo === 'retrabalho').length,
+              parada: data.filter(r => r.tipo === 'parada').length
+            }
+            return data
+          }
+        } catch (e) { console.log('[PROD] Supabase falhou, caindo pro IDB:', e.message) }
+      }
+
+      // Fallback IndexedDB
       return Promise.race([
         new Promise((resolve, reject) => {
-        const request = indexedDB.open('tasukete', 9)
-        request.onsuccess = (e) => {
-          const db = e.target.result
-          const tx = db.transaction('registros', 'readonly')
-          const store = tx.objectStore('registros')
-          const getAll = store.getAll()
-
-          getAll.onsuccess = () => {
-            const registros = getAll.result.filter(r => r.dia === hoje)
-
-            // Atualizar state
-            this.registros = registros.sort((a, b) => b.ts - a.ts)
-            this.producaoHoje = registros.filter(r => r.tipo === 'boa').length
-
-            // Atualizar contadores
-            this.contadores = {
-              boa: registros.filter(r => r.tipo === 'boa').length,
-              defeito: registros.filter(r => r.tipo === 'defeito').length,
-              retrabalho: registros.filter(r => r.tipo === 'retrabalho').length,
-              parada: registros.filter(r => r.tipo === 'parada').length
+          const request = indexedDB.open('tasukete', 9)
+          request.onsuccess = (e) => {
+            const db = e.target.result
+            const tx = db.transaction('registros', 'readonly')
+            const store = tx.objectStore('registros')
+            const getAll = store.getAll()
+            getAll.onsuccess = () => {
+              const registros = getAll.result.filter(r => r.dia === hoje)
+              this.registros = registros.sort((a, b) => b.ts - a.ts)
+              this.producaoHoje = registros.filter(r => r.tipo === 'boa').length
+              this.contadores = {
+                boa: registros.filter(r => r.tipo === 'boa').length,
+                defeito: registros.filter(r => r.tipo === 'defeito').length,
+                retrabalho: registros.filter(r => r.tipo === 'retrabalho').length,
+                parada: registros.filter(r => r.tipo === 'parada').length
+              }
+              resolve(registros)
             }
-
-            resolve(registros)
+            getAll.onerror = () => reject(getAll.error)
           }
-          getAll.onerror = () => reject(getAll.error)
-        }
-        request.onerror = () => reject(request.error)
-      }),
+          request.onerror = () => reject(request.error)
+        }),
         new Promise((_, reject) => setTimeout(() => reject(new Error('timeout IndexedDB')), 3000))
       ]).catch(e => {
         console.log('[PROD] IndexedDB falhou/timeout:', e.message)
@@ -147,38 +148,8 @@ export const useProducaoStore = defineStore('producao', {
       return 'noturno'
     },
 
-    // Selecionar peça/robo/mesa
-    selecionarPeca(peca) {
-      this.pecaSelecionada = peca
-    },
-
-    selecionarRobo(robo) {
-      this.robo = robo
-    },
-
-    selecionarMesa(mesa) {
-      this.mesa = mesa
-    },
-
-    // Exportar CSV
-    exportarCSV() {
-      let csv = 'Data;Hora;Turno;Usuario;Robo;Mesa;Peca;Tipo;Motivo;Comentario\n'
-
-      this.registros.forEach(r => {
-        const data = new Date(r.ts).toLocaleDateString('pt-BR')
-        const hora = new Date(r.ts).toLocaleTimeString('pt-BR')
-        csv += `${data};${hora};${r.turno};${r.userNome};${r.robo};${r.mesa};${r.pecaNome};${r.tipo};${r.motivo || ''};${r.comentario || ''}\n`
-      })
-
-      // Download
-      const blob = new Blob(['\ufeff' + csv], { type: 'text/csv' })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `producao-${new Date().toISOString().slice(0, 10)}.csv`
-      a.click()
-
-      return csv
-    }
+    selecionarPeca(peca) { this.pecaSelecionada = peca },
+    selecionarRobo(robo) { this.robo = robo },
+    selecionarMesa(mesa) { this.mesa = mesa }
   }
 })
