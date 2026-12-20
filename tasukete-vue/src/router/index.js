@@ -12,6 +12,7 @@ import Relatorio from '../views/Relatorio.vue'
 import Calendario from '../views/Calendario.vue'
 import Dispositivos from '../views/Dispositivos.vue'
 import OperarioView from '../views/OperarioView.vue'
+import CadastroView from '../views/CadastroView.vue'
 
 const routes = [
   { path: '/', redirect: '/login' },
@@ -114,3 +115,4 @@ router.beforeEach(async (to, from, next) => {
 })
 
 export default router
+
