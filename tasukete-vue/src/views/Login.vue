@@ -105,7 +105,7 @@
 
       <!-- Links -->
       <div class="links">
-        <router-link to="/primeiro-acesso">{{ t('primeiroAcesso') }}</router-link>
+        <router-link to="/cadastro">{{ t('primeiroAcesso') }}</router-link>
       </div>
 
     <!-- Modal Dispositivo Bloqueado -->
