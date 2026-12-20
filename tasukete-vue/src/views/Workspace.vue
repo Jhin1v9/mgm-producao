@@ -535,8 +535,9 @@
                       <img v-if="m.foto" :src="m.foto" class="chat-img" @click="ampliarFoto(m.foto)">
                       <div class="chat-bubble-footer">
                         <span class="chat-hora">{{ formatarHora(m.ts) }}</span>
-                        <span v-if="m.remetenteId === auth.user?.id" class="chat-status" :class="m.status">
-                          {{ m.status === 'lido' ? '✓✓' : m.status === 'entregue' ? '✓✓' : '✓' }}
+                        <span v-if="m.remetenteId === auth.user?.id" class="chat-status" :class="m.status" :title="getStatusTitle(m.status)">
+                          <span class="status-icon">{{ getStatusIcon(m.status) }}</span>
+                          <span v-if="m.lidoEm" class="status-tempo">{{ formatarHora(m.lidoEm) }}</span>
                         </span>
                       </div>
                     </div>
@@ -2113,6 +2114,35 @@ const formatarAcaoTrabalho = (acao) => {
 // Registrar eventos de trabalho automaticamente
 const registrarEventoTrabalho = (acao, detalhe = '') => {
   logsStore.registrarLogTrabalho(acao, detalhe)
+}
+
+// ===== CHAT STATUS (estilo WhatsApp) =====
+const getStatusIcon = (status) => {
+  const icons = {
+    'enviado': '✓',
+    'entregue': '✓✓',
+    'lido': '✓✓'
+  }
+  return icons[status] || '✓'
+}
+
+const getStatusTitle = (status) => {
+  const titles = {
+    'enviado': 'Enviado',
+    'entregue': 'Entregue',
+    'lido': 'Lido'
+  }
+  return titles[status] || status
+}
+
+// Marcar mensagens como lidas quando abre o chat
+const marcarComoLidas = () => {
+  chatMensagens.value.forEach(m => {
+    if (m.remetenteId !== auth.user?.id && m.status !== 'lido') {
+      m.status = 'lido'
+      m.lidoEm = Date.now()
+    }
+  })
 }
 
 const fabAcao = (tipo) => {
@@ -3696,5 +3726,73 @@ onMounted(async () => {
 .mapa-robo-info strong { font-size: 13px; }
 .mapa-robo-info span { font-size: 11px; color: var(--mut); }
 .mapa-robo-status { font-size: 12px; font-weight: 600; }
+
+
+/* CHAT STATUS (estilo WhatsApp) */
+.chat-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 11px;
+  margin-left: 4px;
+}
+
+.chat-status .status-icon {
+  letter-spacing: -2px;
+}
+
+.chat-status.enviado {
+  color: #8696a0; /* Cinza WhatsApp */
+}
+
+.chat-status.entregue {
+  color: #8696a0; /* Cinza WhatsApp */
+}
+
+.chat-status.lido {
+  color: #53bdeb; /* Azul WhatsApp */
+}
+
+.chat-status .status-tempo {
+  font-size: 9px;
+  margin-left: 4px;
+  opacity: 0.7;
+}
+
+/* Animação quando muda de status */
+.chat-status {
+  transition: color 0.3s ease;
+}
+
+/* Bolha de mensagem própria (verde WhatsApp) */
+.chat-msg.own .chat-bubble {
+  background: #d9fdd3 !important; /* Verde claro WhatsApp */
+  color: #111b21;
+}
+
+.chat-msg:not(.own) .chat-bubble {
+  background: #ffffff;
+  color: #111b21;
+}
+
+/* Dark mode */
+body.dark-mode .chat-msg.own .chat-bubble {
+  background: #005c4b !important;
+  color: #e9edef;
+}
+
+body.dark-mode .chat-msg:not(.own) .chat-bubble {
+  background: #202c33;
+  color: #e9edef;
+}
+
+body.dark-mode .chat-status.enviado,
+body.dark-mode .chat-status.entregue {
+  color: #8696a0;
+}
+
+body.dark-mode .chat-status.lido {
+  color: #53bdeb;
+}
 
 </style>
