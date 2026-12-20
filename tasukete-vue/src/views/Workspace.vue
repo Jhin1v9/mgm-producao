@@ -1351,7 +1351,7 @@ onMounted(async () => {
 
   // Produção
   try {
-    await producaoStore.carregarRegistrosHoje()
+    await producaoStore.carregarTodosRegistros()
     todosRegistros.value = producaoStore.registros || []
     console.log('[WS] producao registros:', producaoStore.registros.length, 'hoje:', producaoStore.producaoHoje)
   } catch(e) {
