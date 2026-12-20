@@ -89,11 +89,27 @@
         >
       </div>
 
+      <!-- Input de senha -->
+      <div class="input-group">
+        <label>Senha</label>
+        <div class="senha-wrapper">
+          <input 
+            v-model="senha" 
+            :type="mostrarSenha ? 'text' : 'password'"
+            placeholder="Sua senha"
+            @keyup.enter="fazerLogin"
+          >
+          <button @click="mostrarSenha = !mostrarSenha" class="senha-toggle" type="button">
+            {{ mostrarSenha ? '🙈' : '👁️' }}
+          </button>
+        </div>
+      </div>
+
       <!-- Botão entrar -->
       <button 
         @click="fazerLogin" 
         class="btn-primary"
-        :disabled="!matricula || loading"
+        :disabled="!matricula || !senha || loading"
       >
         {{ loading ? '...' : t('entrar') }}
       </button>
@@ -177,6 +193,8 @@ const turnos = useTurnosStore()
 const dispositivos = useDispositivosStore()
 
 const matricula = ref('')
+const senha = ref('')
+const mostrarSenha = ref(false)
 const erro = ref('')
 const loading = ref(false)
 const verificandoDispositivo = ref(false)
@@ -264,7 +282,7 @@ const fazerLogin = async () => {
 
   try {
     // 1) Validar numero (ID + senha juntos)
-    const user = await auth.login(matricula.value)
+    const user = await auth.login(matricula.value, senha.value)
 
     // 2) Coletar info do dispositivo
     const info = await dispositivos.coletarInfoDispositivo()
