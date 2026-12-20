@@ -11,6 +11,7 @@ import Pedidos from '../views/Pedidos.vue'
 import Relatorio from '../views/Relatorio.vue'
 import Calendario from '../views/Calendario.vue'
 import Dispositivos from '../views/Dispositivos.vue'
+import OperarioView from '../views/OperarioView.vue'
 
 const routes = [
   { path: '/', redirect: '/login' },
@@ -58,6 +59,12 @@ const routes = [
     meta: { requiresAuth: true, requiresAdmin: true }
   },
   { 
+    path: '/operario', 
+    name: 'Operario', 
+    component: OperarioView,
+    meta: { requiresAuth: true, requiresOperario: true }
+  },
+  { 
     path: '/dispositivos', 
     name: 'Dispositivos', 
     component: Dispositivos,
@@ -81,6 +88,20 @@ router.beforeEach(async (to, from, next) => {
 
   if (to.meta.requiresAuth && !auth.isLoggedIn) {
     next('/login')
+    return
+  }
+
+  // Redirecionar operário pra tela de operário
+  if (auth.isLoggedIn && auth.user?.role === 'operario') {
+    if (to.path === '/workspace' || to.path === '/admin' || to.path === '/producao') {
+      next('/operario')
+      return
+    }
+  }
+
+  // Redirecionar admin/owner pro workspace se tentar acessar /operario
+  if (to.meta.requiresOperario && auth.user?.role !== 'operario') {
+    next('/workspace')
     return
   }
 
