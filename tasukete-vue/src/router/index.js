@@ -61,6 +61,12 @@ const routes = [
     meta: { requiresAuth: true, requiresAdmin: true }
   },
   { 
+    path: '/cadastro', 
+    name: 'Cadastro', 
+    component: CadastroView,
+    meta: { public: true }
+  },
+  { 
     path: '/operario', 
     name: 'Operario', 
     component: OperarioView,
@@ -116,5 +122,6 @@ router.beforeEach(async (to, from, next) => {
 })
 
 export default router
+
 
 
