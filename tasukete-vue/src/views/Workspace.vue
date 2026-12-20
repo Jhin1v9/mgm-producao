@@ -1162,6 +1162,38 @@
       </div>
     </div>
 
+
+    <!-- MODAL EDITAR USUÁRIO -->
+    <div v-if="mostrarEditUsuario" class="modal-overlay" @click="mostrarEditUsuario = false">
+      <div class="modal" @click.stop>
+        <h3>Editar Usuário</h3>
+        <div class="form-group">
+          <label>Nome</label>
+          <input v-model="formEditUsuario.nome" type="text" placeholder="Nome completo">
+        </div>
+        <div class="form-group">
+          <label>Matrícula</label>
+          <input v-model="formEditUsuario.matricula" type="text" placeholder="Ex: 0801">
+        </div>
+        <div class="form-group">
+          <label>Função</label>
+          <select v-model="formEditUsuario.role">
+            <option value="operario">Operário</option>
+            <option value="admin">Admin</option>
+            <option value="owner">Owner</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Foto URL (opcional)</label>
+          <input v-model="formEditUsuario.foto" type="text" placeholder="https://...">
+        </div>
+        <div class="modal-acoes">
+          <button @click="mostrarEditUsuario = false" class="btn-secondary">Cancelar</button>
+          <button @click="salvarEdicaoUsuario" class="btn-primary">Salvar</button>
+        </div>
+      </div>
+    </div>
+
     <!-- MODAIS -->
     <!-- (adicionar conforme necessário) -->
   </div>
@@ -1177,6 +1209,7 @@ import { useChatStore } from '../stores/chat'
 import { useDispositivosStore } from '../stores/dispositivos'
 import { useTurnosStore } from '../stores/turnos'
 import FanucLogo from '../components/FanucLogo.vue'
+import { supabase } from '../lib/supabase'
 import { useLogsStore } from '../stores/logs'
 import DeviceIcon from '../components/DeviceIcon.vue'
 import ThemeToggle from '../components/ThemeToggle.vue'
@@ -2018,8 +2051,79 @@ const revogarDispositivo = async (deviceId) => {
   }
 }
 
-const editarUsuario = (u) => console.log('Editar:', u)
-const removerUsuario = (u) => console.log('Remover:', u)
+// ===== EDITAR USUÁRIO =====
+const mostrarEditUsuario = ref(false)
+const usuarioEditando = ref(null)
+const formEditUsuario = ref({ nome: '', matricula: '', role: 'operario', foto: '' })
+
+const editarUsuario = (u) => {
+  usuarioEditando.value = u
+  formEditUsuario.value = {
+    nome: u.nome || '',
+    matricula: u.matricula || '',
+    role: u.role || 'operario',
+    foto: u.foto || ''
+  }
+  mostrarEditUsuario.value = true
+}
+
+const salvarEdicaoUsuario = async () => {
+  if (!formEditUsuario.value.nome || !formEditUsuario.value.matricula) {
+    mostrarToast('Nome e matrícula são obrigatórios', 'erro')
+    return
+  }
+
+  try {
+    const { error } = await supabase
+      .from('usuarios')
+      .update({
+        nome: formEditUsuario.value.nome,
+        matricula: formEditUsuario.value.matricula,
+        role: formEditUsuario.value.role,
+        foto: formEditUsuario.value.foto
+      })
+      .eq('id', usuarioEditando.value.id)
+
+    if (error) throw error
+
+    // Atualizar local
+    const idx = equipe.value.findIndex(e => e.id === usuarioEditando.value.id)
+    if (idx > -1) {
+      equipe.value[idx] = { ...equipe.value[idx], ...formEditUsuario.value }
+    }
+
+    mostrarEditUsuario.value = false
+    mostrarToast('Usuário atualizado!')
+    logsStore.registrarLog('editar_usuario', formEditUsuario.value.nome)
+  } catch (e) {
+    mostrarToast('Erro: ' + e.message, 'erro')
+  }
+}
+
+// ===== REMOVER USUÁRIO =====
+const removerUsuario = async (u) => {
+  if (!confirm(`Remover ${u.nome} permanentemente?`)) return
+
+  try {
+    // Remover logs do usuário primeiro
+    await supabase.from('logs_atividade').delete().eq('user_id', u.id)
+
+    // Remover dispositivos do usuário
+    await supabase.from('dispositivos').delete().eq('user_id', u.id)
+
+    // Remover usuário
+    const { error } = await supabase.from('usuarios').delete().eq('id', u.id)
+    if (error) throw error
+
+    // Remover da lista local
+    equipe.value = equipe.value.filter(e => e.id !== u.id)
+
+    mostrarToast('Usuário removido')
+    logsStore.registrarLog('excluir_usuario', u.nome)
+  } catch (e) {
+    mostrarToast('Erro: ' + e.message, 'erro')
+  }
+}
 const gerarRelatorio = (tipo) => console.log('Relatório:', tipo)
 const exportarLogs = () => console.log('Exportar logs')
 const exportarTodosDados = () => console.log('Exportar tudo')
@@ -2975,5 +3079,12 @@ onMounted(async () => {
 .log-item.registrar_producao { border-left: 3px solid var(--orange); }
 .log-item.exportar_csv { border-left: 3px solid var(--blue); }
 .log-item.registrar_parada { border-left: 3px solid var(--yellow); }
+
+
+/* FORMULÁRIO MODAL */
+.form-group { margin-bottom: 16px; }
+.form-group label { display: block; font-size: 13px; color: var(--mut); margin-bottom: 6px; font-weight: 500; }
+.form-group input, .form-group select { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--txt); font-size: 14px; }
+.form-group input:focus, .form-group select:focus { border-color: var(--orange); outline: none; }
 
 </style>
