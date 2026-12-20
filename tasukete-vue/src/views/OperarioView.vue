@@ -225,27 +225,77 @@ const mostrarToast = (msg, tipo = 'sucesso') => {
   setTimeout(() => { toast.value.mostrar = false }, 2000)
 }
 
+// ===== OPTIMISTIC UI =====
+// Registro instantâneo — atualiza UI primeiro, sincroniza depois
 const registrar = async (tipo) => {
   if (registrando.value) return
-  registrando.value = true
 
+  // 1. ATUALIZA UI IMEDIATAMENTE (optimistic)
+  const registroOtimista = {
+    id: 'temp_' + Date.now(),
+    tipo,
+    peca_nome: pecaSelecionada.value || 'Peça atual',
+    user_id: auth.user.id,
+    user_nome: auth.user.nome,
+    robo: roboSelecionado.value,
+    mesa: mesaSelecionada.value,
+    dia: new Date().toISOString().slice(0, 10),
+    ts: Date.now(),
+    _pending: true // marca como pendente
+  }
+
+  // Adiciona na lista local na hora
+  producaoStore.registros.unshift(registroOtimista)
+
+  // Feedback visual instantâneo
+  mostrarFeedback(tipo)
+
+  // 2. ENVIA PRO SERVIDOR EM BACKGROUND
   try {
-    await producaoStore.registrarProducao(
+    const registroReal = await producaoStore.registrarProducao(
       tipo,
-      'Peça atual', // TODO: pegar peça selecionada
+      pecaSelecionada.value || 'Peça atual',
       auth.user.id,
       auth.user.nome,
-      'MGM-1',
-      'M1',
+      roboSelecionado.value,
+      mesaSelecionada.value,
       ''
     )
-    mostrarToast(`${tipo.toUpperCase()} registrado!`)
+
+    // Substitui o registro temporário pelo real
+    const idx = producaoStore.registros.findIndex(r => r.id === registroOtimista.id)
+    if (idx > -1) {
+      producaoStore.registros[idx] = registroReal
+    }
+
   } catch (e) {
-    mostrarToast('Erro ao registrar', 'erro')
-  } finally {
-    registrando.value = false
+    // 3. SE FALHAR, REVERTE E AVISA
+    const idx = producaoStore.registros.findIndex(r => r.id === registroOtimista.id)
+    if (idx > -1) {
+      producaoStore.registros.splice(idx, 1)
+    }
+    mostrarToast('❌ Falha ao registrar — verifique a conexão', 'erro')
+    console.error('[REGISTRO] Falhou:', e)
   }
 }
+
+// Feedback visual rápido (sem toast, animação no botão)
+const mostrarFeedback = (tipo) => {
+  // Animação no contador
+  const contador = document.querySelector(`.op-contador.${tipo} .op-num`)
+  if (contador) {
+    contador.classList.add('bounce')
+    setTimeout(() => contador.classList.remove('bounce'), 300)
+  }
+
+  // Som sutil (opcional)
+  // playClickSound()
+}
+
+// Estado de peça/robo/mesa selecionados
+const pecaSelecionada = ref('')
+const roboSelecionado = ref('MGM-1')
+const mesaSelecionada = ref('M1')
 
 const tirarFoto = () => {
   fileInput.value?.click()
@@ -770,6 +820,44 @@ onUnmounted(() => {
 .op-btn-admin:hover {
   background: var(--orange);
   color: white;
+}
+
+
+/* OPTIMISTIC UI */
+.op-num.bounce {
+  animation: bounce 0.3s ease;
+}
+
+@keyframes bounce {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.3); }
+  100% { transform: scale(1); }
+}
+
+/* Indicador de registro pendente */
+.op-registro._pending {
+  opacity: 0.6;
+  border-left-style: dashed !important;
+}
+
+.op-registro._pending::after {
+  content: '⏳';
+  margin-left: 8px;
+  font-size: 10px;
+}
+
+/* Animação de sucesso no botão */
+.op-btn:active {
+  transform: scale(0.95);
+}
+
+.op-btn.success {
+  animation: successPulse 0.3s ease;
+}
+
+@keyframes successPulse {
+  0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+  100% { box-shadow: 0 0 0 20px rgba(34, 197, 94, 0); }
 }
 
 </style>
