@@ -831,6 +831,79 @@
           </div>
         </section>
 
+        <!-- HORAS -->
+        <section v-if="secaoAtiva === 'horas'" class="section">
+          <!-- FILTRO -->
+          <div class="filtro-periodo">
+            <button @click="periodoHoras = 'hoje'" :class="{ active: periodoHoras === 'hoje' }">Hoje</button>
+            <button @click="periodoHoras = 'semana'" :class="{ active: periodoHoras === 'semana' }">Semana</button>
+            <button @click="periodoHoras = 'mes'" :class="{ active: periodoHoras === 'mes' }">Mês</button>
+            <button @click="horasStore.exportarCSV(periodoHoras)" class="btn-export">📥 CSV</button>
+          </div>
+
+          <!-- RESUMO -->
+          <div class="stats-grid">
+            <div class="stat-card">
+              <span class="stat-label">Hoje</span>
+              <span class="stat-value">{{ totalHorasHoje.horas }}h</span>
+              <span class="stat-sub" v-if="totalHorasHoje.extras > 0">+{{ totalHorasHoje.extras }}h extra</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Semana</span>
+              <span class="stat-value">{{ horasStore.totalHorasSemana.horas }}h</span>
+              <span class="stat-sub" v-if="horasStore.totalHorasSemana.extras > 0">+{{ horasStore.totalHorasSemana.extras }}h extra</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Mês</span>
+              <span class="stat-value">{{ horasStore.totalHorasMes.horas }}h</span>
+              <span class="stat-sub" v-if="horasStore.totalHorasMes.extras > 0">+{{ horasStore.totalHorasMes.extras }}h extra</span>
+            </div>
+          </div>
+
+          <!-- TABELA DE REGISTROS -->
+          <div class="card">
+            <h3>Registros de Horas</h3>
+            <div class="horas-tabela">
+              <div class="horas-row horas-header">
+                <span>Data</span>
+                <span>Dia</span>
+                <span>Turno</span>
+                <span>Entrada</span>
+                <span>Saída</span>
+                <span>Horas</span>
+                <span>Extras</span>
+              </div>
+              <div v-if="horasFiltradas.length === 0" class="horas-empty">
+                Nenhum registro no período
+              </div>
+              <div v-for="r in horasFiltradas" :key="r.id" class="horas-row" :class="{ aberto: r.status === 'aberto' }">
+                <span>{{ r.data?.split('-').reverse().join('/') }}</span>
+                <span>{{ r.dia_semana }}</span>
+                <span>{{ r.turno }}</span>
+                <span>{{ formatarHora(r.entrada_real) }}</span>
+                <span>{{ r.saida_real ? formatarHora(r.saida_real) : '—' }}</span>
+                <span class="horas-valor">{{ r.horas_completas }}h</span>
+                <span class="horas-extra" v-if="r.horas_extras > 0">+{{ r.horas_extras }}h</span>
+                <span v-else>—</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- BOTÃO REGISTRAR ENTRADA/SAÍDA -->
+          <div class="card" v-if="turnoAbertoAtual">
+            <div class="turno-atual">
+              <div>
+                <strong>Turno aberto</strong>
+                <span>Entrada: {{ formatarHora(turnoAbertoAtual.entrada_real) }}</span>
+              </div>
+              <button @click="registrarSaidaTurno" class="btn-danger">Registrar Saída</button>
+            </div>
+          </div>
+          <div class="card" v-else>
+            <button @click="registrarEntradaTurno" class="btn-primary btn-full">Registrar Entrada</button>
+          </div>
+        </section>
+
         <!-- RELATÓRIOS -->
         <section v-if="secaoAtiva === 'relatorios'" class="section">
           <!-- FILTROS -->
@@ -1211,6 +1284,7 @@ import { useTurnosStore } from '../stores/turnos'
 import FanucLogo from '../components/FanucLogo.vue'
 import { supabase } from '../lib/supabase'
 import { useLogsStore } from '../stores/logs'
+import { useHorasStore } from '../stores/horas'
 import DeviceIcon from '../components/DeviceIcon.vue'
 import ThemeToggle from '../components/ThemeToggle.vue'
 import { 
@@ -1227,6 +1301,7 @@ const chatStore = useChatStore()
 const dispositivosStore = useDispositivosStore()
 const turnosStore = useTurnosStore()
 const logsStore = useLogsStore()
+const horasStore = useHorasStore()
 
 const sidebarOpen = ref(false)
 const secaoAtiva = ref('visao')
@@ -1596,6 +1671,53 @@ const formatarAcaoLog = (acao) => {
     'desbloquear_dispositivo': 'desbloqueou dispositivo'
   }
   return acoes[acao] || acao
+}
+
+// ===== CONTROLE DE HORAS =====
+const periodoHoras = ref('semana')
+
+const totalHorasHoje = computed(() => {
+  const hoje = new Date().toISOString().slice(0, 10)
+  const regs = horasStore.registros.filter(r => r.data === hoje && r.status === 'fechado')
+  return {
+    horas: regs.reduce((sum, r) => sum + (r.horas_completas || 0), 0),
+    extras: regs.reduce((sum, r) => sum + (r.horas_extras || 0), 0)
+  }
+})
+
+const horasFiltradas = computed(() => {
+  let regs = horasStore.registros
+  const hoje = new Date().toISOString().slice(0, 10)
+
+  if (periodoHoras.value === 'hoje') {
+    regs = regs.filter(r => r.data === hoje)
+  } else if (periodoHoras.value === 'semana') {
+    const semanaAtras = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10)
+    regs = regs.filter(r => r.data >= semanaAtras)
+  } else if (periodoHoras.value === 'mes') {
+    const mesAtual = new Date().toISOString().slice(0, 7)
+    regs = regs.filter(r => r.data?.startsWith(mesAtual))
+  }
+
+  return regs.slice(0, 50)
+})
+
+const turnoAbertoAtual = computed(() => {
+  const hoje = new Date().toISOString().slice(0, 10)
+  return horasStore.registros.find(r => r.data === hoje && r.status === 'aberto')
+})
+
+const registrarEntradaTurno = async () => {
+  await horasStore.registrarEntrada(auth.user.id, auth.user.nome)
+  mostrarToast('Entrada registrada!')
+  logsStore.registrarLog('registrar_entrada', 'Turno ' + new Date().getHours() + 'h')
+}
+
+const registrarSaidaTurno = async () => {
+  if (!turnoAbertoAtual.value) return
+  await horasStore.registrarSaida(turnoAbertoAtual.value.id)
+  mostrarToast('Saída registrada!')
+  logsStore.registrarLog('registrar_saida', 'Turno fechado')
 }
 
 const fabAcao = (tipo) => {
@@ -3086,5 +3208,19 @@ onMounted(async () => {
 .form-group label { display: block; font-size: 13px; color: var(--mut); margin-bottom: 6px; font-weight: 500; }
 .form-group input, .form-group select { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--txt); font-size: 14px; }
 .form-group input:focus, .form-group select:focus { border-color: var(--orange); outline: none; }
+
+
+/* CONTROLE DE HORAS */
+.horas-tabela { display: flex; flex-direction: column; gap: 4px; }
+.horas-row { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 1fr 0.8fr 0.8fr; gap: 8px; padding: 10px 12px; background: var(--bg); border-radius: 6px; font-size: 13px; align-items: center; }
+.horas-row.horas-header { background: var(--border); font-weight: 600; font-size: 11px; text-transform: uppercase; }
+.horas-row.aberto { border-left: 3px solid var(--green); }
+.horas-valor { font-weight: 700; color: var(--orange); }
+.horas-extra { font-weight: 600; color: var(--red); }
+.horas-empty { text-align: center; color: var(--mut); padding: 40px; font-size: 14px; }
+.turno-atual { display: flex; justify-content: space-between; align-items: center; padding: 16px; background: var(--bg); border-radius: 10px; }
+.turno-atual strong { display: block; font-size: 15px; }
+.turno-atual span { font-size: 13px; color: var(--mut); }
+.btn-full { width: 100%; padding: 16px; font-size: 16px; }
 
 </style>
