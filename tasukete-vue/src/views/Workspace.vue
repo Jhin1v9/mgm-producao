@@ -85,7 +85,7 @@
             <div class="stat-card">
               <span class="stat-label">Produção Hoje</span>
               <span class="stat-value">{{ stats.producaoHoje }}</span>
-              <span class="stat-trend up">+12% vs ontem</span>
+              <span class="stat-sub">Meta: {{ producaoStore.meta || '—' }}</span>
             </div>
             <div class="stat-card">
               <span class="stat-label">Operários Ativos</span>
@@ -108,7 +108,12 @@
             <div class="card">
               <h3>Produção por Hora</h3>
               <div class="chart-placeholder">
-                <div v-for="(h, i) in producaoPorHora" :key="i" class="bar" :style="{height: h+'%'}"></div>
+                <div v-if="producaoPorHora.every(h => h === 0)" style="text-align:center;color:var(--mut);padding:40px 20px;font-size:14px">
+                  Sem registros de produção ainda hoje
+                </div>
+                <template v-else>
+                NaN
+                </template>
               </div>
             </div>
             <div class="card">
@@ -126,7 +131,10 @@
           <div class="card">
             <h3>Atividade Recente</h3>
             <div class="feed">
-              <div v-for="(item, i) in atividadeRecente" :key="i" class="feed-item">
+              <div v-if="atividadeRecente.length === 0" style="text-align:center;color:var(--mut);padding:40px 20px;font-size:14px">
+                Nenhuma atividade registrada hoje
+              </div>
+              <div v-else v-for="(item, i) in atividadeRecente" :key="i" class="feed-item">
                 <component :is="item.icon" :size="18" class="feed-icon" :class="item.tipo" />
                 <div class="feed-content">
                   <p>{{ item.texto }}</p>
@@ -439,6 +447,7 @@ import { useProducaoStore } from '../stores/producao'
 import { usePedidosStore } from '../stores/pedidos'
 import { useChatStore } from '../stores/chat'
 import { useDispositivosStore } from '../stores/dispositivos'
+import { useTurnosStore } from '../stores/turnos'
 import FanucLogo from '../components/FanucLogo.vue'
 import DeviceIcon from '../components/DeviceIcon.vue'
 import ThemeToggle from '../components/ThemeToggle.vue'
@@ -454,6 +463,7 @@ const producaoStore = useProducaoStore()
 const pedidosStore = usePedidosStore()
 const chatStore = useChatStore()
 const dispositivosStore = useDispositivosStore()
+const turnosStore = useTurnosStore()
 
 const sidebarOpen = ref(false)
 const secaoAtiva = ref('visao')
@@ -494,29 +504,58 @@ const secaoTitulo = computed(() => {
 // ===== DADOS REAIS DOS STORES =====
 const stats = computed(() => ({
   producaoHoje: producaoStore.producaoHoje || 0,
-  ativos: dispositivosStore.dispositivosAutorizados?.filter(d => {
-    const diff = Date.now() - (d.ultimoAcesso || 0)
-    return diff < 5 * 60 * 1000
-  }).length || 0,
+  ativos: turnosStore.usuariosAtivos?.length || 0,
   totalOperarios: equipe.length || 0,
   eficiencia: producaoStore.metaPercentual || 0,
   alertas: pedidosStore.temPrioridadeAlta ? 1 : 0
 }))
 
-const producaoPorHora = ref([30, 45, 60, 80, 75, 90, 85, 95, 70, 60, 40, 20])
+// Produção por hora — calculado dos registros reais
+const producaoPorHora = computed(() => {
+  const horas = Array(12).fill(0)
+  const registros = producaoStore.registros?.filter(r => r.tipo === 'boa') || []
+  registros.forEach(r => {
+    const h = new Date(r.ts).getHours()
+    const idx = h - 6 // turno começa às 6h
+    if (idx >= 0 && idx < 12) horas[idx]++
+  })
+  const max = Math.max(...horas, 1)
+  return horas.map(v => Math.round((v / max) * 100))
+})
 
-const mesasStatus = ref([
-  { id: 'M1', nome: 'Mesa 1', status: 'active', operario: 'Felipe' },
-  { id: 'M2', nome: 'Mesa 2', status: 'idle', operario: null },
-  { id: 'M3', nome: 'Mesa 3', status: 'active', operario: 'Léo' },
-  { id: 'M4', nome: 'Mesa 4', status: 'paused', operario: 'Maria' },
-])
+// Mesas — mapeadas dos usuários ativos no turno
+const mesasStatus = computed(() => {
+  const ativos = turnosStore.usuariosAtivos || []
+  const mesas = []
+  for (let i = 1; i <= 4; i++) {
+    const user = ativos[i - 1]
+    mesas.push({
+      id: 'M' + i,
+      nome: 'Mesa ' + i,
+      status: user ? 'active' : 'idle',
+      operario: user?.nome || null
+    })
+  }
+  return mesas
+})
 
-const atividadeRecente = ref([
-  { tipo: 'boa', icon: Check, texto: 'Felipe registrou BOA em CONTAINER', hora: '10:23' },
-  { tipo: 'login', icon: Users, texto: 'Léo entrou no turno', hora: '10:15' },
-  { tipo: 'parada', icon: ShieldCheck, texto: 'Parada em MGM-2 (fio enrolou)', hora: '09:48' },
-])
+// Atividade recente — últimos registros reais
+const atividadeRecente = computed(() => {
+  const regs = producaoStore.registros?.slice(0, 5) || []
+  const icones = { boa: Check, defeito: X, retrabalho: Upload, parada: ShieldCheck }
+  const textos = {
+    boa: 'registrou BOA',
+    defeito: 'registrou DEFEITO',
+    retrabalho: 'registrou RETRABALHO',
+    parada: 'registrou PARADA'
+  }
+  return regs.map(r => ({
+    tipo: r.tipo,
+    icon: icones[r.tipo] || Check,
+    texto: (r.usuario_nome || 'Operário') + ' ' + (textos[r.tipo] || 'registrou'),
+    hora: formatarHora(r.ts)
+  }))
+})
 
 
 const producao = computed(() => ({
@@ -602,6 +641,14 @@ onMounted(async () => {
   } catch(e) {
     console.error('[WS] equipe erro:', e.message, e)
     equipe.length = 0
+  }
+
+  // Turno
+  try {
+    await turnosStore.inicializarTurno(auth.user?.id)
+    console.log('[WS] turno:', turnosStore.turnoAberto?.id, 'ativos:', turnosStore.usuariosAtivos.length)
+  } catch(e) {
+    console.error('[WS] turno erro:', e.message, e)
   }
 
   // Produção
