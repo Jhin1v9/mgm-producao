@@ -1,4 +1,7 @@
 import { defineStore } from 'pinia'
+import { supabase, isSupabaseConfigured, insertRow } from '../lib/supabase'
+
+const useSupabase = isSupabaseConfigured()
 
 export const useChatStore = defineStore('chat', {
   state: () => ({
@@ -11,43 +14,36 @@ export const useChatStore = defineStore('chat', {
 
   getters: {
     totalNaoLidas: (state) => state.naoLidas,
-
     mensagensConversaAtiva: (state) => {
       if (!state.conversaAtiva) return []
-      return state.mensagens.filter(m => 
-        m.conversaId === state.conversaAtiva.id
-      ).sort((a, b) => a.ts - b.ts)
+      return state.mensagens.filter(m => m.conversa_id === state.conversaAtiva.id).sort((a, b) => a.ts - b.ts)
     }
   },
 
   actions: {
-    // Inicializar Socket.io
     inicializarSocket(userId) {
-      // Por enquanto, simular com localStorage
-      // Quando tiver backend, conectar no Socket.io
       console.log('Socket inicializado para:', userId)
     },
 
-    // Enviar mensagem
     async enviarMensagem(conversaId, texto, remetenteId, remetenteNome) {
       const mensagem = {
         id: Date.now() + '-' + Math.random().toString(36).substr(2, 9),
-        conversaId,
-        remetenteId,
-        remetenteNome,
+        conversa_id: conversaId,
+        remetente_id: remetenteId,
+        remetente_nome: remetenteNome,
         texto,
         tipo: 'texto',
         ts: Date.now(),
         lido: false,
-        lidoPor: null
+        lido_por: null
       }
 
-      // Salvar no IndexedDB
-      await this.salvarMensagem(mensagem)
+      try { await this.salvarMensagem(mensagem) } catch (e) { console.log('[CHAT] IDB erro:', e.message) }
+      if (useSupabase) {
+        try { await insertRow('chat_mensagens', mensagem) } catch (e) { console.log('[CHAT] Supabase erro:', e.message) }
+      }
 
-      // Atualizar state
       this.mensagens.push(mensagem)
-
       return mensagem
     },
 
@@ -56,26 +52,20 @@ export const useChatStore = defineStore('chat', {
         const request = indexedDB.open('tasukete', 9)
         request.onsuccess = (e) => {
           const db = e.target.result
-
-          // Criar store se não existir
           if (!db.objectStoreNames.contains('chat_mensagens')) {
             db.close()
             const newRequest = indexedDB.open('tasukete', 9)
-            newRequest.onupgradeneeded = (e) => {
-              e.target.result.createObjectStore('chat_mensagens', { keyPath: 'id' })
-            }
+            newRequest.onupgradeneeded = (e) => { e.target.result.createObjectStore('chat_mensagens', { keyPath: 'id' }) }
             newRequest.onsuccess = (e) => {
               const db = e.target.result
               const tx = db.transaction('chat_mensagens', 'readwrite')
-              const store = tx.objectStore('chat_mensagens')
-              const put = store.put(mensagem)
+              const put = tx.objectStore('chat_mensagens').put(mensagem)
               put.onsuccess = () => resolve(put.result)
               put.onerror = () => reject(put.error)
             }
           } else {
             const tx = db.transaction('chat_mensagens', 'readwrite')
-            const store = tx.objectStore('chat_mensagens')
-            const put = store.put(mensagem)
+            const put = tx.objectStore('chat_mensagens').put(mensagem)
             put.onsuccess = () => resolve(put.result)
             put.onerror = () => reject(put.error)
           }
@@ -84,119 +74,78 @@ export const useChatStore = defineStore('chat', {
       })
     },
 
-    // Carregar mensagens
-    async carregarMensagens(conversaId) {
-      return new Promise((resolve, reject) => {
-        const request = indexedDB.open('tasukete', 9)
-        request.onsuccess = (e) => {
-          const db = e.target.result
-
-          if (!db.objectStoreNames.contains('chat_mensagens')) {
-            resolve([])
-            return
-          }
-
-          const tx = db.transaction('chat_mensagens', 'readonly')
-          const store = tx.objectStore('chat_mensagens')
-          const getAll = store.getAll()
-
-          getAll.onsuccess = () => {
-            const mensagens = getAll.result.filter(m => m.conversaId === conversaId)
-            this.mensagens = mensagens
-            resolve(mensagens)
-          }
-          getAll.onerror = () => reject(getAll.error)
-        }
-        request.onerror = () => reject(request.error)
-      })
-    },
-
-    // Marcar como lida
-    async marcarComoLida(mensagemId, usuarioId) {
-      const mensagem = this.mensagens.find(m => m.id === mensagemId)
-      if (mensagem) {
-        mensagem.lido = true
-        mensagem.lidoPor = usuarioId
-        await this.salvarMensagem(mensagem)
-      }
-    },
-
-    // Criar conversa
-    async criarConversa(tipo, participantes, nome = null) {
-      const conversa = {
-        id: Date.now() + '-conv',
-        tipo, // 'grupo' ou 'direto'
-        participantes,
-        nome: nome || participantes.map(p => p.nome).join(', '),
-        criadoEm: Date.now(),
-        ultimaMensagem: null
-      }
-
-      await this.salvarConversa(conversa)
-      this.conversas.push(conversa)
-
-      return conversa
-    },
-
-    async salvarConversa(conversa) {
-      return new Promise((resolve, reject) => {
-        const request = indexedDB.open('tasukete', 9)
-        request.onsuccess = (e) => {
-          const db = e.target.result
-
-          if (!db.objectStoreNames.contains('chat_conversas')) {
-            db.close()
-            const newRequest = indexedDB.open('tasukete', 9)
-            newRequest.onupgradeneeded = (e) => {
-              e.target.result.createObjectStore('chat_conversas', { keyPath: 'id' })
-            }
-            newRequest.onsuccess = (e) => {
-              const db = e.target.result
-              const tx = db.transaction('chat_conversas', 'readwrite')
-              const store = tx.objectStore('chat_conversas')
-              const put = store.put(conversa)
-              put.onsuccess = () => resolve(put.result)
-              put.onerror = () => reject(put.error)
-            }
-          } else {
-            const tx = db.transaction('chat_conversas', 'readwrite')
-            const store = tx.objectStore('chat_conversas')
-            const put = store.put(conversa)
-            put.onsuccess = () => resolve(put.result)
-            put.onerror = () => reject(put.error)
-          }
-        }
-        request.onerror = () => reject(request.error)
-      })
-    },
-
-    // Carregar conversas
     async carregarConversas(usuarioId) {
-      return new Promise((resolve, reject) => {
+      // Supabase primeiro
+      if (useSupabase) {
+        try {
+          const { data, error } = await supabase
+            .from('chat_conversas')
+            .select('*')
+            .order('atualizado_em', { ascending: false })
+          if (!error && data) {
+            this.conversas = data
+            return data
+          }
+        } catch (e) { console.log('[CHAT] Supabase falhou:', e.message) }
+      }
+      // Fallback: conversas locais do IDB
+      return new Promise((resolve) => {
         const request = indexedDB.open('tasukete', 9)
         request.onsuccess = (e) => {
           const db = e.target.result
-
-          if (!db.objectStoreNames.contains('chat_conversas')) {
-            resolve([])
-            return
-          }
-
+          if (!db.objectStoreNames.contains('chat_conversas')) { resolve([]); return }
           const tx = db.transaction('chat_conversas', 'readonly')
-          const store = tx.objectStore('chat_conversas')
-          const getAll = store.getAll()
-
-          getAll.onsuccess = () => {
-            const conversas = getAll.result.filter(c =>
-              c.participantes.some(p => p.id === usuarioId)
-            )
-            this.conversas = conversas
-            resolve(conversas)
-          }
-          getAll.onerror = () => reject(getAll.error)
+          const getAll = tx.objectStore('chat_conversas').getAll()
+          getAll.onsuccess = () => { this.conversas = getAll.result; resolve(getAll.result) }
+          getAll.onerror = () => resolve([])
         }
-        request.onerror = () => reject(request.error)
+        request.onerror = () => resolve([])
       })
+    },
+
+    async carregarMensagens(conversaId) {
+      if (useSupabase) {
+        try {
+          const { data, error } = await supabase
+            .from('chat_mensagens')
+            .select('*')
+            .eq('conversa_id', conversaId)
+            .order('ts', { ascending: true })
+          if (!error && data) {
+            this.mensagens = data
+            return data
+          }
+        } catch (e) { console.log('[CHAT] Supabase falhou:', e.message) }
+      }
+      // Fallback IDB
+      return new Promise((resolve) => {
+        const request = indexedDB.open('tasukete', 9)
+        request.onsuccess = (e) => {
+          const db = e.target.result
+          if (!db.objectStoreNames.contains('chat_mensagens')) { resolve([]); return }
+          const tx = db.transaction('chat_mensagens', 'readonly')
+          const getAll = tx.objectStore('chat_mensagens').getAll()
+          getAll.onsuccess = () => {
+            const msgs = getAll.result.filter(m => m.conversa_id === conversaId || m.conversaId === conversaId)
+            this.mensagens = msgs
+            resolve(msgs)
+          }
+          getAll.onerror = () => resolve([])
+        }
+        request.onerror = () => resolve([])
+      })
+    },
+
+    selecionarConversa(conversa) {
+      this.conversaAtiva = conversa
+    },
+
+    async marcarLida(mensagemId) {
+      const msg = this.mensagens.find(m => m.id === mensagemId)
+      if (msg) { msg.lido = true }
+      if (useSupabase) {
+        try { await supabase.from('chat_mensagens').update({ lido: true }).eq('id', mensagemId) } catch (e) {}
+      }
     }
   }
 })
