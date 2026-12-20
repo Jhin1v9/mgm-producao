@@ -610,8 +610,9 @@
 
         <!-- CONFIG -->
         <section v-if="secaoAtiva === 'config'" class="section">
+          <!-- CONFIG GERAL -->
           <div class="card">
-            <h3>Configurações</h3>
+            <h3>Configurações Gerais</h3>
             <div class="config-grid">
               <div class="config-item">
                 <label>URL do Servidor</label>
@@ -627,6 +628,68 @@
               </div>
             </div>
             <button @click="salvarConfig" class="btn-primary">Salvar Configurações</button>
+          </div>
+
+          <!-- CONFIG ALERTAS -->
+          <div class="card config-alertas">
+            <h3>Alertas Inteligentes</h3>
+
+            <div class="config-toggle-row">
+              <div class="config-toggle-info">
+                <strong>Ativar alertas</strong>
+                <p>Mostrar alertas de meta, inatividade e qualidade</p>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" v-model="configAlertas.mostrarAlertas">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+
+            <div class="config-slider-row" v-if="configAlertas.mostrarAlertas">
+              <div class="config-slider-info">
+                <strong>Meta mínima de eficiência</strong>
+                <p>Alertar quando eficiência estiver abaixo de {{ configAlertas.metaMinima }}%</p>
+              </div>
+              <div class="config-slider-control">
+                <input type="range" v-model.number="configAlertas.metaMinima" min="50" max="100" step="5">
+                <span class="slider-value">{{ configAlertas.metaMinima }}%</span>
+              </div>
+            </div>
+
+            <div class="config-slider-row" v-if="configAlertas.mostrarAlertas">
+              <div class="config-slider-info">
+                <strong>Tempo de inatividade</strong>
+                <p>Alertar quando operário ficar {{ configAlertas.inatividadeMin }}min sem registrar</p>
+              </div>
+              <div class="config-slider-control">
+                <input type="range" v-model.number="configAlertas.inatividadeMin" min="10" max="120" step="5">
+                <span class="slider-value">{{ configAlertas.inatividadeMin }}min</span>
+              </div>
+            </div>
+
+            <div class="config-toggle-row" v-if="configAlertas.mostrarAlertas">
+              <div class="config-toggle-info">
+                <strong>Notificar no chat</strong>
+                <p>Enviar alertas como mensagens no chat</p>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" v-model="configAlertas.notificarChat">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+
+            <div class="config-toggle-row" v-if="configAlertas.mostrarAlertas">
+              <div class="config-toggle-info">
+                <strong>Som de notificação</strong>
+                <p>Tocar som quando chegar alerta</p>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" v-model="configAlertas.notificarSom">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+
+            <button @click="salvarConfigAlertas" class="btn-primary">Salvar Alertas</button>
           </div>
         </section>
 
@@ -818,6 +881,24 @@ const mostrarMaisMenu = ref(false)
 
 // ===== ALERTAS INTELIGENTES =====
 const configAlertas = ref({
+  metaMinima: 80,
+  inatividadeMin: 30,
+  mostrarAlertas: true,
+  notificarChat: true,
+  notificarSom: true,
+  emailAlertas: false
+})
+
+const salvarConfigAlertas = () => {
+  localStorage.setItem('tasukete_config_alertas', JSON.stringify(configAlertas.value))
+  alert('Configurações salvas!')
+}
+
+// Carregar configurações salvas
+const configSalva = localStorage.getItem('tasukete_config_alertas')
+if (configSalva) {
+  try { configAlertas.value = { ...configAlertas.value, ...JSON.parse(configSalva) } } catch(e) {}
+}
   metaMinima: 80,        // % mínima de eficiência
   inatividadeMin: 30,    // minutos sem registro
   mostrarAlertas: true
@@ -2045,5 +2126,25 @@ onMounted(async () => {
 .relatorio-row.relatorio-header { background: var(--border); font-weight: 600; font-size: 12px; text-transform: uppercase; }
 .relatorio-row .green { color: var(--green); font-weight: 600; }
 .relatorio-row .red { color: var(--red); font-weight: 600; }
+
+
+/* CONFIG ALERTAS */
+.config-alertas { margin-top: 20px; }
+.config-toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 16px 0; border-bottom: 1px solid var(--border); }
+.config-toggle-info strong { font-size: 14px; display: block; margin-bottom: 4px; }
+.config-toggle-info p { font-size: 12px; color: var(--mut); margin: 0; }
+.toggle { position: relative; width: 48px; height: 26px; flex-shrink: 0; }
+.toggle input { opacity: 0; width: 0; height: 0; }
+.toggle-slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: var(--border); border-radius: 26px; transition: 0.3s; }
+.toggle-slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: 0.3s; }
+.toggle input:checked + .toggle-slider { background: var(--orange); }
+.toggle input:checked + .toggle-slider:before { transform: translateX(22px); }
+.config-slider-row { padding: 16px 0; border-bottom: 1px solid var(--border); }
+.config-slider-info strong { font-size: 14px; display: block; margin-bottom: 4px; }
+.config-slider-info p { font-size: 12px; color: var(--mut); margin: 0 0 12px; }
+.config-slider-control { display: flex; align-items: center; gap: 12px; }
+.config-slider-control input[type="range"] { flex: 1; height: 6px; border-radius: 3px; background: var(--border); outline: none; -webkit-appearance: none; }
+.config-slider-control input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: var(--orange); cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
+.slider-value { font-size: 14px; font-weight: 600; color: var(--orange); min-width: 48px; text-align: right; }
 
 </style>
