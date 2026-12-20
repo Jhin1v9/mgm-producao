@@ -63,10 +63,9 @@
           v-if="auth.user?.role === 'owner' || auth.user?.role === 'admin'"
           @click="toggleModoOperario"
           class="modo-operario-btn"
-          :class="{ ativo: modoOperario }"
         >
           <UserCog :size="16" />
-          {{ modoOperario ? 'Modo Operário ATIVO' : 'Ativar Modo Operário' }}
+          Modo Operário
         </button>
       </div>
     </aside>
@@ -2310,14 +2309,9 @@ const formatarHora = (ts) => ts ? new Date(ts).toLocaleTimeString('pt-BR', {hour
 const modoOperario = ref(false)
 
 const toggleModoOperario = () => {
-  modoOperario.value = !modoOperario.value
-  if (modoOperario.value) {
-    // Ativa modo operário: só mostra Produção e Chat
-    mostrarToast('Modo Operário ativado — interface simplificada')
-    secaoAtiva.value = 'producao'
-  } else {
-    mostrarToast('Modo Operário desativado')
-  }
+  // Navegar pra tela de operário
+  router.push('/operario')
+  mostrarToast('Modo Operário ativado')
 }
 
 // Computed: seções visíveis dependem do modo
