@@ -21,16 +21,16 @@
     <!-- META DO DIA -->
     <div class="op-meta-card">
       <div class="op-meta-info">
-        <span class="op-meta-label">Meta do dia</span>
-        <strong class="op-meta-value">{{ producaoHoje }}/{{ metaDia }}</strong>
+        <span class="op-meta-label">{{ modoParceiro ? 'Meta da dupla' : 'Meta do dia' }}</span>
+        <strong class="op-meta-value">{{ modoParceiro ? producaoHojeCompartilhada : producaoHoje }}/{{ modoParceiro ? metaCompartilhada : metaDia }}</strong>
       </div>
       <div class="op-meta-bar">
-        <div class="op-meta-fill" :style="{ width: Math.min(100, (producaoHoje / metaDia) * 100) + '%' }"></div>
+        <div class="op-meta-fill" :style="{ width: Math.min(100, ((modoParceiro ? producaoHojeCompartilhada : producaoHoje) / (modoParceiro ? metaCompartilhada : metaDia)) * 100) + '%' }"></div>
       </div>
     </div>
 
     <!-- CONTADORES -->
-    <div class="op-contadores">
+    <div class="op-contadores" v-if="!modoParceiro">
       <div class="op-contador boa">
         <span class="op-num">{{ contadores.boa }}</span>
         <span class="op-label">Boas</span>
@@ -42,6 +42,40 @@
       <div class="op-contador retrabalho">
         <span class="op-num">{{ contadores.retrabalho }}</span>
         <span class="op-label">Retrabalho</span>
+      </div>
+    </div>
+
+    <!-- CONTADORES COMPARTILHADOS (MODO PARCEIRO) -->
+    <div class="op-contadores-compartilhados" v-else>
+      <div class="op-contador-comp boa">
+        <div class="op-comp-header">
+          <span class="op-comp-total">{{ contadoresCompartilhados.boa }}</span>
+          <span class="op-comp-label">Total Boas</span>
+        </div>
+        <div class="op-comp-split">
+          <span>Eu: {{ contadoresCompartilhados.meus.boa }}</span>
+          <span>{{ parceiroNome }}: {{ contadoresCompartilhados.parceiro.boa }}</span>
+        </div>
+      </div>
+      <div class="op-contador-comp defeito">
+        <div class="op-comp-header">
+          <span class="op-comp-total">{{ contadoresCompartilhados.defeito }}</span>
+          <span class="op-comp-label">Total Defeitos</span>
+        </div>
+        <div class="op-comp-split">
+          <span>Eu: {{ contadoresCompartilhados.meus.defeito }}</span>
+          <span>{{ parceiroNome }}: {{ contadoresCompartilhados.parceiro.defeito }}</span>
+        </div>
+      </div>
+      <div class="op-contador-comp retrabalho">
+        <div class="op-comp-header">
+          <span class="op-comp-total">{{ contadoresCompartilhados.retrabalho }}</span>
+          <span class="op-comp-label">Total Retrabalho</span>
+        </div>
+        <div class="op-comp-split">
+          <span>Eu: {{ contadoresCompartilhados.meus.retrabalho }}</span>
+          <span>{{ parceiroNome }}: {{ contadoresCompartilhados.parceiro.retrabalho }}</span>
+        </div>
       </div>
     </div>
 
@@ -251,18 +285,81 @@ const logout = () => {
   router.push('/login')
 }
 
-onMounted(async () => {
-  await producaoStore.carregarTodosRegistros()
+// ===== MODO PARCEIRO =====
+const parceiroId = ref(null)
 
-  // Verificar modo parceiro
+// Contadores compartilhados (eu + parceiro)
+const contadoresCompartilhados = computed(() => {
+  const hoje = new Date().toISOString().slice(0, 10)
+  const meus = producaoStore.registros?.filter(r => r.dia === hoje && r.user_id === auth.user?.id) || []
+  const deles = producaoStore.registros?.filter(r => r.dia === hoje && r.user_id === parceiroId.value) || []
+
+  const todos = [...meus, ...deles]
+  return {
+    boa: todos.filter(r => r.tipo === 'boa').length,
+    defeito: todos.filter(r => r.tipo === 'defeito').length,
+    retrabalho: todos.filter(r => r.tipo === 'retrabalho').length,
+    meus: {
+      boa: meus.filter(r => r.tipo === 'boa').length,
+      defeito: meus.filter(r => r.tipo === 'defeito').length,
+      retrabalho: meus.filter(r => r.tipo === 'retrabalho').length
+    },
+    parceiro: {
+      boa: deles.filter(r => r.tipo === 'boa').length,
+      defeito: deles.filter(r => r.tipo === 'defeito').length,
+      retrabalho: deles.filter(r => r.tipo === 'retrabalho').length
+    }
+  }
+})
+
+// Meta compartilhada (soma dos dois)
+const metaCompartilhada = computed(() => {
+  return metaDia.value * 2
+})
+
+const producaoHojeCompartilhada = computed(() => {
+  return contadoresCompartilhados.value.boa
+})
+
+// Verificar parceiro no turno
+const verificarParceiro = async () => {
   const ativos = turnosStore.usuariosAtivos || []
   if (ativos.length > 1) {
     const parceiro = ativos.find(u => u.id !== auth.user?.id)
     if (parceiro) {
       modoParceiro.value = true
       parceiroNome.value = parceiro.nome
+      parceiroId.value = parceiro.id
+      return parceiro
     }
   }
+  modoParceiro.value = false
+  parceiroNome.value = ''
+  parceiroId.value = null
+  return null
+}
+
+// Atualizar quando parceiro registra (polling a cada 5s)
+let parceiroInterval = null
+const iniciarPollingParceiro = () => {
+  if (parceiroInterval) clearInterval(parceiroInterval)
+  parceiroInterval = setInterval(async () => {
+    if (modoParceiro.value) {
+      await producaoStore.carregarTodosRegistros()
+    }
+  }, 5000)
+}
+
+onMounted(async () => {
+  await producaoStore.carregarTodosRegistros()
+  await verificarParceiro()
+  iniciarPollingParceiro()
+})
+
+// Limpar interval ao desmontar
+import { onUnmounted } from 'vue'
+onUnmounted(() => {
+  if (parceiroInterval) clearInterval(parceiroInterval)
 })
 </script>
 
@@ -622,4 +719,20 @@ onMounted(async () => {
   from { opacity: 1; }
   to { opacity: 0; }
 }
+
+/* CONTADORES COMPARTILHADOS */
+.op-contadores-compartilhados { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+.op-contador-comp { background: var(--card); border-radius: 12px; padding: 14px; }
+.op-contador-comp.boa { border-left: 4px solid var(--green); }
+.op-contador-comp.defeito { border-left: 4px solid var(--red); }
+.op-contador-comp.retrabalho { border-left: 4px solid var(--yellow); }
+.op-comp-header { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+.op-comp-total { font-size: 28px; font-weight: 700; }
+.op-contador-comp.boa .op-comp-total { color: var(--green); }
+.op-contador-comp.defeito .op-comp-total { color: var(--red); }
+.op-contador-comp.retrabalho .op-comp-total { color: var(--yellow); }
+.op-comp-label { font-size: 12px; color: var(--mut); text-transform: uppercase; }
+.op-comp-split { display: flex; justify-content: space-between; font-size: 12px; color: var(--mut); }
+.op-comp-split span:first-child { color: var(--orange); }
+
 </style>
