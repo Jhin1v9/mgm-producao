@@ -591,13 +591,12 @@ onMounted(async () => {
   try {
     const usuarios = await auth.getUsuarios()
     console.log('[WS] usuarios:', usuarios.length, usuarios.map(u=>u.nome).join(', '))
-    equipe.length = 0
-    equipe.push(...usuarios.map(u => ({
+    equipe.value = usuarios.map(u => ({
       ...u,
       status: 'active',
       mesa: '—',
       producao: 0
-    })))
+    }))
     console.log('[WS] equipe populado:', equipe.length)
   } catch(e) {
     console.error('[WS] equipe erro:', e.message, e)
@@ -730,7 +729,7 @@ onMounted(async () => {
 .mesa-dot { width: 10px; height: 10px; border-radius: 50%; }
 .mesa-item.active .mesa-dot { background: var(--green); }
 .mesa-item.paused .mesa-dot { background: var(--yellow); }
-.mesa-item.idle .mesa-dot { background: var(--mut); }
+.mesa-item.off .mesa-dot { background: var(--mut); opacity: 0.4; }
 
 /* FEED */
 .feed { display: flex; flex-direction: column; gap: 12px; }
