@@ -89,6 +89,9 @@
         </div>
 
         <div class="topbar-actions">
+          <button @click="toggleDarkMode" class="icon-btn" :title="darkMode ? 'Modo claro' : 'Modo escuro'">
+            {{ darkMode ? '☀️' : '🌙' }}
+          </button>
           <button class="icon-btn" @click="mostrarNotificacoes = true" title="Notificações">
             <Bell :size="22" /><span v-if="notificacoesNaoLidas" class="dot"></span>
           </button>
@@ -1498,6 +1501,26 @@ const turnosStore = useTurnosStore()
 const logsStore = useLogsStore()
 const horasStore = useHorasStore()
 const setupStore = useSetupStore()
+
+// ===== DARK MODE =====
+const darkMode = ref(localStorage.getItem('tasukete_dark') === '1')
+
+const toggleDarkMode = () => {
+  darkMode.value = !darkMode.value
+  localStorage.setItem('tasukete_dark', darkMode.value ? '1' : '0')
+  aplicarDarkMode()
+}
+
+const aplicarDarkMode = () => {
+  if (darkMode.value) {
+    document.body.classList.add('dark-mode')
+  } else {
+    document.body.classList.remove('dark-mode')
+  }
+}
+
+// Aplicar ao carregar
+aplicarDarkMode()
 
 // ===== MAPA EM TEMPO REAL =====
 const mapaMesas = computed(() => {
