@@ -632,13 +632,79 @@
 
         <!-- RELATÓRIOS -->
         <section v-if="secaoAtiva === 'relatorios'" class="section">
+          <!-- FILTROS -->
+          <div class="filtro-periodo">
+            <button @click="periodoRelatorio = 'hoje'" :class="{ active: periodoRelatorio === 'hoje' }">Hoje</button>
+            <button @click="periodoRelatorio = 'semana'" :class="{ active: periodoRelatorio === 'semana' }">7 dias</button>
+            <button @click="periodoRelatorio = 'mes'" :class="{ active: periodoRelatorio === 'mes' }">30 dias</button>
+            <button @click="periodoRelatorio = 'trimestre'" :class="{ active: periodoRelatorio === 'trimestre' }">90 dias</button>
+          </div>
+
+          <!-- TOTAIS -->
+          <div class="stats-grid">
+            <div class="stat-card"><span class="stat-label">Total</span><span class="stat-value">{{ dadosRelatorio.totais.total }}</span></div>
+            <div class="stat-card"><span class="stat-label">Boas</span><span class="stat-value green">{{ dadosRelatorio.totais.boas }}</span></div>
+            <div class="stat-card"><span class="stat-label">Defeitos</span><span class="stat-value red">{{ dadosRelatorio.totais.defeitos }}</span></div>
+            <div class="stat-card"><span class="stat-label">Qualidade</span><span class="stat-value" :class="dadosRelatorio.totais.qualidade >= 95 ? 'green' : 'yellow'">{{ dadosRelatorio.totais.qualidade }}%</span></div>
+          </div>
+
+          <!-- GRÁFICO -->
           <div class="card">
-            <h3>Relatórios</h3>
-            <div class="relatorios-grid">
-              <button @click="gerarRelatorio('diario')" class="btn-relatorio"><BarChart3 :size="20" /> Diário</button>
-              <button @click="gerarRelatorio('semanal')" class="btn-relatorio"><BarChart3 :size="20" /> Semanal</button>
-              <button @click="gerarRelatorio('mensal')" class="btn-relatorio"><BarChart3 :size="20" /> Mensal</button>
-              <button @click="gerarRelatorio('custom')" class="btn-relatorio"><Settings :size="20" /> Personalizado</button>
+            <h3>Produção por Dia</h3>
+            <div class="relatorio-grafico">
+              <div v-if="graficoRelatorio.length === 0" style="text-align:center;color:var(--mut);padding:40px;font-size:14px">
+                Sem dados no período
+              </div>
+              <div v-else class="relatorio-barras">
+                <div v-for="(d, i) in graficoRelatorio" :key="i" class="relatorio-bar-col">
+                  <div class="relatorio-bar" :style="{height: d.altura + '%'}">
+                    <span class="relatorio-bar-val">{{ d.total }}</span>
+                  </div>
+                  <span class="relatorio-bar-dia">{{ d.dia }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- POR USUÁRIO -->
+          <div class="card">
+            <h3>Por Operário</h3>
+            <div class="relatorio-tabela">
+              <div class="relatorio-row relatorio-header">
+                <span>Nome</span>
+                <span>Boas</span>
+                <span>Defeitos</span>
+                <span>Total</span>
+                <span>Qualidade</span>
+              </div>
+              <div v-for="u in dadosRelatorio.porUsuario" :key="u.id" class="relatorio-row">
+                <span>{{ u.nome }}</span>
+                <span class="green">{{ u.boas }}</span>
+                <span class="red">{{ u.defeitos }}</span>
+                <span>{{ u.total }}</span>
+                <span>{{ u.boas + u.defeitos > 0 ? Math.round((u.boas / (u.boas + u.defeitos)) * 100) : 100 }}%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- POR PEÇA -->
+          <div class="card">
+            <h3>Por Peça</h3>
+            <div class="relatorio-tabela">
+              <div class="relatorio-row relatorio-header">
+                <span>Peça</span>
+                <span>Boas</span>
+                <span>Defeitos</span>
+                <span>Total</span>
+                <span>Qualidade</span>
+              </div>
+              <div v-for="p in dadosRelatorio.porPeca" :key="p.peca" class="relatorio-row">
+                <span>{{ p.peca }}</span>
+                <span class="green">{{ p.boas }}</span>
+                <span class="red">{{ p.defeitos }}</span>
+                <span>{{ p.total }}</span>
+                <span>{{ p.boas + p.defeitos > 0 ? Math.round((p.boas / (p.boas + p.defeitos)) * 100) : 100 }}%</span>
+              </div>
             </div>
           </div>
         </section>
@@ -831,6 +897,73 @@ const alertasInteligentes = computed(() => {
 })
 
 const totalAlertasAtivos = computed(() => alertasInteligentes.value.length)
+
+// ===== RELATÓRIOS AVANÇADOS =====
+const periodoRelatorio = ref('semana')
+const tipoRelatorio = ref('geral')
+
+const dadosRelatorio = computed(() => {
+  const hoje = new Date().toISOString().slice(0, 10)
+  let dataInicio
+  if (periodoRelatorio.value === 'hoje') dataInicio = hoje
+  else if (periodoRelatorio.value === 'semana') dataInicio = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10)
+  else if (periodoRelatorio.value === 'mes') dataInicio = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10)
+  else dataInicio = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10)
+
+  const regs = todosRegistros.value.filter(r => r.dia >= dataInicio && r.dia <= hoje)
+
+  // Por dia
+  const porDia = {}
+  regs.forEach(r => {
+    if (!porDia[r.dia]) porDia[r.dia] = { boas: 0, defeitos: 0, retrabalhos: 0, paradas: 0, total: 0 }
+    porDia[r.dia][r.tipo === 'boa' ? 'boas' : r.tipo === 'defeito' ? 'defeitos' : r.tipo === 'retrabalho' ? 'retrabalhos' : 'paradas']++
+    porDia[r.dia].total++
+  })
+
+  // Por usuário
+  const porUsuario = {}
+  regs.forEach(r => {
+    if (!porUsuario[r.user_id]) porUsuario[r.user_id] = { nome: r.user_nome, boas: 0, defeitos: 0, total: 0 }
+    porUsuario[r.user_id][r.tipo === 'boa' ? 'boas' : 'defeitos']++
+    porUsuario[r.user_id].total++
+  })
+
+  // Por peça
+  const porPeca = {}
+  regs.forEach(r => {
+    if (!r.peca_nome) return
+    if (!porPeca[r.peca_nome]) porPeca[r.peca_nome] = { boas: 0, defeitos: 0, total: 0 }
+    porPeca[r.peca_nome][r.tipo === 'boa' ? 'boas' : 'defeitos']++
+    porPeca[r.peca_nome].total++
+  })
+
+  // Totais
+  const total = regs.length
+  const boas = regs.filter(r => r.tipo === 'boa').length
+  const defeitos = regs.filter(r => r.tipo === 'defeito').length
+  const retrabalhos = regs.filter(r => r.tipo === 'retrabalho').length
+  const paradas = regs.filter(r => r.tipo === 'parada').length
+
+  return {
+    porDia: Object.entries(porDia).map(([dia, v]) => ({ dia, ...v })).sort((a, b) => a.dia.localeCompare(b.dia)),
+    porUsuario: Object.entries(porUsuario).map(([id, v]) => ({ id, ...v })).sort((a, b) => b.total - a.total),
+    porPeca: Object.entries(porPeca).map(([peca, v]) => ({ peca, ...v })).sort((a, b) => b.total - a.total),
+    totais: { total, boas, defeitos, retrabalhos, paradas, qualidade: (boas + defeitos) > 0 ? Math.round((boas / (boas + defeitos)) * 100) : 100 }
+  }
+})
+
+const graficoRelatorio = computed(() => {
+  const dados = dadosRelatorio.value.porDia
+  if (dados.length === 0) return []
+  const maxTotal = Math.max(...dados.map(d => d.total), 1)
+  return dados.map(d => ({
+    dia: d.dia.split('-').slice(2).join('/'),
+    total: d.total,
+    boas: d.boas,
+    defeitos: d.defeitos,
+    altura: Math.round((d.total / maxTotal) * 100)
+  }))
+})
 const fabOpen = ref(false)
 
 // ===== BOTTOM TABS (mobile) =====
@@ -1897,5 +2030,20 @@ onMounted(async () => {
   .chat-voltar { display: block; }
   .chat-bubble { max-width: 85%; }
 }
+
+
+/* RELATÓRIOS */
+.relatorio-grafico { padding: 20px 0; }
+.relatorio-barras { display: flex; align-items: flex-end; gap: 8px; height: 200px; padding-bottom: 24px; position: relative; }
+.relatorio-bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; position: relative; }
+.relatorio-bar { width: 100%; background: var(--orange); border-radius: 4px 4px 0 0; opacity: 0.8; transition: height 0.3s; position: relative; min-height: 4px; }
+.relatorio-bar:hover { opacity: 1; }
+.relatorio-bar-val { position: absolute; top: -20px; left: 50%; transform: translateX(-50%); font-size: 11px; font-weight: 600; color: var(--txt); }
+.relatorio-bar-dia { position: absolute; bottom: -20px; font-size: 10px; color: var(--mut); }
+.relatorio-tabela { display: flex; flex-direction: column; gap: 4px; }
+.relatorio-row { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr; gap: 8px; padding: 10px 12px; background: var(--bg); border-radius: 6px; font-size: 13px; align-items: center; }
+.relatorio-row.relatorio-header { background: var(--border); font-weight: 600; font-size: 12px; text-transform: uppercase; }
+.relatorio-row .green { color: var(--green); font-weight: 600; }
+.relatorio-row .red { color: var(--red); font-weight: 600; }
 
 </style>
