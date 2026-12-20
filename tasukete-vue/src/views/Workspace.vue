@@ -71,32 +71,7 @@
 
         <!-- LOGO FANUC ANIMADA -->
         <div class="header-brand">
-          <svg class="fanuc-arm" viewBox="0 0 100 100" width="42" height="42">
-            <g class="arm-base">
-              <rect x="35" y="75" width="30" height="20" rx="4" fill="#ff6b35"/>
-              <rect x="42" y="65" width="16" height="15" rx="3" fill="#e55a2b"/>
-            </g>
-            <g class="arm-joint">
-              <circle cx="50" cy="60" r="8" fill="#ff6b35"/>
-              <circle cx="50" cy="60" r="4" fill="#fff"/>
-            </g>
-            <g class="arm-segment">
-              <rect x="46" y="35" width="8" height="30" rx="4" fill="#ff6b35" transform="rotate(-20 50 60)"/>
-            </g>
-            <g class="arm-wrist">
-              <circle cx="38" cy="32" r="6" fill="#ff6b35"/>
-            </g>
-            <g class="arm-tool">
-              <rect x="34" y="20" width="8" height="15" rx="2" fill="#ccc" transform="rotate(-20 38 32)"/>
-            </g>
-            <g class="weld-spark">
-              <circle cx="30" cy="15" r="2" fill="#ffd700" class="spark s1"/>
-              <circle cx="26" cy="12" r="1.5" fill="#ff6b35" class="spark s2"/>
-              <circle cx="34" cy="10" r="1" fill="#ffd700" class="spark s3"/>
-              <circle cx="28" cy="8" r="1.5" fill="#ff6b35" class="spark s4"/>
-              <circle cx="32" cy="5" r="1" fill="#ffd700" class="spark s5"/>
-            </g>
-          </svg>
+          <FanucLogo :size="48" animado :soldando="true" />
           <div class="brand-text">
             <h1 class="brand-name">TASUKETE</h1>
             <span class="brand-sub">{{ secaoTitulo }}</span>
