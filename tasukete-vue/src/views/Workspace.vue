@@ -57,6 +57,17 @@
           </div>
           <button @click="logout" class="btn-logout" title="Sair"><LogOut :size="20" /></button>
         </div>
+
+        <!-- MODO OPERÁRIO -->
+        <button 
+          v-if="auth.user?.role === 'owner' || auth.user?.role === 'admin'"
+          @click="toggleModoOperario"
+          class="modo-operario-btn"
+          :class="{ ativo: modoOperario }"
+        >
+          <UserCog :size="16" />
+          {{ modoOperario ? 'Modo Operário ATIVO' : 'Ativar Modo Operário' }}
+        </button>
       </div>
     </aside>
 
@@ -1148,7 +1159,7 @@ import ThemeToggle from '../components/ThemeToggle.vue'
 import { 
   LayoutDashboard, Factory, Users, Package, ClipboardList, MessageSquare, 
   Calendar, Smartphone, ScrollText, ShieldCheck, Bot, BarChart3, Database, 
-  Settings, LogOut, Bell, Menu, Plus, Edit2, Trash2, Check, X, Download, Upload, Eye
+  Settings, LogOut, Bell, Menu, Plus, Edit2, Trash2, Check, X, Download, Upload, Eye, UserCog
 } from 'lucide-vue-next'
 
 const router = useRouter()
@@ -1889,6 +1900,32 @@ const notificacoesNaoLidas = computed(() => dispositivosStore.totalPendentes || 
 const getMesaStatus = (id) => mesasStatus.value.find(m => m.id === id)?.status || 'idle'
 const selecionarMesa = (id) => console.log('Mesa selecionada:', id)
 const formatarHora = (ts) => ts ? new Date(ts).toLocaleTimeString('pt-BR', {hour:'2-digit',minute:'2-digit'}) : '—'
+// ===== MODO OPERÁRIO =====
+const modoOperario = ref(false)
+
+const toggleModoOperario = () => {
+  modoOperario.value = !modoOperario.value
+  if (modoOperario.value) {
+    // Ativa modo operário: só mostra Produção e Chat
+    mostrarToast('Modo Operário ativado — interface simplificada')
+    secaoAtiva.value = 'producao'
+  } else {
+    mostrarToast('Modo Operário desativado')
+  }
+}
+
+// Computed: seções visíveis dependem do modo
+const secoesVisiveis = computed(() => {
+  if (modoOperario.value) {
+    // Modo operário: só o essencial
+    return [
+      { id: 'producao', icon: Package, label: 'Produção' },
+      { id: 'chat', icon: MessageSquare, label: 'Chat' }
+    ]
+  }
+  return todasSecoes.value
+})
+
 const logout = () => { auth.logout(); router.push('/login') }
 
 // ===== AÇÕES =====
@@ -2048,9 +2085,19 @@ onMounted(async () => {
 @keyframes spin { to { transform: rotate(360deg); } }
 
 .sidebar {
-  width: 260px; background: var(--card); border-right: 1px solid var(--border);
-  display: flex; flex-direction: column; position: fixed; height: 100vh; z-index: 100;
+  width: 260px; 
+  background: var(--card); 
+  border-right: 1px solid var(--border);
+  display: flex; 
+  flex-direction: column; 
+  position: fixed; 
+  top: 0;
+  left: 0;
+  bottom: 0;
+  height: 100vh;
+  z-index: 100;
   transition: transform 0.3s;
+  overflow: hidden;
 }
 .sidebar-header { padding: 20px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--border); }
 .sidebar-logo { flex-shrink: 0; }
@@ -2072,7 +2119,141 @@ onMounted(async () => {
 .nav-badge { background: var(--red); color: white; font-size: 10px; padding: 2px 6px; border-radius: 10px; font-weight: bold; }
 .nav-badge.warn { background: var(--yellow); }
 
-.sidebar-footer { padding: 16px; border-top: 1px solid var(--border); }
+.sidebar-footer { 
+  padding: 12px 16px; 
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+  flex-shrink: 0;
+}
+
+.user-card { 
+  display: flex; 
+  align-items: center; 
+  gap: 10px;
+  padding: 8px;
+  border-radius: 10px;
+  transition: background 0.2s;
+}
+
+.user-card:hover {
+  background: var(--card);
+}
+
+.user-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.user-avatar-placeholder {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--orange);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.user-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.user-info strong {
+  display: block;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.user-info span {
+  font-size: 11px;
+  color: var(--mut);
+  text-transform: uppercase;
+}
+
+.btn-logout {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--mut);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+
+.btn-logout:hover {
+  background: var(--red);
+  color: white;
+}
+
+/* MODO OPERÁRIO */
+.modo-operario-btn {
+  width: 100%;
+  padding: 10px;
+  margin-top: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--txt);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.2s;
+}
+
+.modo-operario-btn:hover {
+  background: var(--orange);
+  color: white;
+  border-color: var(--orange);
+}
+
+.modo-operario-btn.ativo {
+  background: var(--orange);
+  color: white;
+  border-color: var(--orange);
+}
+
+/* SCROLL DA SIDEBAR */
+.sidebar-nav {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 12px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.sidebar-nav::-webkit-scrollbar {
+  width: 4px;
+}
+
+.sidebar-nav::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sidebar-nav::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 2px;
+}
+
+.sidebar-nav::-webkit-scrollbar-thumb:hover {
+  background: var(--mut);
+}
 .user-card { display: flex; align-items: center; gap: 10px; }
 .user-avatar, .user-avatar-placeholder { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
 .user-avatar-placeholder { background: var(--orange); color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; }
