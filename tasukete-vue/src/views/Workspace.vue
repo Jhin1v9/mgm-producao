@@ -169,135 +169,21 @@
         </section>
 
         <!-- EQUIPE -->
-        <section v-if="secaoAtiva === 'equipe'" class="section">
-          <div class="card">
-            <div class="card-header">
-              <h3>Equipe ({{ equipeFiltrada.length }})</h3>
-              <div class="header-actions">
-                <input v-model="buscaEquipe" type="text" placeholder="Buscar..." class="input-busca">
-                <button @click="mostrarAddUsuario = true" class="btn-primary-sm"><Plus :size="16" /> Novo</button>
-              </div>
-            </div>
-            <table class="table">
-              <thead>
-                <tr><th>Foto</th><th>Nome</th><th>Matrícula</th><th>Função</th><th>Status</th><th>Mesa</th><th>Produção</th><th>Ações</th></tr>
-              </thead>
-              <tbody>
-                <tr v-if="carregando">
-                  <td colspan="8" style="text-align:center;padding:40px;color:var(--mut)">
-                    <div class="spinner"></div>
-                    <p>Carregando equipe...</p>
-                  </td>
-                </tr>
-                <tr v-else-if="equipe.length === 0">
-                  <td colspan="8" style="text-align:center;padding:40px;color:var(--mut)">
-                    {{ buscaEquipe ? 'Nenhum resultado para "' + buscaEquipe + '"' : 'Nenhum usuário encontrado' }}
-                  </td>
-                </tr>
-                <tr v-for="u in equipeFiltrada" :key="u.id" @click="selecionarUsuario(u)" class="row-clickable">
-                  <td data-label="Foto"><img v-if="u.foto" :src="u.foto" class="table-avatar"><div v-else class="table-avatar-placeholder">{{ u.nome.charAt(0) }}</div></td>
-                  <td data-label="Nome">{{ u.nome }}</td>
-                  <td data-label="Matrícula" class="mono">{{ u.matricula }}</td>
-                  <td data-label="Função"><span class="badge" :class="u.role">{{ u.role }}</span></td>
-                  <td data-label="Status"><span class="status-dot" :class="u.status"></span></td>
-                  <td data-label="Mesa">{{ u.mesa || '—' }}</td>
-                  <td data-label="Produção">{{ u.producao || 0 }} peças</td>
-                  <td @click.stop>
-                    <button @click="selecionarUsuario(u)" class="btn-icon" title="Ver"><Eye :size="16" /></button>
-                    <button @click="mensagemDireta(u)" class="btn-icon" title="Mensagem"><MessageSquare :size="16" /></button>
-                    <button @click="editarUsuario(u)" class="btn-icon"><Edit2 :size="16" /></button>
-                    <button @click="removerUsuario(u)" class="btn-icon danger"><Trash2 :size="16" /></button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <!-- DRAWER USUÁRIO -->
-          <div v-if="usuarioSelecionado" class="drawer-overlay" @click="usuarioSelecionado = null">
-            <div class="drawer" @click.stop>
-              <div class="drawer-header">
-                <div class="drawer-avatar-placeholder">{{ usuarioSelecionado.nome?.charAt(0) }}</div>
-                <div class="drawer-info">
-                  <h3>{{ usuarioSelecionado.nome }}</h3>
-                  <p>{{ usuarioSelecionado.role }} · {{ usuarioSelecionado.matricula }}</p>
-                </div>
-                <button @click="usuarioSelecionado = null" class="drawer-close">×</button>
-              </div>
-              <div class="drawer-body">
-                <div class="drawer-stats">
-                  <div class="dstat"><span class="dstat-val green">{{ producaoUsuarioSelecionado.boas }}</span><span class="dstat-label">Boas</span></div>
-                  <div class="dstat"><span class="dstat-val red">{{ producaoUsuarioSelecionado.defeitos }}</span><span class="dstat-label">Defeitos</span></div>
-                  <div class="dstat"><span class="dstat-val yellow">{{ producaoUsuarioSelecionado.retrabalhos }}</span><span class="dstat-label">Retrabalho</span></div>
-                  <div class="dstat"><span class="dstat-val">{{ producaoUsuarioSelecionado.paradas }}</span><span class="dstat-label">Paradas</span></div>
-                </div>
-
-                <!-- DISPOSITIVO -->
-                <div class="drawer-dispositivo" v-if="infoDispositivoUsuario">
-                  <h4>Dispositivo</h4>
-                  <div class="disp-status" :class="infoDispositivoUsuario.status">
-                    <span v-if="infoDispositivoUsuario.status === 'autorizado'" class="disp-dot"></span>
-                    {{ infoDispositivoUsuario.status === 'autorizado' ? 'Autorizado' : 'Sem dispositivo' }}
-                  </div>
-                  <template v-if="infoDispositivoUsuario.status === 'autorizado'">
-                    <div class="disp-row"><span>Nome</span><strong>{{ infoDispositivoUsuario.nome }}</strong></div>
-                    <div class="disp-row"><span>Fingerprint</span><code>{{ infoDispositivoUsuario.fingerprint }}</code></div>
-                    <div class="disp-row"><span>IP</span><code>{{ infoDispositivoUsuario.ip }}</code></div>
-                    <div class="disp-row"><span>Hardware</span><code>{{ infoDispositivoUsuario.hardware }}</code></div>
-                    <div class="disp-row"><span>Último acesso</span><span>{{ infoDispositivoUsuario.ultimoAcesso }}</span></div>
-                  </template>
-                </div>
-                <h4>Registros de hoje</h4>
-                <div class="drawer-regs">
-                  <div v-if="producaoUsuarioSelecionado.registros.length === 0" class="drawer-empty">Sem registros hoje</div>
-                  <div v-for="r in producaoUsuarioSelecionado.registros" :key="r.id" class="drawer-reg" :class="r.tipo">
-                    <span>{{ r.tipo }}</span>
-                    <span>{{ r.peca_nome || '—' }}</span>
-                    <span>{{ formatarHora(r.ts) }}</span>
-                  </div>
-                </div>
-                <div class="drawer-actions">
-                  <button @click="mensagemDireta(usuarioSelecionado)" class="btn-primary">Mensagem</button>
-                  <button @click="editarUsuario(usuarioSelecionado)" class="btn-secondary">Editar</button>
-                </div>
-              </div>
-            </div>
-          </div>
+        <section v-if="secaoAtiva === 'equipe'">
+          <EquipeView 
+            :equipe="equipe"
+            :todos-registros="todosRegistros"
+            :carregando="carregando"
+            @novo-usuario="mostrarAddUsuario = true"
+            @mensagem="mensagemDireta"
+            @editar="editarUsuario"
+            @remover="removerUsuario"
+          />
         </section>
 
         <!-- PRODUÇÃO -->
-        <section v-if="secaoAtiva === 'producao'" class="section">
-          <div class="filtro-periodo">
-            <button @click="periodoProducao = 'hoje'" :class="{ active: periodoProducao === 'hoje' }">Hoje</button>
-            <button @click="periodoProducao = 'ontem'" :class="{ active: periodoProducao === 'ontem' }">Ontem</button>
-            <button @click="periodoProducao = 'semana'" :class="{ active: periodoProducao === 'semana' }">Semana</button>
-            <button @click="exportarCSV" class="btn-export" title="Exportar CSV">CSV</button>
-          </div>
-          <div class="stats-grid">
-            <div class="stat-card"><span class="stat-label">Boas</span><span class="stat-value green">{{ producaoFiltrada.boas }}</span></div>
-            <div class="stat-card"><span class="stat-label">Defeitos</span><span class="stat-value red">{{ producaoFiltrada.defeitos }}</span></div>
-            <div class="stat-card"><span class="stat-label">Retrabalho</span><span class="stat-value yellow">{{ producaoFiltrada.retrabalhos }}</span></div>
-            <div class="stat-card"><span class="stat-label">Paradas</span><span class="stat-value">{{ producaoFiltrada.paradas }}</span></div>
-          </div>
-          <div class="stats-grid" v-if="periodoProducao === 'hoje'">
-            <div class="stat-card"><span class="stat-label">Peças/Hora</span><span class="stat-value blue">{{ metricasAvancadas.pecasPorHora }}</span></div>
-            <div class="stat-card"><span class="stat-label">Tempo/Peça</span><span class="stat-value">{{ metricasAvancadas.tempoPorPeca }} min</span></div>
-            <div class="stat-card"><span class="stat-label">Tempo Produtivo</span><span class="stat-value green">{{ metricasAvancadas.tempoProdutivo }}</span></div>
-            <div class="stat-card"><span class="stat-label">Qualidade</span><span class="stat-value" :class="metricasAvancadas.qualidade >= 95 ? 'green' : 'yellow'">{{ metricasAvancadas.qualidade }}%</span></div>
-          </div>
-          <div class="card">
-            <h3>Registros ({{ producaoFiltrada.registros.length }})</h3>
-            <div class="registros-lista">
-              <div v-if="producaoFiltrada.registros.length === 0" style="text-align:center;color:var(--mut);padding:40px;font-size:14px">Nenhum registro neste período</div>
-              <div v-else v-for="r in producaoFiltrada.registros" :key="r.id" class="registro-item" :class="r.tipo">
-                <span class="reg-tipo">{{ r.tipo }}</span>
-                <span class="reg-peca">{{ r.peca_nome || '—' }}</span>
-                <span class="reg-user">{{ r.user_nome || '—' }}</span>
-                <span class="reg-robo">{{ r.robo || '—' }}</span>
-                <span class="reg-hora">{{ formatarHora(r.ts) }}</span>
-              </div>
-            </div>
-          </div>
+        <section v-if="secaoAtiva === 'producao'">
+          <ProducaoView :todos-registros="todosRegistros" />
         </section>
 
         <!-- PEDIDOS -->
@@ -1322,6 +1208,8 @@ import { useDispositivosStore } from '../stores/dispositivos'
 import { useTurnosStore } from '../stores/turnos'
 import FanucLogo from '../components/FanucLogo.vue'
 import DashboardView from '../components/DashboardView.vue'
+import ProducaoView from '../components/ProducaoView.vue'
+import EquipeView from '../components/EquipeView.vue'
 import RobotSVG from '../components/RobotSVG.vue'
 import TeachPendantSVG from '../components/TeachPendantSVG.vue'
 import { supabase } from '../lib/supabase'
