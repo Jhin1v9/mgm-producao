@@ -694,14 +694,40 @@ onMounted(() => {
 .mesa-item.off .mesa-dot { background: var(--mut); opacity: 0.4; }
 
 /* FEED */
-.feed { display: flex; flex-direction: column; gap: 12px; }
-.feed-item { display: flex; gap: 12px; align-items: flex-start; }
-.feed-icon { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
-.feed-icon.boa { background: #dcfce7; }
-.feed-icon.login { background: #dbeafe; }
-.feed-icon.parada { background: #fee2e2; }
-.feed-content p { margin: 0; font-size: 14px; }
-.feed-time { font-size: 12px; color: var(--mut); }
+/* FEED ATIVIDADE RECENTE — estilo WhatsApp */
+.feed { display: flex; flex-direction: column; gap: 16px; padding: 4px 0; }
+.feed-item { display: flex; gap: 14px; align-items: flex-start; padding: 4px 0; }
+.feed-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 20px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+.feed-icon.boa { background: #dcfce7; color: #16a34a; }
+.feed-icon.login { background: #dbeafe; color: #2563eb; }
+.feed-icon.parada { background: #fee2e2; color: #dc2626; }
+.feed-icon.defeito { background: #fef3c7; color: #d97706; }
+.feed-icon.retrabalho { background: #fef9c3; color: #ca8a04; }
+.feed-icon.setup { background: #ffedd5; color: #ea580c; }
+.feed-content { flex: 1; min-width: 0; }
+.feed-content p {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--txt);
+}
+.feed-time {
+  font-size: 12px;
+  color: var(--mut);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
 
 /* MAPA */
 .mapa-card { overflow: hidden; }
