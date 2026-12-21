@@ -1412,9 +1412,9 @@ const getIconeLog = (acao) => {
   const icones = {
     'login': '<Lock :size="14" />',
     'logout': '<Hand :size="14" />',
-    'registrar_producao': '<Settings :size="14" />',
+    'registrar_producao': '⚙️',
     'exportar_csv': '<Download :size="14" />',
-    'registrar_parada': '<Pause :size="14" />',
+    'registrar_parada': '⏸️',
     'criar_pedido': '<ClipboardList :size="14" />',
     'editar_usuario': '<Edit2 :size="14" />',
     'excluir_usuario': '<Trash2 :size="14" />',
@@ -1496,20 +1496,20 @@ const detectarSetups = () => {
 // ===== LOGS DE TRABALHO =====
 const getIconeTrabalho = (acao) => {
   const icones = {
-    'peca_boa': '<Check :size="14" />',
-    'peca_defeito': '<X :size="14" />',
-    'peca_retrabalho': '<RotateCcw :size="14" />',
+    'peca_boa': '✅',
+    'peca_defeito': '❌',
+    'peca_retrabalho': '🔄',
     'inicio_turno': '▶️',
     'fim_turno': '⏹️',
-    'almoco': '<Coffee :size="14" />',
-    'pausa': '<Pause :size="14" />',
+    'almoco': '🍽️',
+    'pausa': '⏸️',
     'voltou': '▶️',
-    'setup_inicio': '<Wrench :size="14" />',
-    'setup_fim': '<Check :size="14" />',
-    'parada': '<AlertTriangle :size="14" />',
-    'retomada': '<Check :size="14" />'
+    'setup_inicio': '🔧',
+    'setup_fim': '✅',
+    'parada': '⚠️',
+    'retomada': '✅'
   }
-  return icones[acao] || '<Wrench :size="14" />'
+  return icones[acao] || '🔧'
 }
 
 const formatarAcaoTrabalho = (acao) => {
