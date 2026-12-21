@@ -1006,19 +1006,20 @@ const mapaAjustando = computed(() => mapaMesas.value.filter(m => m.status === 'a
 const mapaPausa = computed(() => mapaMesas.value.filter(m => m.status === 'pausa' || m.status === 'lanche').length)
 
 const getMapaEmoji = (status) => {
-  const emojis = { lanche: '<Coffee :size="14" />', pausa: '<Pause :size="14" />', offline: '<Moon :size="14" />', livre: '<Check :size="14" />' }
-  return emojis[status] || '<HelpCircle :size="14" />'
+  // Emojis reais (não tags de componente) — usados com {{ }} no template
+  const emojis = { lanche: '🍽️', pausa: '⏸️', offline: '💤', livre: '✅' }
+  return emojis[status] || '❓'
 }
 
 const formatarMapaStatus = (status) => {
   const labels = {
-    soldando: '<Flame :size="14" /> Soldando',
-    produzindo: '<Settings :size="14" /> Produzindo',
-    ajustando: '<Wrench :size="14" /> Ajustando',
-    pausa: '<Pause :size="14" /> Pausa',
-    lanche: '<Coffee :size="14" /> Lanche',
-    offline: '<Moon :size="14" /> Offline',
-    livre: '<Check :size="14" /> Livre'
+    soldando: '🔥 Soldando',
+    produzindo: '⚙️ Produzindo',
+    ajustando: '🔧 Ajustando',
+    pausa: '⏸️ Pausa',
+    lanche: '🍽️ Lanche',
+    offline: '💤 Offline',
+    livre: '✅ Livre'
   }
   return labels[status] || status
 }
