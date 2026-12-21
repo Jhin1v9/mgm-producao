@@ -118,11 +118,50 @@ Sistema completo de gestão de produção para solda robotizada FANUC, com rastr
 4. Gráfico por hora, comparativo com ontem
 5. Clicar em célula → drill-down por operário
 
-## 5. Fora de escopo v1
+## 5. Novos requisitos (2026-12-21) — Multi-Mesa + Defeitos
+
+### FR-MESA — Produção por Mesa
+
+| ID | Requisito | Prioridade |
+|---|---|---|
+| FR-MESA-001 | Operário seleciona 1..N mesas no início do turno | Must |
+| FR-MESA-002 | Cada mesa tem timer independente | Must |
+| FR-MESA-003 | Cada mesa tem contador de peças boas e ruins do dia | Must |
+| FR-MESA-004 | Botão "+1 BOA" incrementa sem foto/texto | Must |
+| FR-MESA-005 | Botão "+1 RUIM" abre modal com foto + texto + motivo obrigatórios | Must |
+| FR-MESA-006 | Botão "TROCAR PEÇA" finaliza atual e inicia nova na mesma mesa | Must |
+| FR-MESA-007 | Produção por mesa funciona offline | Must |
+
+### FR-DEFECT — Registro de Defeitos
+
+| ID | Requisito | Prioridade |
+|---|---|---|
+| FR-DEFECT-001 | Peça ruim exige foto obrigatória | Must |
+| FR-DEFECT-002 | Peça ruim exige texto obrigatório | Must |
+| FR-DEFECT-003 | Peça ruim exige motivo selecionado de lista | Must |
+| FR-DEFECT-004 | Sistema sugere atalhos dos 2-3 motivos mais comuns daquela peça | Must |
+| FR-DEFECT-005 | Campo de busca de motivos com foto de exemplo | Must |
+| FR-DEFECT-006 | Defeito notifica Admin/Supervisor em tempo real | Must |
+| FR-DEFECT-007 | Admin pode marcar defeito como "válido" ou "falso positivo" | Should |
+| FR-DEFECT-008 | Motivos de defeito têm foto de exemplo cadastrada no Admin | Should |
+
+### FR-ROLE — Novos Papéis (FASE 2, não implementar v1)
+
+| ID | Requisito | Prioridade |
+|---|---|---|
+| FR-ROLE-001 | Papel SOLDADOR: solda manual sem máquina | Phase 2 |
+| FR-ROLE-002 | Papel ENCARREGADO: vê produção da equipe, aprova defeitos | Phase 2 |
+| FR-ROLE-003 | Papel SUPERVISOR: vê tudo do turno, analisa defeitos tempo real | Phase 2 |
+
+**Nota do owner:** SOLDADOR é futuro ("nem adicionei nos documentos ainda"). Apenas ENCARREGADO e SUPERVISOR entram na documentação agora.
+
+## 6. Fora de escopo v1
 
 - Integração PLC (fase 2)
 - Controle de qualidade SPC
 - Notificações push (fase 2)
 - Relatórios avançados com ML
+- Papel SOLDADOR (fase 2 — solda manual)
+- Análise de defeitos por IA (fase 3)
 
 *Próximo documento: `02-FEATURES-CATALOG.md`*
