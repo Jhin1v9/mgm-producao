@@ -1,0 +1,304 @@
+{
+  "project": "tasukete-robots",
+  "version": "1.0.0",
+  "generated_at": "2026-12-21",
+  "total_documents": 43,
+  "folders": {
+    "00-foundation": {
+      "description": "Fundação do projeto — visão, decisões, glossário",
+      "documents": [
+        {
+          "file": "00-PROJECT-OVERVIEW.md",
+          "status": "draft",
+          "owner": "coordinator"
+        },
+        {
+          "file": "01-PROJECT-DECISIONS.md",
+          "status": "approved",
+          "owner": "coordinator"
+        },
+        {
+          "file": "02-GLOSSARY.md",
+          "status": "approved",
+          "owner": "product-analyst"
+        },
+        {
+          "file": "03-SYSTEM-BOUNDARIES.md",
+          "status": "approved",
+          "owner": "coordinator"
+        }
+      ]
+    },
+    "01-product": {
+      "description": "Requisitos, features, fluxos e regras de negócio",
+      "documents": [
+        {
+          "file": "01-PRODUCT-REQUIREMENTS.md",
+          "status": "draft",
+          "owner": "product-analyst"
+        },
+        {
+          "file": "02-FEATURES-CATALOG.md",
+          "status": "draft",
+          "owner": "product-analyst"
+        },
+        {
+          "file": "03-USER-ROLES-PERMISSIONS.md",
+          "status": "draft",
+          "owner": "product-analyst"
+        },
+        {
+          "file": "04-USER-FLOWS.md",
+          "status": "draft",
+          "owner": "product-analyst"
+        },
+        {
+          "file": "05-BUSINESS-RULES.md",
+          "status": "draft",
+          "owner": "product-analyst",
+          "note": "conflito com 04-USER-FLOWS na regra de modo parceiro"
+        },
+        {
+          "file": "06-ACCEPTANCE-CRITERIA.md",
+          "status": "draft",
+          "owner": "qa"
+        }
+      ]
+    },
+    "02-experience": {
+      "description": "Design system e telas das duas apps",
+      "documents": [
+        {
+          "file": "01-DESIGN-SYSTEM.md",
+          "status": "draft",
+          "owner": "operator-dev"
+        },
+        {
+          "file": "02-OPERATOR-PWA.md",
+          "status": "draft",
+          "owner": "operator-dev"
+        },
+        {
+          "file": "03-ADMIN-DESKTOP.md",
+          "status": "draft",
+          "owner": "admin-dev"
+        },
+        {
+          "file": "04-I18N-ACCESSIBILITY.md",
+          "status": "draft",
+          "owner": "operator-dev"
+        }
+      ]
+    },
+    "03-architecture": {
+      "description": "Arquitetura técnica completa",
+      "documents": [
+        {
+          "file": "01-TECHNICAL-ARCHITECTURE.md",
+          "status": "draft",
+          "owner": "backend-dev"
+        },
+        {
+          "file": "02-MONOREPO-STRUCTURE.md",
+          "status": "draft",
+          "owner": "integration-engineer"
+        },
+        {
+          "file": "03-FRONTEND-ARCHITECTURE.md",
+          "status": "draft",
+          "owner": "operator-dev"
+        },
+        {
+          "file": "04-BACKEND-ARCHITECTURE.md",
+          "status": "draft",
+          "owner": "backend-dev"
+        },
+        {
+          "file": "05-API-CONTRACTS.md",
+          "status": "draft",
+          "owner": "backend-dev"
+        },
+        {
+          "file": "06-PWA-ARCHITECTURE.md",
+          "status": "draft",
+          "owner": "operator-dev"
+        }
+      ]
+    },
+    "04-data-security": {
+      "description": "Schema, auth, sync offline e migrations",
+      "documents": [
+        {
+          "file": "01-DATABASE-SCHEMA.md",
+          "status": "draft",
+          "owner": "backend-dev"
+        },
+        {
+          "file": "02-AUTHENTICATION-SECURITY.md",
+          "status": "draft",
+          "owner": "security-engineer"
+        },
+        {
+          "file": "03-MULTI-FACTORY-STRATEGY.md",
+          "status": "approved",
+          "owner": "backend-dev"
+        },
+        {
+          "file": "04-INDUSTRIAL-DATA-MODEL.md",
+          "status": "draft",
+          "owner": "backend-dev"
+        },
+        {
+          "file": "05-OFFLINE-SYNC-STRATEGY.md",
+          "status": "draft",
+          "owner": "operator-dev"
+        },
+        {
+          "file": "06-OFFLINE-FAILURE-SCENARIOS.md",
+          "status": "draft",
+          "owner": "qa"
+        },
+        {
+          "file": "07-DATA-MIGRATIONS.md",
+          "status": "draft",
+          "owner": "backend-dev"
+        }
+      ]
+    },
+    "05-operations": {
+      "description": "Deploy, observabilidade e integrações",
+      "documents": [
+        {
+          "file": "01-DEPLOYMENT-DEVOPS.md",
+          "status": "draft",
+          "owner": "integration-engineer"
+        },
+        {
+          "file": "02-OBSERVABILITY-LOGGING.md",
+          "status": "draft",
+          "owner": "backend-dev"
+        },
+        {
+          "file": "03-REALTIME-ARCHITECTURE.md",
+          "status": "draft",
+          "owner": "admin-dev"
+        },
+        {
+          "file": "04-INDUSTRIAL-INTEGRATIONS.md",
+          "status": "planned",
+          "owner": "backend-dev",
+          "note": "fase 2"
+        }
+      ]
+    },
+    "06-quality": {
+      "description": "Testes, segurança, performance e roadmap",
+      "documents": [
+        {
+          "file": "01-TESTING-STRATEGY.md",
+          "status": "draft",
+          "owner": "qa"
+        },
+        {
+          "file": "02-SECURITY-TESTING.md",
+          "status": "draft",
+          "owner": "security-engineer"
+        },
+        {
+          "file": "03-PERFORMANCE-RELIABILITY.md",
+          "status": "draft",
+          "owner": "integration-engineer"
+        },
+        {
+          "file": "04-ROADMAP.md",
+          "status": "draft",
+          "owner": "coordinator"
+        }
+      ]
+    },
+    "07-agent-swarm": {
+      "description": "Manual completo do agent swarm",
+      "documents": [
+        {
+          "file": "01-AGENT-SWARM-ARCHITECTURE.md",
+          "status": "draft",
+          "owner": "coordinator"
+        },
+        {
+          "file": "02-AGENT-RESPONSIBILITIES.md",
+          "status": "draft",
+          "owner": "coordinator"
+        },
+        {
+          "file": "03-AI-DEVELOPMENT-RULES.md",
+          "status": "mandatory",
+          "owner": "coordinator"
+        },
+        {
+          "file": "04-CODING-STANDARDS.md",
+          "status": "mandatory",
+          "owner": "integration-engineer"
+        },
+        {
+          "file": "05-GIT-WORKFLOW.md",
+          "status": "mandatory",
+          "owner": "integration-engineer"
+        },
+        {
+          "file": "06-DEFINITION-OF-DONE.md",
+          "status": "mandatory",
+          "owner": "qa"
+        },
+        {
+          "file": "07-IMPLEMENTATION-PLAN.md",
+          "status": "confirmed",
+          "owner": "coordinator"
+        },
+        {
+          "file": "08-AGENT-TASK-TEMPLATE.md",
+          "status": "mandatory",
+          "owner": "coordinator"
+        }
+      ]
+    }
+  },
+  "root_files": [
+    {
+      "file": "README.md",
+      "status": "approved"
+    },
+    {
+      "file": "AGENTS.md",
+      "status": "mandatory"
+    },
+    {
+      "file": "CONTRIBUTING.md",
+      "status": "approved"
+    },
+    {
+      "file": "CHANGELOG.md",
+      "status": "draft"
+    },
+    {
+      "file": ".env.example",
+      "status": "approved"
+    }
+  ],
+  "pending_owner_decisions": [
+    "Monorepo: confirmar estrutura apps/operator + apps/admin + packages/*",
+    "Mobile: Vue 3 confirmado ou outra stack?",
+    "Desktop: idioma padrão ES ou PT?",
+    "PWA: agora ou fase 2?"
+  ],
+  "known_conflicts": [
+    {
+      "between": [
+        "01-product/04-USER-FLOWS.md",
+        "01-product/05-BUSINESS-RULES.md"
+      ],
+      "topic": "Modo parceiro conta no OEE da factory ou é excluído totalmente?",
+      "recommendation": "Conta na factory (BR-TURNO-003 prevalece)",
+      "status": "pending-owner"
+    }
+  ]
+}
