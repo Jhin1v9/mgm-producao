@@ -89,21 +89,7 @@
         >
       </div>
 
-      <!-- Input de senha -->
-      <div class="input-group">
-        <label>Senha</label>
-        <div class="senha-wrapper">
-          <input 
-            v-model="senha" 
-            :type="mostrarSenha ? 'text' : 'password'"
-            placeholder="Sua senha"
-            @keyup.enter="fazerLogin"
-          >
-          <button @click="mostrarSenha = !mostrarSenha" class="senha-toggle" type="button">
-            {{ mostrarSenha ? '🙈' : '👁️' }}
-          </button>
-        </div>
-      </div>
+
 
       <!-- Botão entrar -->
       <button 
@@ -193,8 +179,6 @@ const turnos = useTurnosStore()
 const dispositivos = useDispositivosStore()
 
 const matricula = ref('')
-const senha = ref('')
-const mostrarSenha = ref(false)
 const erro = ref('')
 const loading = ref(false)
 const verificandoDispositivo = ref(false)
