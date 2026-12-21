@@ -273,6 +273,22 @@ export const useDispositivosStore = defineStore('dispositivos', {
     // ===== FUNÇÕES AUXILIARES PRO LOGIN =====
 
     async coletarInfoDispositivo() {
+      console.log('[DISP] Coletando info do dispositivo...')
+
+      // Log no Supabase
+      try {
+        await supabase.from('logs_atividade').insert({
+          id: 'log_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+          user_id: 'sistema',
+          user_nome: 'DEBUG',
+          acao: 'disp_coletar_info',
+          detalhe: 'Iniciando coleta',
+          categoria: 'sistema',
+          ts: Date.now(),
+          dia: new Date().toISOString().slice(0, 10)
+        })
+      } catch(e) {}
+
       // Coletar info do dispositivo atual
       const fingerprint = await this._gerarFingerprint()
       const ip = await this._getIP()
@@ -282,6 +298,22 @@ export const useDispositivosStore = defineStore('dispositivos', {
     },
 
     async verificarAutorizacao(userId, fingerprint) {
+      console.log('[DISP] Verificando autorização:', userId, fingerprint)
+
+      // Log no Supabase
+      try {
+        await supabase.from('logs_atividade').insert({
+          id: 'log_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+          user_id: userId,
+          user_nome: 'DEBUG',
+          acao: 'disp_verificar_autorizacao',
+          detalhe: 'Fingerprint: ' + (fingerprint || 'N/A'),
+          categoria: 'sistema',
+          ts: Date.now(),
+          dia: new Date().toISOString().slice(0, 10)
+        })
+      } catch(e) {}
+
       if (!useSupabase) return { autorizado: true }
 
       try {
