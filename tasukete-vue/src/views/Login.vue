@@ -128,7 +128,7 @@
           <div class="dc-grid">
             <div class="dc-row"><span class="dc-label">Tipo</span><span class="dc-val">{{ dispositivoPermitido?.tipo || '—' }}</span></div>
             <div class="dc-row"><span class="dc-label">IP</span><span class="dc-val mono">{{ dispositivoPermitido?.ip || '—' }}</span></div>
-            <div class="dc-row" v-if="dispositivoPermitido?.bateria"><span class="dc-label">Bateria</span><span class="dc-val">{{ dispositivoPermitido.bateria.nivel }}% {{ dispositivoPermitido.bateria.carregando ? '⚡' : '🔋' }}</span></div>
+            <div class="dc-row" v-if="dispositivoPermitido?.bateria"><span class="dc-label">Bateria</span><span class="dc-val">{{ dispositivoPermitido.bateria.nivel }}% {{ dispositivoPermitido.bateria.carregando ? '<Zap :size="14" />' : '<Battery :size="14" />' }}</span></div>
             <div class="dc-row"><span class="dc-label">Tela</span><span class="dc-val">{{ dispositivoPermitido?.screenWidth || '?' }}×{{ dispositivoPermitido?.screenHeight || '?' }}</span></div>
             <div class="dc-row"><span class="dc-label">Desde</span><span class="dc-val">{{ formatarData(dispositivoPermitido?.autorizadoEm) }}</span></div>
             <div class="dc-row"><span class="dc-label">Último acesso</span><span class="dc-val">{{ formatarData(dispositivoPermitido?.ultimoAcesso) }}</span></div>
@@ -144,17 +144,17 @@
           </div>
           <div class="dc-grid">
             <div class="dc-row"><span class="dc-label">IP</span><span class="dc-val mono">{{ infoDispositivo?.ip || '—' }}</span></div>
-            <div class="dc-row" v-if="infoDispositivo?.bateria"><span class="dc-label">Bateria</span><span class="dc-val">{{ infoDispositivo.bateria.nivel }}% {{ infoDispositivo.bateria.carregando ? '⚡' : '🔋' }}</span></div>
+            <div class="dc-row" v-if="infoDispositivo?.bateria"><span class="dc-label">Bateria</span><span class="dc-val">{{ infoDispositivo.bateria.nivel }}% {{ infoDispositivo.bateria.carregando ? '<Zap :size="14" />' : '<Battery :size="14" />' }}</span></div>
           </div>
         </div>
 
         <div v-if="!solicitacaoEnviada" class="modal-actions">
-          <button @click="solicitarPermissao" class="btn-primary btn-interactive">🔄 Pedir permissão pra trocar</button>
+          <button @click="solicitarPermissao" class="btn-primary btn-interactive"><RefreshCw :size="16" />  Pedir permissão pra trocar</button>
           <button @click="cancelarSolicitacao" class="btn-secondary">Cancelar</button>
         </div>
 
         <div v-else class="solicitacao-enviada">
-          <p>✅ Solicitação enviada pro Abner!</p>
+          <p><Check :size="16" />  Solicitação enviada pro Abner!</p>
           <p class="small">Assim que ele aprovar, você entra por este aparelho.</p>
           <button @click="cancelarSolicitacao" class="btn-secondary">Entendi</button>
         </div>
@@ -172,6 +172,7 @@ import { useTurnosStore } from '../stores/turnos'
 import FanucLogo from '../components/FanucLogo.vue'
 import { useDispositivosStore } from '../stores/dispositivos'
 import DeviceIcon from '../components/DeviceIcon.vue'
+import { Battery, Check, RefreshCw, Zap } from 'lucide-vue-next'
 
 const router = useRouter()
 const auth = useAuthStore()
