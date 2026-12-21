@@ -276,15 +276,20 @@ const fazerLogin = async () => {
 
   try {
     // 1) Validar matrícula
+    console.log('[LOGIN] auth.login OK, usuário:', user?.nome)
     const user = await auth.login(matricula.value)
 
     // 2) Coletar info do dispositivo
+    console.log('[LOGIN] Coletando info do dispositivo...')
     const info = await dispositivos.coletarInfoDispositivo()
+    console.log('[LOGIN] Info coletada:', info)
     infoDispositivo.value = info
 
     // 3) OWNER entra livre (bootstrap - senao ninguem aprova ninguem)
     if (user.role === 'owner') {
+      console.log('[LOGIN] Owner detectado, verificando autorização...')
       const r = await dispositivos.verificarAutorizacao(user.id, info.fingerprint)
+      console.log('[LOGIN] Resultado verificarAutorizacao:', r)
       if (!r.autorizado) {
         await dispositivos.autorizarDispositivo(user.id, info, 'Owner (auto)')
       }
