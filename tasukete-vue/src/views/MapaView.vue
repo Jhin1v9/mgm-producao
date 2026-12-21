@@ -85,6 +85,11 @@
           <strong>{{ robo.nome }}</strong>
           <span>{{ robo.operario || 'Sem operário' }}</span>
           <span v-if="robo.peca">{{ robo.peca }}</span>
+          <!-- DOWNTIME EM TEMPO REAL -->
+          <span v-if="downtimeAtual[robo.nome]" class="mapa-downtime">
+            ⏱️ {{ formatarDowntime(downtimeAtual[robo.nome].segundos) }}
+            — {{ downtimeAtual[robo.nome].motivo }}
+          </span>
         </div>
         <span class="mapa-robo-status">{{ formatarStatus(robo.status) }}</span>
       </div>
@@ -270,17 +275,82 @@ import { onRealtime } from '../lib/realtime'
 
 let removerRealtimeListener = null
 
+// ===== DOWNTIME TRACKING (tempo real) =====
+const downtimeAtual = ref({})
+let downtimeInterval = null
+
+const formatarDowntime = (segundos) => {
+  if (segundos < 60) return segundos + 's'
+  const min = Math.floor(segundos / 60)
+  const seg = segundos % 60
+  return min + 'min ' + seg + 's'
+}
+
+const iniciarDowntimeTracking = () => {
+  if (downtimeInterval) clearInterval(downtimeInterval)
+
+  downtimeInterval = setInterval(() => {
+    const agora = Date.now()
+    robos.value.forEach(robo => {
+      if (robo.status === 'pausa' || robo.status === 'ajustando') {
+        if (!downtimeAtual.value[robo.nome]) {
+          // Encontra a parada mais recente desse robô
+          const ultimaParada = (producaoStore.registros || [])
+            .filter(r => r.robo === robo.nome && r.tipo === 'parada')
+            .sort((a, b) => b.ts - a.ts)[0]
+
+          if (ultimaParada) {
+            downtimeAtual.value[robo.nome] = {
+              inicio: ultimaParada.ts,
+              motivo: ultimaParada.motivo || 'Sem motivo',
+              segundos: Math.floor((agora - ultimaParada.ts) / 1000)
+            }
+          }
+        } else {
+          downtimeAtual.value[robo.nome].segundos = 
+            Math.floor((agora - downtimeAtual.value[robo.nome].inicio) / 1000)
+        }
+      } else {
+        // Robô voltou — registra downtime e limpa
+        if (downtimeAtual.value[robo.nome]) {
+          const duracao = downtimeAtual.value[robo.nome].segundos
+          console.log(`[DOWNTIME] ${robo.nome}: ${duracao}s — ${downtimeAtual.value[robo.nome].motivo}`)
+          delete downtimeAtual.value[robo.nome]
+        }
+      }
+    })
+  }, 1000)
+}
+
 onMounted(async () => {
   await atualizarMapa()
+  iniciarDowntimeTracking()
 
-  // Atualizar mapa em tempo real quando alguém registra produção
-  removerRealtimeListener = onRealtime('producao', () => {
-    atualizarMapa()
+  // Realtime: atualiza mapa e downtime quando alguém registra
+  removerRealtimeListener = onRealtime('producao', (payload) => {
+    if (payload.eventType === 'INSERT') {
+      atualizarMapa()
+
+      // Se é parada, inicia downtime
+      if (payload.new.tipo === 'parada') {
+        downtimeAtual.value[payload.new.robo] = {
+          inicio: payload.new.ts,
+          motivo: payload.new.motivo || 'Sem motivo',
+          segundos: 0
+        }
+      }
+
+      // Se é retomada, finaliza downtime
+      if (payload.new.tipo !== 'parada' && downtimeAtual.value[payload.new.robo]) {
+        delete downtimeAtual.value[payload.new.robo]
+      }
+    }
   })
 })
 
 onUnmounted(() => {
   if (removerRealtimeListener) removerRealtimeListener()
+  if (downtimeInterval) clearInterval(downtimeInterval)
 })
 </script>
 
@@ -506,4 +576,32 @@ onUnmounted(() => {
   color: white;
   border-color: var(--orange);
 }
+
+/* DOWNTIME EM TEMPO REAL */
+.mapa-downtime {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--red);
+  font-family: var(--mono);
+}
+
+.mapa-robo-item.pausa .mapa-downtime,
+.mapa-robo-item.ajustando .mapa-downtime {
+  animation: downtimePulse 1s ease-in-out infinite;
+}
+
+@keyframes downtimePulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+/* Mesa com downtime */
+.mapa-mesa.pausa .mapa-tempo,
+.mapa-mesa.ajustando .mapa-tempo {
+  color: var(--red);
+  font-weight: 600;
+}
+
 </style>
