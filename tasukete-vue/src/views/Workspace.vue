@@ -2669,7 +2669,15 @@ onUnmounted(() => {
 .stat-card { background: var(--card); border-radius: 12px; padding: 20px; border: 1px solid var(--border); }
 .stat-card.warn { border-color: var(--yellow); }
 .stat-label { font-size: 13px; color: var(--mut); display: block; margin-bottom: 8px; }
-.stat-value { font-size: 32px; font-weight: bold; display: block; }
+.stat-value {
+  font-family: var(--font-mono);
+  font-size: var(--fs-display);
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--ls-tight);
+  line-height: 1;
+  display: block;
+}
 .stat-value.green { color: var(--green); }
 .stat-value.red { color: var(--red); }
 .stat-value.yellow { color: var(--yellow); }
