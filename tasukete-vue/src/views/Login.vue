@@ -168,7 +168,6 @@
         </div>
       </div>
     </div>
-    </div>
   </div>
     <!-- TELA AGUARDANDO PERMISSÃO -->
     <div v-if="aguardandoPermissao" class="aguardando-overlay">
