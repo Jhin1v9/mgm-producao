@@ -75,7 +75,11 @@ export const useTurnosStore = defineStore('turnos', {
         }
         request.onsuccess = (e) => {
           const db = e.target.result
-          const tx = db.transaction('turnos', 'readonly')
+          try {
+            if (!db.objectStoreNames.contains('turnos')) {
+              resolve(null); return
+            }
+            const tx = db.transaction('turnos', 'readonly')
           const store = tx.objectStore('turnos')
           const getAll = store.getAll()
           getAll.onsuccess = () => {
