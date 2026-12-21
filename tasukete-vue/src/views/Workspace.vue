@@ -384,7 +384,16 @@
 
             <button @click="salvarConfigAlertas" class="btn-primary">Salvar Alertas</button>
           </div>
-        </section>
+        
+          <!-- ATIVAR FACE ID (decreto: habilitar nas configs) -->
+          <div class="card">
+            <h3>Biometria</h3>
+            <p style="color:var(--mut);font-size:13px;margin-bottom:14px">Use Face ID ou digital como senha no login.</p>
+            <button @click="ativarBiometria" class="btn-primary" style="width:100%" :disabled="bioAtivando">
+              {{ bioAtivando ? 'Ativando...' : (temBiometria ? 'Biometria ativa ✓' : 'Ativar Face ID / digital') }}
+            </button>
+          </div>
+</section>
 
         <!-- SETUP INTELIGENTE -->
         <section v-if="secaoAtiva === 'setup'" class="section">
