@@ -265,14 +265,22 @@ const atualizarMapa = async () => {
   ultimaAtualizacao.value = new Date().toLocaleTimeString('pt-BR')
 }
 
+// ===== REALTIME =====
+import { onRealtime } from '../lib/realtime'
+
+let removerRealtimeListener = null
+
 onMounted(async () => {
   await atualizarMapa()
-  // Atualizar a cada 10 segundos
-  atualizacaoInterval = setInterval(atualizarMapa, 10000)
+
+  // Atualizar mapa em tempo real quando alguém registra produção
+  removerRealtimeListener = onRealtime('producao', () => {
+    atualizarMapa()
+  })
 })
 
 onUnmounted(() => {
-  if (atualizacaoInterval) clearInterval(atualizacaoInterval)
+  if (removerRealtimeListener) removerRealtimeListener()
 })
 </script>
 
