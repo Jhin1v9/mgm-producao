@@ -1,3 +1,5 @@
+import { BUILD_ID } from './build-id.js'
+console.log('BUILD_ID:', BUILD_ID)
 import './style.css'
 import './assets/animations.css'
 import './assets/melhorias.css'
