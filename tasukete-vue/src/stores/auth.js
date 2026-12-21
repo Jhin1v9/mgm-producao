@@ -94,11 +94,15 @@ export const useAuthStore = defineStore('auth', {
             _storage.set('tasukete_sess', JSON.stringify(this.sessao))
             _storage.set('tasukete_user', JSON.stringify(user))
 
-            // Registrar log
-            await this.registrarLog('login', user.nome + ' entrou no sistema', {
-              userId: user.id,
-              matricula: user.matricula
-            })
+            // Registrar log (não bloqueia o login se falhar)
+            try {
+              await this.registrarLog('login', user.nome + ' entrou no sistema', {
+                userId: user.id,
+                matricula: user.matricula
+              })
+            } catch (logErr) {
+              console.log('[AUTH] Falha ao registrar log (não crítico):', logErr.message)
+            }
 
             return user
           }
