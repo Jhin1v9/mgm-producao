@@ -1,5 +1,5 @@
 <template>
-  <div class="operario-app">
+  <div class="op-app">
     <!-- HEADER -->
     <header class="op-header">
       <div class="op-user">
@@ -10,132 +10,89 @@
         </div>
       </div>
       <div class="op-header-actions">
-        <button 
-          v-if="auth.user?.role === 'admin' || auth.user?.role === 'owner'"
-          @click="irProAdmin" 
-          class="op-btn-admin"
-          title="Voltar pro modo admin"
-        >
+        <button v-if="auth.user?.role === 'admin' || auth.user?.role === 'owner'" @click="irProAdmin" class="op-btn-admin">
           <Shield :size="18" />
-          <span>Admin</span>
         </button>
         <button @click="logout" class="op-logout"><LogOut :size="20" /></button>
       </div>
     </header>
 
     <!-- MODO PARCEIRO -->
-    <div v-if="modoParceiro" class="op-parceiro-banner">
+    <div v-if="modoParceiro" class="op-parceiro">
       <Users :size="16" />
-      <span>Modo Parceiro — {{ parceiroNome }}</span>
+      <span>Parceiro: {{ parceiroNome }}</span>
     </div>
 
-    <!-- META DO DIA -->
-    <div class="op-meta-card">
+    <!-- META -->
+    <div class="op-meta">
       <div class="op-meta-info">
-        <span class="op-meta-label">{{ modoParceiro ? 'Meta da dupla' : 'Meta do dia' }}</span>
-        <strong class="op-meta-value">{{ modoParceiro ? producaoHojeCompartilhada : producaoHoje }}/{{ modoParceiro ? metaCompartilhada : metaDia }}</strong>
+        <span>Meta</span>
+        <strong>{{ producaoHoje }}/{{ metaDia }}</strong>
       </div>
       <div class="op-meta-bar">
-        <div class="op-meta-fill" :style="{ width: Math.min(100, ((modoParceiro ? producaoHojeCompartilhada : producaoHoje) / (modoParceiro ? metaCompartilhada : metaDia)) * 100) + '%' }"></div>
+        <div class="op-meta-fill" :style="{ width: Math.min(100, (producaoHoje / metaDia) * 100) + '%' }"></div>
       </div>
     </div>
 
     <!-- CONTADORES -->
-    <div class="op-contadores" v-if="!modoParceiro">
-      <div class="op-contador boa">
+    <div class="op-contadores">
+      <div class="op-cont boa">
         <span class="op-num">{{ contadores.boa }}</span>
-        <span class="op-label">Boas</span>
+        <span>Boas</span>
       </div>
-      <div class="op-contador defeito">
+      <div class="op-cont defeito">
         <span class="op-num">{{ contadores.defeito }}</span>
-        <span class="op-label">Defeitos</span>
+        <span>Defeitos</span>
       </div>
-      <div class="op-contador retrabalho">
+      <div class="op-cont retrabalho">
         <span class="op-num">{{ contadores.retrabalho }}</span>
-        <span class="op-label">Retrabalho</span>
+        <span>Retrabalho</span>
       </div>
     </div>
 
-    <!-- CONTADORES COMPARTILHADOS (MODO PARCEIRO) -->
-    <div class="op-contadores-compartilhados" v-else>
-      <div class="op-contador-comp boa">
-        <div class="op-comp-header">
-          <span class="op-comp-total">{{ contadoresCompartilhados.boa }}</span>
-          <span class="op-comp-label">Total Boas</span>
-        </div>
-        <div class="op-comp-split">
-          <span>Eu: {{ contadoresCompartilhados.meus.boa }}</span>
-          <span>{{ parceiroNome }}: {{ contadoresCompartilhados.parceiro.boa }}</span>
-        </div>
-      </div>
-      <div class="op-contador-comp defeito">
-        <div class="op-comp-header">
-          <span class="op-comp-total">{{ contadoresCompartilhados.defeito }}</span>
-          <span class="op-comp-label">Total Defeitos</span>
-        </div>
-        <div class="op-comp-split">
-          <span>Eu: {{ contadoresCompartilhados.meus.defeito }}</span>
-          <span>{{ parceiroNome }}: {{ contadoresCompartilhados.parceiro.defeito }}</span>
-        </div>
-      </div>
-      <div class="op-contador-comp retrabalho">
-        <div class="op-comp-header">
-          <span class="op-comp-total">{{ contadoresCompartilhados.retrabalho }}</span>
-          <span class="op-comp-label">Total Retrabalho</span>
-        </div>
-        <div class="op-comp-split">
-          <span>Eu: {{ contadoresCompartilhados.meus.retrabalho }}</span>
-          <span>{{ parceiroNome }}: {{ contadoresCompartilhados.parceiro.retrabalho }}</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- BOTÕES GRANDES -->
+    <!-- BOTÕES GRANDES (1 toque) -->
     <div class="op-botoes">
       <button @click="registrar('boa')" class="op-btn boa" :disabled="registrando">
-        <Check :size="48" />
+        <Check :size="56" />
         <span>BOA</span>
       </button>
+
       <button @click="registrar('defeito')" class="op-btn defeito" :disabled="registrando">
-        <X :size="48" />
+        <X :size="56" />
         <span>DEFEITO</span>
       </button>
+
       <button @click="registrar('retrabalho')" class="op-btn retrabalho" :disabled="registrando">
-        <RotateCcw :size="48" />
+        <RotateCcw :size="56" />
         <span>RETRABALHO</span>
       </button>
     </div>
 
     <!-- FOTO -->
-    <div class="op-foto-section">
+    <div class="op-foto">
       <button @click="tirarFoto" class="op-btn-foto" :class="{ 'has-photo': fotoPeca }">
-        <Camera :size="24" />
-        <span>{{ fotoPeca ? 'Foto anexada' : 'Foto da peça' }}</span>
+        <Camera :size="20" />
+        <span>{{ fotoPeca ? 'Foto OK' : 'Foto' }}</span>
       </button>
-      <input type="file" ref="fileInput" @change="processarFoto" accept="image/*" capture="environment" style="display: none">
-      <img v-if="fotoPeca" :src="fotoPeca" class="op-foto-preview" @click="fotoPeca = null" title="Clique para remover">
+      <input type="file" ref="fileInput" @change="processarFoto" accept="image/*" capture="environment" style="display:none">
+      <img v-if="fotoPeca" :src="fotoPeca" class="op-foto-preview" @click="fotoPeca = null">
     </div>
 
     <!-- PARADA -->
-    <button @click="abrirModalParada" class="op-btn-parada">
-      <Pause :size="20" />
-      <span>Registrar Parada</span>
+    <button @click="modalParada = true" class="op-btn-parada">
+      <Pause :size="18" />
+      <span>Parada</span>
     </button>
 
-    <!-- HISTÓRICO DO DIA -->
+    <!-- HISTÓRICO -->
     <div class="op-historico">
-      <div class="op-historico-header">
-        <h3>Meu histórico hoje</h3>
-        <button @click="verHistoricoCompleto" class="op-link">Ver todos</button>
-      </div>
-      <div class="op-historico-lista">
-        <div v-if="meusRegistrosHoje.length === 0" class="op-empty">
-          Nenhum registro ainda
-        </div>
-        <div v-for="r in meusRegistrosHoje.slice(0, 5)" :key="r.id" class="op-registro" :class="r.tipo">
-          <span class="op-reg-tipo">{{ r.tipo }}</span>
-          <span class="op-reg-peca">{{ r.peca_nome || '—' }}</span>
-          <span class="op-reg-hora">{{ formatarHora(r.ts) }}</span>
+      <h3>Hoje</h3>
+      <div class="op-regs">
+        <div v-if="meusRegistros.length === 0" class="op-empty">Nada ainda</div>
+        <div v-for="r in meusRegistros.slice(0, 5)" :key="r.id" class="op-reg" :class="r.tipo">
+          <span>{{ r.tipo }}</span>
+          <span>{{ r.peca_nome || '—' }}</span>
+          <span>{{ formatarHora(r.ts) }}</span>
         </div>
       </div>
     </div>
@@ -143,21 +100,19 @@
     <!-- MODAL PARADA -->
     <div v-if="modalParada" class="op-modal-overlay" @click="modalParada = false">
       <div class="op-modal" @click.stop>
-        <h3>Registrar Parada</h3>
-        <p>Motivo da parada:</p>
+        <h3>Parada</h3>
         <select v-model="motivoParada">
-          <option value="">Selecione...</option>
+          <option value="">Motivo...</option>
           <option value="fio_enrolando">Fio enrolando</option>
-          <option value="falta_material">Falta de material</option>
-          <option value="ajuste_programa">Ajuste de programa</option>
+          <option value="falta_material">Falta material</option>
+          <option value="ajuste">Ajuste</option>
           <option value="manutencao">Manutenção</option>
-          <option value="limpeza">Limpeza</option>
           <option value="outro">Outro</option>
         </select>
-        <textarea v-if="motivoParada === 'outro'" v-model="motivoParadaOutro" placeholder="Descreva o motivo..." rows="2"></textarea>
+        <textarea v-if="motivoParada === 'outro'" v-model="motivoOutro" placeholder="Qual?" rows="2"></textarea>
         <div class="op-modal-acoes">
-          <button @click="modalParada = false" class="op-btn-cancelar">Cancelar</button>
-          <button @click="confirmarParada" class="op-btn-confirmar">Confirmar</button>
+          <button @click="modalParada = false">Cancelar</button>
+          <button @click="confirmarParada" class="op-btn-confirmar">OK</button>
         </div>
       </div>
     </div>
@@ -170,7 +125,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { useProducaoStore } from '../stores/producao'
@@ -187,21 +142,18 @@ const fotoPeca = ref(null)
 const fileInput = ref(null)
 const modalParada = ref(false)
 const motivoParada = ref('')
-const motivoParadaOutro = ref('')
+const motivoOutro = ref('')
+const modoParceiro = ref(false)
+const parceiroNome = ref('')
+const metaDia = ref(100)
 
 const toast = ref({ mostrar: false, mensagem: '', tipo: '' })
 
-// MODO PARCEIRO
-const modoParceiro = ref(false)
-const parceiroNome = ref('')
-
-const metaDia = ref(100)
-
 const turnoAtual = computed(() => {
   const h = new Date().getHours()
-  if (h >= 6 && h < 14) return 'Turno 6h-14h'
-  if (h >= 14 && h < 22) return 'Turno 14h-22h'
-  return 'Fora de turno'
+  if (h >= 6 && h < 14) return '6h-14h'
+  if (h >= 14 && h < 22) return '14h-22h'
+  return 'Fora'
 })
 
 const producaoHoje = computed(() => {
@@ -219,117 +171,64 @@ const contadores = computed(() => {
   }
 })
 
-const meusRegistrosHoje = computed(() => {
+const meusRegistros = computed(() => {
   const hoje = new Date().toISOString().slice(0, 10)
   return producaoStore.registros?.filter(r => r.dia === hoje && r.user_id === auth.user?.id) || []
 })
 
-const mostrarToast = (msg, tipo = 'sucesso') => {
+const mostrarToast = (msg, tipo = 'ok') => {
   toast.value = { mostrar: true, mensagem: msg, tipo }
   setTimeout(() => { toast.value.mostrar = false }, 2000)
 }
 
-// ===== OPTIMISTIC UI =====
-// Registro instantâneo — atualiza UI primeiro, sincroniza depois
 const registrar = async (tipo) => {
   if (registrando.value) return
 
-  // 1. ATUALIZA UI IMEDIATAMENTE (optimistic)
-  const registroOtimista = {
+  // Optimistic UI
+  const temp = {
     id: 'temp_' + Date.now(),
     tipo,
-    peca_nome: pecaSelecionada.value || 'Peça atual',
+    peca_nome: 'Peça',
     user_id: auth.user.id,
     user_nome: auth.user.nome,
-    robo: roboSelecionado.value,
-    mesa: mesaSelecionada.value,
+    robo: 'MGM-1',
+    mesa: 'M1',
     foto: fotoPeca.value,
     dia: new Date().toISOString().slice(0, 10),
     ts: Date.now(),
-    _pending: true // marca como pendente
+    _pending: true
   }
 
-  // Adiciona na lista local na hora
-  producaoStore.registros.unshift(registroOtimista)
+  producaoStore.registros.unshift(temp)
+  mostrarToast(tipo.toUpperCase())
 
-  // Feedback visual instantâneo
-  mostrarFeedback(tipo)
-
-  // 2. ENVIA PRO SERVIDOR EM BACKGROUND
   try {
-    const registroReal = await producaoStore.registrarProducao(
-      tipo,
-      pecaSelecionada.value || 'Peça atual',
-      auth.user.id,
-      auth.user.nome,
-      roboSelecionado.value,
-      mesaSelecionada.value,
-      '',
-      fotoPeca.value
+    await producaoStore.registrarProducao(
+      tipo, 'Peça', auth.user.id, auth.user.nome, 'MGM-1', 'M1', '', fotoPeca.value
     )
-
-    // Limpa foto após registrar
     fotoPeca.value = null
-
-    // Substitui o registro temporário pelo real
-    const idx = producaoStore.registros.findIndex(r => r.id === registroOtimista.id)
-    if (idx > -1) {
-      producaoStore.registros[idx] = registroReal
-    }
-
   } catch (e) {
-    // 3. SE FALHAR, REVERTE E AVISA
-    const idx = producaoStore.registros.findIndex(r => r.id === registroOtimista.id)
-    if (idx > -1) {
-      producaoStore.registros.splice(idx, 1)
-    }
-    mostrarToast('<X :size="48" /> Falha ao registrar — verifique a conexão', 'erro')
-    console.error('[REGISTRO] Falhou:', e)
+    const idx = producaoStore.registros.findIndex(r => r.id === temp.id)
+    if (idx > -1) producaoStore.registros.splice(idx, 1)
+    mostrarToast('Erro', 'erro')
   }
 }
 
-// Feedback visual rápido (sem toast, animação no botão)
-const mostrarFeedback = (tipo) => {
-  // Animação no contador
-  const contador = document.querySelector(`.op-contador.${tipo} .op-num`)
-  if (contador) {
-    contador.classList.add('bounce')
-    setTimeout(() => contador.classList.remove('bounce'), 300)
-  }
-
-  // Som sutil (opcional)
-  // playClickSound()
-}
-
-// Estado de peça/robo/mesa selecionados
-const pecaSelecionada = ref('')
-const roboSelecionado = ref('MGM-1')
-const mesaSelecionada = ref('M1')
-
-const tirarFoto = () => {
-  fileInput.value?.click()
-}
+const tirarFoto = () => fileInput.value?.click()
 
 const processarFoto = (e) => {
   const file = e.target.files[0]
   if (!file) return
-
-  // Comprimir imagem antes de salvar
   const reader = new FileReader()
   reader.onload = (ev) => {
     const img = new Image()
     img.onload = () => {
       const canvas = document.createElement('canvas')
-      const maxWidth = 800
-      const scale = maxWidth / img.width
-      canvas.width = maxWidth
+      const scale = 800 / img.width
+      canvas.width = 800
       canvas.height = img.height * scale
-
-      const ctx = canvas.getContext('2d')
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
-
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
       fotoPeca.value = canvas.toDataURL('image/jpeg', 0.7)
-      mostrarToast('Foto anexada!')
     }
     img.src = ev.target.result
   }
@@ -337,572 +236,92 @@ const processarFoto = (e) => {
   e.target.value = ''
 }
 
-const abrirModalParada = () => {
-  modalParada.value = true
-  motivoParada.value = ''
-  motivoParadaOutro.value = ''
-}
-
 const confirmarParada = async () => {
-  const motivo = motivoParada.value === 'outro' ? motivoParadaOutro.value : motivoParada.value
+  const motivo = motivoParada.value === 'outro' ? motivoOutro.value : motivoParada.value
   if (!motivo) return
-
-  await producaoStore.registrarProducao(
-    'parada',
-    '',
-    auth.user.id,
-    auth.user.nome,
-    'MGM-1',
-    'M1',
-    motivo
-  )
+  await producaoStore.registrarProducao('parada', '', auth.user.id, auth.user.nome, 'MGM-1', 'M1', motivo)
   modalParada.value = false
-  mostrarToast('Parada registrada')
+  mostrarToast('Parada')
 }
 
-const verHistoricoCompleto = () => {
-  // TODO: navegar pra tela de histórico completo
-  mostrarToast('Em desenvolvimento')
-}
-
-const formatarHora = (ts) => {
-  return new Date(ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
-}
-
-const irProAdmin = () => {
-  router.push('/workspace')
-}
-
-const logout = () => {
-  auth.logout()
-  router.push('/login')
-}
-
-// ===== MODO PARCEIRO =====
-const parceiroId = ref(null)
-
-// Contadores compartilhados (eu + parceiro)
-const contadoresCompartilhados = computed(() => {
-  const hoje = new Date().toISOString().slice(0, 10)
-  const meus = producaoStore.registros?.filter(r => r.dia === hoje && r.user_id === auth.user?.id) || []
-  const deles = producaoStore.registros?.filter(r => r.dia === hoje && r.user_id === parceiroId.value) || []
-
-  const todos = [...meus, ...deles]
-  return {
-    boa: todos.filter(r => r.tipo === 'boa').length,
-    defeito: todos.filter(r => r.tipo === 'defeito').length,
-    retrabalho: todos.filter(r => r.tipo === 'retrabalho').length,
-    meus: {
-      boa: meus.filter(r => r.tipo === 'boa').length,
-      defeito: meus.filter(r => r.tipo === 'defeito').length,
-      retrabalho: meus.filter(r => r.tipo === 'retrabalho').length
-    },
-    parceiro: {
-      boa: deles.filter(r => r.tipo === 'boa').length,
-      defeito: deles.filter(r => r.tipo === 'defeito').length,
-      retrabalho: deles.filter(r => r.tipo === 'retrabalho').length
-    }
-  }
-})
-
-// Meta compartilhada (soma dos dois)
-const metaCompartilhada = computed(() => {
-  return metaDia.value * 2
-})
-
-const producaoHojeCompartilhada = computed(() => {
-  return contadoresCompartilhados.value.boa
-})
-
-// Verificar parceiro no turno
-const verificarParceiro = async () => {
-  const ativos = turnosStore.usuariosAtivos || []
-  if (ativos.length > 1) {
-    const parceiro = ativos.find(u => u.id !== auth.user?.id)
-    if (parceiro) {
-      modoParceiro.value = true
-      parceiroNome.value = parceiro.nome
-      parceiroId.value = parceiro.id
-      return parceiro
-    }
-  }
-  modoParceiro.value = false
-  parceiroNome.value = ''
-  parceiroId.value = null
-  return null
-}
-
-// ===== REALTIME (substitui polling) =====
-import { onRealtime } from '../lib/realtime'
-
-let removerRealtimeListener = null
+const irProAdmin = () => router.push('/workspace')
+const logout = () => { auth.logout(); router.push('/login') }
+const formatarHora = (ts) => new Date(ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
 
 onMounted(async () => {
   await producaoStore.carregarTodosRegistros()
-  await verificarParceiro()
-
-  // Escutar registros de produção em tempo real
-  removerRealtimeListener = onRealtime('producao', (payload) => {
-    if (payload.eventType === 'INSERT') {
-      const novoReg = payload.new
-      // Só adiciona se não for meu próprio registro (já adicionei optimistic)
-      if (novoReg.user_id !== auth.user?.id) {
-        if (!producaoStore.registros.find(r => r.id === novoReg.id)) {
-          producaoStore.registros.unshift(novoReg)
-          // Feedback visual se for do parceiro
-          if (modoParceiro.value && novoReg.user_id === parceiroId.value) {
-            mostrarToast(`${parceiroNome.value}: +1 ${novoReg.tipo}`)
-          }
-        }
-      }
-    }
-  })
-})
-
-// Limpar listener ao desmontar
-import { onUnmounted } from 'vue'
-onUnmounted(() => {
-  if (removerRealtimeListener) removerRealtimeListener()
+  const ativos = turnosStore.usuariosAtivos || []
+  if (ativos.length > 1) {
+    const parceiro = ativos.find(u => u.id !== auth.user?.id)
+    if (parceiro) { modoParceiro.value = true; parceiroNome.value = parceiro.nome }
+  }
 })
 </script>
 
 <style scoped>
-.operario-app {
-  min-height: 100vh;
-  background: var(--bg);
-  padding: 16px;
-  padding-bottom: 32px;
-}
+.op-app { min-height: 100vh; background: var(--bg); padding: 16px; padding-bottom: 32px; }
 
-/* HEADER */
-.op-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 20px;
-}
+.op-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.op-user { display: flex; align-items: center; gap: 10px; }
+.op-avatar { width: 44px; height: 44px; border-radius: 50%; background: var(--orange); color: white; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; }
+.op-user strong { display: block; font-size: 15px; }
+.op-user span { font-size: 12px; color: var(--mut); }
+.op-header-actions { display: flex; gap: 8px; }
+.op-btn-admin { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--orange); background: transparent; color: var(--orange); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.op-logout { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--mut); cursor: pointer; display: flex; align-items: center; justify-content: center; }
 
-.op-user {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
+.op-parceiro { display: flex; align-items: center; gap: 6px; padding: 8px 12px; background: rgba(74,158,255,0.1); color: var(--blue); border-radius: 8px; margin-bottom: 12px; font-size: 13px; font-weight: 600; }
 
-.op-avatar {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: var(--orange);
-  color: white;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 20px;
-  font-weight: 700;
-}
+.op-meta { background: var(--card); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+.op-meta-info { display: flex; justify-content: space-between; margin-bottom: 8px; }
+.op-meta-info span { font-size: 13px; color: var(--mut); }
+.op-meta-info strong { font-size: 22px; color: var(--orange); }
+.op-meta-bar { height: 6px; background: var(--bg); border-radius: 3px; overflow: hidden; }
+.op-meta-fill { height: 100%; background: var(--orange); border-radius: 3px; transition: width 0.3s; }
 
-.op-user strong {
-  display: block;
-  font-size: 16px;
-}
+.op-contadores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+.op-cont { background: var(--card); border-radius: 10px; padding: 12px; text-align: center; }
+.op-cont.boa .op-num { color: var(--green); }
+.op-cont.defeito .op-num { color: var(--red); }
+.op-cont.retrabalho .op-num { color: var(--yellow); }
+.op-num { display: block; font-size: 28px; font-weight: 700; }
+.op-cont span:last-child { font-size: 11px; color: var(--mut); }
 
-.op-user span {
-  font-size: 12px;
-  color: var(--mut);
-}
-
-.op-logout {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  background: var(--card);
-  color: var(--mut);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-/* PARCEIRO */
-.op-parceiro-banner {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
-  background: #dbeafe;
-  color: var(--blue);
-  border-radius: 10px;
-  margin-bottom: 16px;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-/* META */
-.op-meta-card {
-  background: var(--card);
-  border-radius: 16px;
-  padding: 20px;
-  margin-bottom: 16px;
-}
-
-.op-meta-info {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
-}
-
-.op-meta-label {
-  font-size: 14px;
-  color: var(--mut);
-}
-
-.op-meta-value {
-  font-size: 24px;
-  color: var(--orange);
-}
-
-.op-meta-bar {
-  height: 8px;
-  background: var(--bg);
-  border-radius: 4px;
-  overflow: hidden;
-}
-
-.op-meta-fill {
-  height: 100%;
-  background: var(--orange);
-  border-radius: 4px;
-  transition: width 0.3s;
-}
-
-/* CONTADORES */
-.op-contadores {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-  margin-bottom: 20px;
-}
-
-.op-contador {
-  background: var(--card);
-  border-radius: 12px;
-  padding: 16px;
-  text-align: center;
-}
-
-.op-contador.boa .op-num { color: var(--green); }
-.op-contador.defeito .op-num { color: var(--red); }
-.op-contador.retrabalho .op-num { color: var(--yellow); }
-
-.op-num {
-  display: block;
-  font-size: 32px;
-  font-weight: 700;
-}
-
-.op-label {
-  font-size: 12px;
-  color: var(--mut);
-}
-
-/* BOTÕES GRANDES */
-.op-botoes {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.op-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  padding: 24px;
-  border-radius: 16px;
-  border: none;
-  font-size: 20px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.1s;
-  color: white;
-}
-
-.op-btn:active {
-  transform: scale(0.98);
-}
-
-.op-btn:disabled {
-  opacity: 0.6;
-}
-
+.op-botoes { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+.op-btn { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 22px; border-radius: 14px; border: none; font-size: 20px; font-weight: 700; cursor: pointer; color: white; transition: transform 0.1s; }
+.op-btn:active { transform: scale(0.97); }
+.op-btn:disabled { opacity: 0.6; }
 .op-btn.boa { background: var(--green); }
 .op-btn.defeito { background: var(--red); }
 .op-btn.retrabalho { background: var(--yellow); }
 
-/* FOTO E PARADA */
-.op-btn-foto, .op-btn-parada {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 16px;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  background: var(--card);
-  color: var(--txt);
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-  margin-bottom: 12px;
-}
-
-/* HISTÓRICO */
-.op-historico {
-  background: var(--card);
-  border-radius: 16px;
-  padding: 16px;
-}
-
-.op-historico-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
-}
-
-.op-historico-header h3 {
-  margin: 0;
-  font-size: 15px;
-}
-
-.op-link {
-  background: none;
-  border: none;
-  color: var(--orange);
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.op-historico-lista {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.op-empty {
-  text-align: center;
-  color: var(--mut);
-  padding: 20px;
-  font-size: 14px;
-}
-
-.op-registro {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 10px 12px;
-  background: var(--bg);
-  border-radius: 8px;
-  font-size: 13px;
-}
-
-.op-registro.boa { border-left: 3px solid var(--green); }
-.op-registro.defeito { border-left: 3px solid var(--red); }
-.op-registro.retrabalho { border-left: 3px solid var(--yellow); }
-.op-registro.parada { border-left: 3px solid var(--mut); }
-
-.op-reg-tipo {
-  font-weight: 600;
-  text-transform: uppercase;
-  font-size: 11px;
-}
-
-.op-reg-peca {
-  flex: 1;
-  margin: 0 12px;
-  color: var(--mut);
-}
-
-.op-reg-hora {
-  color: var(--mut);
-  font-size: 12px;
-}
-
-/* MODAL */
-.op-modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0,0,0,0.6);
-  z-index: 200;
-  display: flex;
-  align-items: flex-end;
-}
-
-.op-modal {
-  width: 100%;
-  background: var(--card);
-  border-radius: 20px 20px 0 0;
-  padding: 24px;
-}
-
-.op-modal h3 {
-  margin: 0 0 12px;
-}
-
-.op-modal p {
-  margin: 0 0 12px;
-  color: var(--mut);
-}
-
-.op-modal select, .op-modal textarea {
-  width: 100%;
-  padding: 12px;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--txt);
-  font-size: 15px;
-  margin-bottom: 12px;
-}
-
-.op-modal-acoes {
-  display: flex;
-  gap: 12px;
-}
-
-.op-modal-acoes button {
-  flex: 1;
-  padding: 14px;
-  border-radius: 12px;
-  border: none;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.op-btn-cancelar {
-  background: var(--bg);
-  color: var(--txt);
-  border: 1px solid var(--border) !important;
-}
-
-.op-btn-confirmar {
-  background: var(--orange);
-  color: white;
-}
-
-/* TOAST */
-.op-toast {
-  position: fixed;
-  bottom: 40px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 14px 28px;
-  border-radius: 28px;
-  font-size: 15px;
-  font-weight: 600;
-  color: white;
-  z-index: 300;
-  animation: toastIn 0.3s, toastOut 0.3s 1.7s;
-}
-
-.op-toast.sucesso { background: var(--green); }
-.op-toast.erro { background: var(--red); }
-
-@keyframes toastIn {
-  from { opacity: 0; transform: translateX(-50%) translateY(20px); }
-  to { opacity: 1; transform: translateX(-50%) translateY(0); }
-}
-
-@keyframes toastOut {
-  from { opacity: 1; }
-  to { opacity: 0; }
-}
-
-/* CONTADORES COMPARTILHADOS */
-.op-contadores-compartilhados { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
-.op-contador-comp { background: var(--card); border-radius: 12px; padding: 14px; }
-.op-contador-comp.boa { border-left: 4px solid var(--green); }
-.op-contador-comp.defeito { border-left: 4px solid var(--red); }
-.op-contador-comp.retrabalho { border-left: 4px solid var(--yellow); }
-.op-comp-header { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
-.op-comp-total { font-size: 28px; font-weight: 700; }
-.op-contador-comp.boa .op-comp-total { color: var(--green); }
-.op-contador-comp.defeito .op-comp-total { color: var(--red); }
-.op-contador-comp.retrabalho .op-comp-total { color: var(--yellow); }
-.op-comp-label { font-size: 12px; color: var(--mut); text-transform: uppercase; }
-.op-comp-split { display: flex; justify-content: space-between; font-size: 12px; color: var(--mut); }
-.op-comp-split span:first-child { color: var(--orange); }
-
-
-/* BOTÃO MODO ADMIN */
-.op-header-actions { display: flex; gap: 8px; align-items: center; }
-.op-btn-admin {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 10px 16px;
-  border-radius: 10px;
-  border: 1px solid var(--orange);
-  background: transparent;
-  color: var(--orange);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-.op-btn-admin:hover {
-  background: var(--orange);
-  color: white;
-}
-
-
-/* OPTIMISTIC UI */
-.op-num.bounce {
-  animation: bounce 0.3s ease;
-}
-
-@keyframes bounce {
-  0% { transform: scale(1); }
-  50% { transform: scale(1.3); }
-  100% { transform: scale(1); }
-}
-
-/* Indicador de registro pendente */
-.op-registro._pending {
-  opacity: 0.6;
-  border-left-style: dashed !important;
-}
-
-.op-registro._pending::after {
-  content: '⏳';
-  margin-left: 8px;
-  font-size: 10px;
-}
-
-/* Animação de sucesso no botão */
-.op-btn:active {
-  transform: scale(0.95);
-}
-
-.op-btn.success {
-  animation: successPulse 0.3s ease;
-}
-
-@keyframes successPulse {
-  0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
-  100% { box-shadow: 0 0 0 20px rgba(34, 197, 94, 0); }
-}
-
-
-/* FOTO PREVIEW */
-.op-foto-section { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.op-foto { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.op-btn-foto { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--txt); font-size: 14px; cursor: pointer; }
 .op-btn-foto.has-photo { background: var(--green); color: white; border-color: var(--green); }
-.op-foto-preview { width: 60px; height: 60px; object-fit: cover; border-radius: 8px; border: 2px solid var(--border); cursor: pointer; }
-.op-foto-preview:hover { border-color: var(--red); opacity: 0.8; }
+.op-foto-preview { width: 50px; height: 50px; object-fit: cover; border-radius: 8px; border: 2px solid var(--border); cursor: pointer; }
 
+.op-btn-parada { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--txt); font-size: 14px; cursor: pointer; margin-bottom: 16px; }
+
+.op-historico { background: var(--card); border-radius: 12px; padding: 14px; }
+.op-historico h3 { margin: 0 0 10px; font-size: 14px; }
+.op-regs { display: flex; flex-direction: column; gap: 6px; }
+.op-empty { text-align: center; color: var(--mut); padding: 20px; font-size: 13px; }
+.op-reg { display: flex; justify-content: space-between; padding: 8px 10px; background: var(--bg); border-radius: 6px; font-size: 12px; }
+.op-reg.boa { border-left: 3px solid var(--green); }
+.op-reg.defeito { border-left: 3px solid var(--red); }
+.op-reg.retrabalho { border-left: 3px solid var(--yellow); }
+.op-reg.parada { border-left: 3px solid var(--mut); }
+
+.op-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 200; display: flex; align-items: flex-end; }
+.op-modal { width: 100%; background: var(--card); border-radius: 16px 16px 0 0; padding: 20px; }
+.op-modal h3 { margin: 0 0 12px; }
+.op-modal select, .op-modal textarea { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--txt); font-size: 14px; margin-bottom: 10px; }
+.op-modal-acoes { display: flex; gap: 10px; }
+.op-modal-acoes button { flex: 1; padding: 12px; border-radius: 8px; border: none; font-size: 14px; cursor: pointer; }
+.op-modal-acoes button:first-child { background: var(--bg); color: var(--txt); border: 1px solid var(--border); }
+.op-btn-confirmar { background: var(--orange); color: white; }
+
+.op-toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 24px; font-size: 14px; font-weight: 600; color: white; z-index: 300; }
+.op-toast.ok { background: var(--green); }
+.op-toast.erro { background: var(--red); }
 </style>
