@@ -319,6 +319,22 @@ const fazerLogin = async () => {
 
     // 2) Coletar info do dispositivo
     console.log('[LOGIN] Coletando info do dispositivo...')
+
+    // Log pro Supabase
+    try {
+      const { supabase } = await import('../lib/supabase')
+      await supabase.from('logs_atividade').insert({
+        id: 'log_' + Date.now() + '_pre_disp',
+        user_id: user.id,
+        user_nome: user.nome,
+        acao: 'login_pre_disp',
+        detalhe: 'Chamando coletarInfoDispositivo',
+        categoria: 'sistema',
+        ts: Date.now(),
+        dia: new Date().toISOString().slice(0, 10)
+      })
+    } catch(e) {}
+
     const info = await dispositivos.coletarInfoDispositivo()
     console.log('[LOGIN] Info coletada:', info)
     infoDispositivo.value = info
