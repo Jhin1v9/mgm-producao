@@ -211,156 +211,13 @@
         </section>
 
         <!-- CHAT -->
-        <section v-if="secaoAtiva === 'chat'" class="section">
-          <div class="chat-layout">
-            <!-- SIDEBAR CONVERSAS -->
-            <div class="card chat-sidebar" :class="{ hidden: conversaAberta }">
-              <div class="chat-sidebar-header">
-                <h3>Conversas</h3>
-                <span v-if="totalNaoLidas > 0" class="chat-badge">{{ totalNaoLidas }}</span>
-              </div>
-              <div class="chat-conversas">
-                <div v-for="c in conversas" :key="c.id" 
-                     class="chat-conversa" 
-                     :class="{ active: conversaAtiva === c.id }"
-                     @click="abrirConversa(c.id)">
-                  <div class="conversa-avatar">{{ c.nome.charAt(0) }}</div>
-                  <div class="conversa-info">
-                    <strong>{{ c.nome }}</strong>
-                    <span class="conversa-preview">{{ c.ultimaMsg || 'Sem mensagens' }}</span>
-                  </div>
-                  <div class="conversa-meta">
-                    <span v-if="c.hora" class="conversa-hora">{{ c.hora }}</span>
-                    <span v-if="c.naoLidas > 0" class="conversa-badge">{{ c.naoLidas }}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- ÁREA DE MENSAGENS -->
-            <div class="card chat-main" :class="{ active: conversaAberta }">
-              <div class="chat-header">
-                <button @click="conversaAberta = false" class="chat-voltar">
-                  <ChevronLeft :size="20" />
-                </button>
-                <div class="chat-header-info">
-                  <h3>{{ conversaAtualNome }}</h3>
-                  <span v-if="digitando" class="chat-digitando">{{ digitandoNome }} está digitando...</span>
-                </div>
-              </div>
-
-              <div class="chat-mensagens" ref="chatContainer">
-                <div v-for="(m, i) in chatMensagensComData" :key="m.id">
-                  <div v-if="m.mostrarData" class="chat-data-sep">
-                    <span>{{ m.separadorData }}</span>
-                  </div>
-                  <div class="chat-msg" :class="{ own: m.remetenteId === auth.user?.id }">
-                    <div class="chat-avatar" v-if="m.remetenteId !== auth.user?.id">{{ m.remetenteNome?.charAt(0) }}</div>
-                    <div class="chat-bubble" :class="m.tipo">
-                      <div class="chat-bubble-header" v-if="m.remetenteId !== auth.user?.id">
-                        <strong>{{ m.remetenteNome }}</strong>
-                      </div>
-                      <p v-if="m.texto">{{ m.texto }}</p>
-                      <img v-if="m.foto" :src="m.foto" class="chat-img" @click="ampliarFoto(m.foto)">
-                      <div class="chat-bubble-footer">
-                        <span class="chat-hora">{{ formatarHora(m.ts) }}</span>
-                        <span v-if="m.remetenteId === auth.user?.id" class="chat-status" :class="m.status" :title="getStatusTitle(m.status)">
-                          <span class="status-icon">{{ getStatusIcon(m.status) }}</span>
-                          <span v-if="m.lidoEm" class="status-tempo">{{ formatarHora(m.lidoEm) }}</span>
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <div v-if="digitando" class="chat-msg">
-                  <div class="chat-avatar">{{ digitandoNome?.charAt(0) }}</div>
-                  <div class="chat-bubble typing">
-                    <span class="typing-dot"></span>
-                    <span class="typing-dot"></span>
-                    <span class="typing-dot"></span>
-                  </div>
-                </div>
-              </div>
-
-              <div class="chat-input-area">
-                <input 
-                  v-model="novaMensagem" 
-                  @keyup.enter="enviarMensagem" 
-                  @input="onDigitando"
-                  placeholder="Digite uma mensagem..." 
-                  class="chat-input"
-                >
-                <input type="file" ref="fileInput" @change="enviarFoto" accept="image/*" style="display: none">
-                <button @click="$refs.fileInput.click()" class="chat-btn-icon" title="Enviar foto">
-                  <Camera :size="20" />
-                </button>
-                <button @click="enviarMensagem" class="chat-btn-send" :disabled="!novaMensagem.trim()">
-                  <Send :size="20" />
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- MODAL FOTO -->
-          <div v-if="fotoAmpliada" class="modal-foto" @click="fotoAmpliada = null">
-            <img :src="fotoAmpliada" class="modal-foto-img">
-            <button class="modal-foto-close">×</button>
-          </div>
+        <section v-if="secaoAtiva === 'chat'">
+          <ChatView />
         </section>
 
         <!-- CALENDÁRIO -->
-        <section v-if="secaoAtiva === 'calendario'" class="section">
-          <div class="stats-grid">
-            <div class="stat-card"><span class="stat-label">Total no Mês</span><span class="stat-value">{{ statsMes.total }}</span></div>
-            <div class="stat-card"><span class="stat-label">Boas</span><span class="stat-value green">{{ statsMes.boas }}</span></div>
-            <div class="stat-card"><span class="stat-label">Defeitos</span><span class="stat-value red">{{ statsMes.defeitos }}</span></div>
-            <div class="stat-card"><span class="stat-label">Qualidade</span><span class="stat-value" :class="statsMes.qualidade >= 95 ? 'green' : 'yellow'">{{ statsMes.qualidade }}%</span></div>
-          </div>
-          <div class="calendario-layout">
-            <div class="card calendario-card">
-              <div class="cal-header">
-                <button @click="mesAnterior" class="cal-nav">←</button>
-                <h3>{{ nomesMeses[mesAtual] }} {{ anoAtual }}</h3>
-                <button @click="proximoMes" class="cal-nav">→</button>
-              </div>
-              <div class="cal-grid">
-                <div v-for="d in diasSemana" :key="d" class="cal-dia-semana">{{ d }}</div>
-                <div v-for="(dia, i) in calendarioDias" :key="i" class="cal-dia" :class="[corProducao(dia.producao), { hoje: dia.hoje, selecionado: dia.selecionado, vazio: dia.vazio }]" @click="dia.dia && selecionarDia(dia)">
-                  <span class="cal-num">{{ dia.dia || '' }}</span>
-                  <span v-if="dia.producao && dia.producao.total > 0" class="cal-badge">{{ dia.producao.total }}</span>
-                </div>
-              </div>
-              <div class="cal-legenda">
-                <span class="leg-item"><span class="leg-cor nenhuma"></span> Sem produção</span>
-                <span class="leg-item"><span class="leg-cor baixa"></span> &lt; 20</span>
-                <span class="leg-item"><span class="leg-cor media"></span> 20-49</span>
-                <span class="leg-item"><span class="leg-cor alta"></span> 50+</span>
-              </div>
-            </div>
-            <div class="card detalhe-card" v-if="detalheDia">
-              <div class="detalhe-header">
-                <h3>{{ detalheDia.data.split('-').reverse().join('/') }}</h3>
-                <button @click="diaSelecionado = null" class="btn-close-sm">×</button>
-              </div>
-              <div class="detalhe-stats">
-                <div class="dstat"><span class="dstat-val green">{{ detalheDia.boas }}</span><span class="dstat-label">Boas</span></div>
-                <div class="dstat"><span class="dstat-val red">{{ detalheDia.defeitos }}</span><span class="dstat-label">Defeitos</span></div>
-                <div class="dstat"><span class="dstat-val">{{ detalheDia.paradas }}</span><span class="dstat-label">Paradas</span></div>
-              </div>
-              <div class="detalhe-regs">
-                <div v-if="detalheDia.regs.length === 0" class="drawer-empty">Sem registros</div>
-                <div v-for="r in detalheDia.regs" :key="r.id" class="drawer-reg" :class="r.tipo">
-                  <span>{{ r.tipo }}</span>
-                  <span>{{ r.peca_nome || '—' }}</span>
-                  <span>{{ r.user_nome || '—' }}</span>
-                  <span>{{ formatarHora(r.ts) }}</span>
-                </div>
-              </div>
-            </div>
-            <div class="card detalhe-card vazio" v-else>
-              <p style="text-align:center;color:var(--mut);padding:40px">Clique num dia pra ver detalhes</p>
-            </div>
-          </div>
+        <section v-if="secaoAtiva === 'calendario'">
+          <CalendarioView :todos-registros="todosRegistros" />
         </section>
 
         <!-- DISPOSITIVOS -->
@@ -1210,6 +1067,8 @@ import FanucLogo from '../components/FanucLogo.vue'
 import DashboardView from '../components/DashboardView.vue'
 import ProducaoView from '../components/ProducaoView.vue'
 import EquipeView from '../components/EquipeView.vue'
+import ChatView from '../components/ChatView.vue'
+import CalendarioView from '../components/CalendarioView.vue'
 import RobotSVG from '../components/RobotSVG.vue'
 import TeachPendantSVG from '../components/TeachPendantSVG.vue'
 import { supabase } from '../lib/supabase'
