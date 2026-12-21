@@ -197,6 +197,39 @@
             </div>
           </div>
 
+          <!-- PARETO DE PERDAS -->
+          <div class="card pareto-card" v-if="paretoPerdas.length > 0">
+            <div class="card-header">
+              <h3>📊 Pareto de Perdas — Top Motivos de Parada</h3>
+              <span class="pareto-total">{{ paretoPerdas.reduce((s, p) => s + p.count, 0) }} paradas hoje</span>
+            </div>
+
+            <div class="pareto-lista">
+              <div 
+                v-for="(item, index) in paretoPerdas" 
+                :key="item.motivo"
+                class="pareto-item"
+                :class="{ 'top-1': index === 0, 'top-2': index === 1, 'top-3': index === 2 }"
+              >
+                <div class="pareto-header">
+                  <span class="pareto-rank">#{{ index + 1 }}</span>
+                  <strong class="pareto-motivo">{{ item.motivo }}</strong>
+                  <span class="pareto-count">{{ item.count }}x</span>
+                </div>
+                <div class="pareto-bar-container">
+                  <div 
+                    class="pareto-bar" 
+                    :style="{ width: (item.count / paretoPerdas[0].count * 100) + '%' }"
+                  ></div>
+                </div>
+                <div class="pareto-footer">
+                  <span class="pareto-tempo">⏱️ {{ item.tempoMin }}min total</span>
+                  <span class="pareto-percent">{{ item.percent }}% das paradas</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <!-- DASHBOARD DETALHADO POR PEÇA -->
           <div class="card dashboard-pecas-card">
             <div class="card-header">
@@ -2954,6 +2987,33 @@ const firstPassYield = computed(() => {
   return total > 0 ? Math.round((boas / total) * 100) : 100
 })
 
+// ===== PARETO DE PERDAS (Top motivos de parada) =====
+const paretoPerdas = computed(() => {
+  const hoje = new Date().toISOString().slice(0, 10)
+  const paradas = todosRegistros.value?.filter(r => r.dia === hoje && r.tipo === 'parada') || []
+
+  // Agrupa por motivo
+  const porMotivo = {}
+  paradas.forEach(p => {
+    const motivo = p.motivo || 'Sem motivo'
+    if (!porMotivo[motivo]) {
+      porMotivo[motivo] = { motivo, count: 0, tempoTotal: 0 }
+    }
+    porMotivo[motivo].count++
+    porMotivo[motivo].tempoTotal += p.duracao || 300 // assume 5min se não tem
+  })
+
+  // Converte pra array, ordena por count, pega top 5
+  return Object.values(porMotivo)
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 5)
+    .map(item => ({
+      ...item,
+      tempoMin: Math.round(item.tempoTotal / 60),
+      percent: paradas.length > 0 ? Math.round((item.count / paradas.length) * 100) : 0
+    }))
+})
+
 // ===== DASHBOARD DETALHADO POR PEÇA =====
 const producaoPorPeca = computed(() => {
   const hoje = new Date().toISOString().slice(0, 10)
@@ -4285,5 +4345,38 @@ body.dark-mode .chat-status.lido {
 .cycle-valor.estavel { color: var(--blue); }
 
 .cycle-trend { font-size: 14px; margin-left: 4px; }
+
+
+/* ===== PARETO DE PERDAS ===== */
+.pareto-card { margin-bottom: 16px; border-left: 4px solid var(--yellow); }
+.pareto-card .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.pareto-total { font-size: 12px; color: var(--mut); background: var(--bg); padding: 4px 12px; border-radius: 12px; }
+
+.pareto-lista { display: flex; flex-direction: column; gap: 12px; }
+
+.pareto-item { background: var(--bg); border-radius: 10px; padding: 12px; }
+.pareto-item.top-1 { border-left: 4px solid var(--red); }
+.pareto-item.top-2 { border-left: 4px solid var(--orange); }
+.pareto-item.top-3 { border-left: 4px solid var(--yellow); }
+
+.pareto-header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.pareto-rank { font-size: 12px; font-weight: 700; color: var(--mut); }
+.pareto-item.top-1 .pareto-rank { color: var(--red); }
+.pareto-item.top-2 .pareto-rank { color: var(--orange); }
+.pareto-item.top-3 .pareto-rank { color: var(--yellow); }
+
+.pareto-motivo { flex: 1; font-size: 14px; }
+.pareto-count { font-size: 16px; font-weight: 700; color: var(--txt); }
+
+.pareto-bar-container { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; margin-bottom: 8px; }
+.pareto-bar { height: 100%; border-radius: 4px; transition: width 0.3s ease; }
+.pareto-item.top-1 .pareto-bar { background: var(--red); }
+.pareto-item.top-2 .pareto-bar { background: var(--orange); }
+.pareto-item.top-3 .pareto-bar { background: var(--yellow); }
+.pareto-item:not(.top-1):not(.top-2):not(.top-3) .pareto-bar { background: var(--mut); }
+
+.pareto-footer { display: flex; justify-content: space-between; font-size: 12px; color: var(--mut); }
+.pareto-tempo { font-weight: 500; }
+.pareto-percent { font-weight: 600; }
 
 </style>
