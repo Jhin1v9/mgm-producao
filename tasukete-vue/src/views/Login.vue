@@ -95,7 +95,7 @@
       <button 
         @click="fazerLogin" 
         class="btn-primary"
-        :disabled="!matricula || !senha || loading"
+        :disabled="!matricula || loading"
       >
         {{ loading ? '...' : t('entrar') }}
       </button>
@@ -265,8 +265,8 @@ const fazerLogin = async () => {
   verificandoDispositivo.value = true
 
   try {
-    // 1) Validar numero (ID + senha juntos)
-    const user = await auth.login(matricula.value, senha.value)
+    // 1) Validar matrícula
+    const user = await auth.login(matricula.value)
 
     // 2) Coletar info do dispositivo
     const info = await dispositivos.coletarInfoDispositivo()
