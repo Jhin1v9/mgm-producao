@@ -1,5 +1,0 @@
-{
-  "buildCommand": "npm install && vite build",
-  "installCommand": "npm install",
-  "framework": "vite"
-}
