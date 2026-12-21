@@ -274,7 +274,7 @@ const registrar = async (tipo) => {
     if (idx > -1) {
       producaoStore.registros.splice(idx, 1)
     }
-    mostrarToast('❌ Falha ao registrar — verifique a conexão', 'erro')
+    mostrarToast('<X :size="48" /> Falha ao registrar — verifique a conexão', 'erro')
     console.error('[REGISTRO] Falhou:', e)
   }
 }
