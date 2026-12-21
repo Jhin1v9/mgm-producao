@@ -124,6 +124,79 @@
             </div>
           </div>
 
+          <!-- OEE + CYCLE TIME + FPY -->
+          <div class="card oee-card" :class="oeeHoje.classificacao">
+            <div class="oee-header">
+              <h3>⚡ OEE — Eficiência Geral do Equipamento</h3>
+              <span class="oee-score" :class="oeeHoje.classificacao">{{ oeeHoje.oee }}%</span>
+            </div>
+
+            <div class="oee-grid">
+              <!-- Disponibilidade -->
+              <div class="oee-metrico" :class="oeeHoje.disponibilidade >= 90 ? 'boa' : oeeHoje.disponibilidade >= 70 ? 'media' : 'ruim'">
+                <div class="oee-metrico-header">
+                  <span class="oee-metrico-label">Disponibilidade</span>
+                  <span class="oee-metrico-valor">{{ oeeHoje.disponibilidade }}%</span>
+                </div>
+                <div class="oee-bar">
+                  <div class="oee-bar-fill" :style="{ width: oeeHoje.disponibilidade + '%' }"></div>
+                </div>
+                <span class="oee-metrico-sub">{{ oeeHoje.tempoProduzindo }}min produzindo / {{ oeeHoje.tempoParado }}min parado</span>
+              </div>
+
+              <!-- Performance -->
+              <div class="oee-metrico" :class="oeeHoje.performance >= 90 ? 'boa' : oeeHoje.performance >= 70 ? 'media' : 'ruim'">
+                <div class="oee-metrico-header">
+                  <span class="oee-metrico-label">Performance</span>
+                  <span class="oee-metrico-valor">{{ oeeHoje.performance }}%</span>
+                </div>
+                <div class="oee-bar">
+                  <div class="oee-bar-fill" :style="{ width: oeeHoje.performance + '%' }"></div>
+                </div>
+                <span class="oee-metrico-sub">{{ oeeHoje.pecasPorHora }}/h (ideal: 10/h)</span>
+              </div>
+
+              <!-- Qualidade -->
+              <div class="oee-metrico" :class="oeeHoje.qualidade >= 95 ? 'boa' : oeeHoje.qualidade >= 85 ? 'media' : 'ruim'">
+                <div class="oee-metrico-header">
+                  <span class="oee-metrico-label">Qualidade</span>
+                  <span class="oee-metrico-valor">{{ oeeHoje.qualidade }}%</span>
+                </div>
+                <div class="oee-bar">
+                  <div class="oee-bar-fill" :style="{ width: oeeHoje.qualidade + '%' }"></div>
+                </div>
+                <span class="oee-metrico-sub">First-pass yield: {{ firstPassYield }}%</span>
+              </div>
+            </div>
+
+            <!-- Cycle Time -->
+            <div class="cycle-time-row" v-if="cycleTime.atual > 0">
+              <div class="cycle-time-item">
+                <span class="cycle-label">Tempo de ciclo médio</span>
+                <strong class="cycle-valor" :class="cycleTime.desvio > 10 ? 'ruim' : cycleTime.desvio > 0 ? 'media' : 'boa'">
+                  {{ Math.floor(cycleTime.atual / 60) }}min {{ cycleTime.atual % 60 }}s
+                </strong>
+              </div>
+              <div class="cycle-time-item">
+                <span class="cycle-label">Último intervalo</span>
+                <strong class="cycle-valor" :class="cycleTime.trend">
+                  {{ Math.floor(cycleTime.ultimo / 60) }}min {{ cycleTime.ultimo % 60 }}s
+                  <span class="cycle-trend">{{ cycleTime.trend === 'melhorando' ? '↓' : cycleTime.trend === 'piorando' ? '↑' : '→' }}</span>
+                </strong>
+              </div>
+              <div class="cycle-time-item">
+                <span class="cycle-label">Ideal</span>
+                <strong class="cycle-valor">6min 0s</strong>
+              </div>
+              <div class="cycle-time-item">
+                <span class="cycle-label">Desvio</span>
+                <strong class="cycle-valor" :class="cycleTime.desvio > 10 ? 'ruim' : cycleTime.desvio > 0 ? 'media' : 'boa'">
+                  {{ cycleTime.desvio > 0 ? '+' : '' }}{{ cycleTime.desvio }}%
+                </strong>
+              </div>
+            </div>
+          </div>
+
           <!-- DASHBOARD DETALHADO POR PEÇA -->
           <div class="card dashboard-pecas-card">
             <div class="card-header">
@@ -2801,6 +2874,86 @@ const mensagemDireta = (u) => {
   console.log('[WS] msg direta pra', u.nome)
 }
 
+// ===== OEE (Overall Equipment Effectiveness) =====
+const oeeHoje = computed(() => {
+  const hoje = new Date().toISOString().slice(0, 10)
+  const regs = todosRegistros.value?.filter(r => r.dia === hoje) || []
+
+  // Turno 6h-14h (8h = 480min = 28800s)
+  const inicioTurno = new Date()
+  inicioTurno.setHours(6, 0, 0, 0)
+  const agora = Date.now()
+  const tempoPlanejado = Math.min(28800, Math.floor((agora - inicioTurno.getTime()) / 1000)) // segundos desde 6h, máx 8h
+
+  // Disponibilidade: tempo produzindo / tempo planejado
+  const paradas = regs.filter(r => r.tipo === 'parada')
+  const tempoParado = paradas.reduce((sum, p) => sum + (p.duracao || 300), 0) // assume 5min se não tem duração
+  const tempoProduzindo = tempoPlanejado - tempoParado
+  const disponibilidade = tempoPlanejado > 0 ? Math.round((tempoProduzindo / tempoPlanejado) * 100) : 100
+
+  // Performance: peças feitas / tempo produzindo (peças por hora)
+  const totalProduzido = regs.filter(r => r.tipo !== 'parada').length
+  const horasProduzindo = tempoProduzindo / 3600
+  const pecasPorHora = horasProduzindo > 0 ? Math.round(totalProduzido / horasProduzindo * 10) / 10 : 0
+  // Ideal: 10 peças/hora (meta)
+  const performance = Math.min(100, Math.round((pecasPorHora / 10) * 100))
+
+  // Qualidade: boas / total
+  const boas = regs.filter(r => r.tipo === 'boa').length
+  const total = regs.filter(r => r.tipo !== 'parada').length
+  const qualidade = total > 0 ? Math.round((boas / total) * 100) : 100
+
+  // OEE final
+  const oee = Math.round((disponibilidade / 100) * (performance / 100) * (qualidade / 100) * 100)
+
+  return {
+    disponibilidade,
+    performance,
+    qualidade,
+    oee,
+    tempoProduzindo: Math.round(tempoProduzindo / 60), // minutos
+    tempoParado: Math.round(tempoParado / 60),
+    pecasPorHora,
+    classificacao: oee >= 85 ? 'excelente' : oee >= 60 ? 'bom' : 'atencao'
+  }
+})
+
+// Cycle Time — tempo médio entre peças
+const cycleTime = computed(() => {
+  const hoje = new Date().toISOString().slice(0, 10)
+  const regs = todosRegistros.value
+    ?.filter(r => r.dia === hoje && r.tipo !== 'parada')
+    .sort((a, b) => a.ts - b.ts) || []
+
+  if (regs.length < 2) return { atual: 0, ideal: 360, desvio: 0 } // ideal: 6min = 360s
+
+  // Calcula intervalos entre peças consecutivas
+  const intervalos = []
+  for (let i = 1; i < regs.length; i++) {
+    intervalos.push((regs[i].ts - regs[i-1].ts) / 1000) // segundos
+  }
+
+  const medio = intervalos.reduce((a, b) => a + b, 0) / intervalos.length
+  const ultimo = intervalos[intervalos.length - 1]
+
+  return {
+    atual: Math.round(medio),
+    ultimo: Math.round(ultimo),
+    ideal: 360, // 6 minutos
+    desvio: Math.round(((medio - 360) / 360) * 100), // % acima/abaixo do ideal
+    trend: ultimo < medio ? 'melhorando' : ultimo > medio ? 'piorando' : 'estavel'
+  }
+})
+
+// First-pass yield — % que passa sem retrabalho
+const firstPassYield = computed(() => {
+  const hoje = new Date().toISOString().slice(0, 10)
+  const regs = todosRegistros.value?.filter(r => r.dia === hoje && r.tipo !== 'parada') || []
+  const boas = regs.filter(r => r.tipo === 'boa').length
+  const total = regs.length
+  return total > 0 ? Math.round((boas / total) * 100) : 100
+})
+
 // ===== DASHBOARD DETALHADO POR PEÇA =====
 const producaoPorPeca = computed(() => {
   const hoje = new Date().toISOString().slice(0, 10)
@@ -4083,5 +4236,54 @@ body.dark-mode .chat-status.lido {
 }
 
 .peca-card { animation: pecaNova 0.4s ease; }
+
+
+/* ===== OEE CARD ===== */
+.oee-card { margin-bottom: 16px; border-left: 4px solid var(--border); }
+.oee-card.excelente { border-left-color: var(--green); }
+.oee-card.bom { border-left-color: var(--yellow); }
+.oee-card.atencao { border-left-color: var(--red); }
+
+.oee-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.oee-header h3 { margin: 0; font-size: 16px; }
+.oee-score { font-size: 32px; font-weight: 800; }
+.oee-score.excelente { color: var(--green); }
+.oee-score.bom { color: var(--yellow); }
+.oee-score.atencao { color: var(--red); }
+
+.oee-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+@media (max-width: 600px) { .oee-grid { grid-template-columns: 1fr; } }
+
+.oee-metrico { padding: 12px; background: var(--bg); border-radius: 10px; }
+.oee-metrico-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.oee-metrico-label { font-size: 12px; color: var(--mut); font-weight: 500; }
+.oee-metrico-valor { font-size: 24px; font-weight: 700; }
+.oee-metrico.boa .oee-metrico-valor { color: var(--green); }
+.oee-metrico.media .oee-metrico-valor { color: var(--yellow); }
+.oee-metrico.ruim .oee-metrico-valor { color: var(--red); }
+
+.oee-bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; margin-bottom: 6px; }
+.oee-bar-fill { height: 100%; border-radius: 3px; transition: width 0.3s ease; }
+.oee-metrico.boa .oee-bar-fill { background: var(--green); }
+.oee-metrico.media .oee-bar-fill { background: var(--yellow); }
+.oee-metrico.ruim .oee-bar-fill { background: var(--red); }
+
+.oee-metrico-sub { font-size: 11px; color: var(--mut); }
+
+/* Cycle Time */
+.cycle-time-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+@media (max-width: 600px) { .cycle-time-row { grid-template-columns: repeat(2, 1fr); } }
+
+.cycle-time-item { text-align: center; }
+.cycle-label { display: block; font-size: 11px; color: var(--mut); margin-bottom: 4px; }
+.cycle-valor { font-size: 18px; font-weight: 700; }
+.cycle-valor.boa { color: var(--green); }
+.cycle-valor.media { color: var(--yellow); }
+.cycle-valor.ruim { color: var(--red); }
+.cycle-valor.melhorando { color: var(--green); }
+.cycle-valor.piorando { color: var(--red); }
+.cycle-valor.estavel { color: var(--blue); }
+
+.cycle-trend { font-size: 14px; margin-left: 4px; }
 
 </style>
