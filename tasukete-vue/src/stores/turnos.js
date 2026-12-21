@@ -80,18 +80,21 @@ export const useTurnosStore = defineStore('turnos', {
               resolve(null); return
             }
             const tx = db.transaction('turnos', 'readonly')
-          const store = tx.objectStore('turnos')
-          const getAll = store.getAll()
-          getAll.onsuccess = () => {
-            const hoje = new Date().toISOString().slice(0, 10)
-            const turno = getAll.result.find(t => 
-              t.data === hoje && 
-              t.tipo === this.turnoTipo && 
-              t.status === 'aberto'
-            )
-            resolve(turno)
+            const store = tx.objectStore('turnos')
+            const getAll = store.getAll()
+            getAll.onsuccess = () => {
+              const hoje = new Date().toISOString().slice(0, 10)
+              const turno = getAll.result.find(t =>
+                t.data === hoje &&
+                t.tipo === this.turnoTipo &&
+                t.status === 'aberto'
+              )
+              resolve(turno)
+            }
+            getAll.onerror = () => reject(getAll.error)
+          } catch (err) {
+            resolve(null)
           }
-          getAll.onerror = () => reject(getAll.error)
         }
         request.onerror = () => reject(request.error)
       })
