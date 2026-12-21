@@ -1,0 +1,229 @@
+# 05-API-CONTRACTS.md — Contratos de API
+
+> **Status:** DRAFT
+> **Última atualização:** 2026-12-21
+
+---
+
+## Convenções
+
+- Base URL: `https://{project}.supabase.co/functions/v1/`
+- Auth: `Authorization: Bearer {anon_key}` (client) ou service role (server)
+- Content-Type: `application/json`
+- Erros: `{error: string, code: string}` com HTTP status apropriado
+- Timestamps: ISO 8601 UTC
+- IDs: UUID v4
+
+---
+
+## POST /login-operator
+
+**Request:**
+```json
+{
+  "matricula": "0801",
+  "pin": "1234",
+  "deviceFingerprint": "a1b2c3d4..."
+}
+```
+
+**Response 200:**
+```json
+{
+  "token": "eyJhbGciOi...",
+  "operator": {
+    "id": "uuid",
+    "matricula": "0801",
+    "fullName": "Juan García",
+    "role": "OPERARIO",
+    "factory": {
+      "id": "uuid",
+      "name": "MGM-1"
+    },
+    "currentShift": {
+      "id": "uuid",
+      "name": "Manhã",
+      "startTime": "06:00",
+      "endTime": "14:00"
+    }
+  },
+  "webauthnChallenge": null
+}
+```
+
+**Response 401:**
+```json
+{ "error": "Matrícula o PIN incorrectos", "code": "INVALID_CREDENTIALS", "attemptsRemaining": 3 }
+```
+
+**Response 423:**
+```json
+{ "error": "Cuenta bloqueada temporalmente", "code": "PIN_LOCKED", "retryAfter": 900 }
+```
+
+---
+
+## POST /register-production
+
+**Request:**
+```json
+{
+  "syncId": "uuid-único-por-operação",
+  "deviceQr": "DISP-042",
+  "cellId": "uuid",
+  "photo": "base64-da-foto",
+  "quantity": 10,
+  "startTime": "2026-12-21T10:30:00Z",
+  "endTime": "2026-12-21T10:47:00Z"
+}
+```
+
+**Response 200:**
+```json
+{
+  "id": "uuid",
+  "syncId": "uuid-único-por-operação",
+  "status": "confirmed",
+  "oeeImpact": {
+    "availability": 0.9375,
+    "performance": 0.9333
+  }
+}
+```
+
+**Response 409 (idempotência):**
+```json
+{
+  "id": "uuid-original",
+  "syncId": "uuid-único-por-operação",
+  "status": "duplicate_ignored"
+}
+```
+
+**Response 422 (validação):**
+```json
+{
+  "error": "Validación fallida",
+  "code": "VALIDATION_ERROR",
+  "details": [
+    { "field": "photo", "message": "Foto obligatoria" },
+    { "field": "quantity", "message": "Cantidad debe ser > 0" }
+  ]
+}
+```
+
+---
+
+## POST /sync-batch
+
+**Request:**
+```json
+{
+  "operations": [
+    {
+      "syncId": "uuid-1",
+      "type": "production",
+      "payload": { "...": "mesmo formato do register-production" }
+    },
+    {
+      "syncId": "uuid-2",
+      "type": "downtime_start",
+      "payload": { "cellId": "uuid", "reason": "Falha" }
+    }
+  ]
+}
+```
+
+**Response 200:**
+```json
+{
+  "results": [
+    { "syncId": "uuid-1", "status": "confirmed", "recordId": "uuid" },
+    { "syncId": "uuid-2", "status": "confirmed", "recordId": "uuid" },
+    { "syncId": "uuid-3", "status": "duplicate_ignored" },
+    { "syncId": "uuid-4", "status": "error", "error": "Device not available" }
+  ]
+}
+```
+
+**Regras:**
+- Processamento atômico por operação (uma falha não bloqueia as outras)
+- Idempotência garantida por syncId (unique constraint no banco)
+- Máximo 50 operações por batch
+
+---
+
+## GET /calculate-oee
+
+**Request:**
+```
+GET /calculate-oee?factoryId=uuid&start=2026-12-21T00:00:00Z&end=2026-12-21T23:59:59Z
+```
+
+**Response 200:**
+```json
+{
+  "period": { "start": "...", "end": "..." },
+  "oee": 0.875,
+  "availability": 0.9375,
+  "performance": 0.9333,
+  "quality": 1.0,
+  "byHour": [
+    { "hour": "2026-12-21T06:00:00Z", "oee": 0.92, "production": 12 },
+    { "hour": "2026-12-21T07:00:00Z", "oee": 0.85, "production": 11 }
+  ],
+  "byCell": [
+    { "cellId": "uuid", "cellName": "CÉLULA-03", "oee": 0.89 }
+  ]
+}
+```
+
+---
+
+## Realtime Channels
+
+### Canal: production
+
+```ts
+supabase
+  .channel('production:factory_id=eq.uuid')
+  .on('postgres_changes', {
+    event: 'INSERT',
+    schema: 'public',
+    table: 'production_records',
+    filter: `factory_id=eq.${factoryId}`
+  }, payload => { /* atualiza dashboard */ })
+  .subscribe()
+```
+
+### Canal: downtimes
+
+```ts
+supabase
+  .channel('downtimes:active')
+  .on('postgres_changes', {
+    event: '*',
+    schema: 'public',
+    table: 'downtimes',
+    filter: `factory_id=eq.${factoryId} AND end_time=is.null`
+  }, payload => { /* alerta parada ativa */ })
+  .subscribe()
+```
+
+---
+
+## Códigos de erro
+
+| HTTP | Code | Descrição |
+|---|---|---|
+| 400 | VALIDATION_ERROR | Payload inválido (Zod) |
+| 401 | INVALID_CREDENTIALS | Login falhou |
+| 401 | TOKEN_EXPIRED | Refresh necessário |
+| 403 | FORBIDDEN | RLS bloqueou |
+| 404 | NOT_FOUND | Recurso não existe |
+| 409 | DUPLICATE | syncId já processado |
+| 422 | BUSINESS_RULE | Violação de BR-PROD/BR-TURNO |
+| 423 | PIN_LOCKED | Muitas tentativas |
+| 500 | INTERNAL | Erro não tratado |
+
+*Próximo documento: `06-PWA-ARCHITECTURE.md`*
