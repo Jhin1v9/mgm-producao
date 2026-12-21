@@ -2,7 +2,7 @@
   "project": "tasukete-robots",
   "version": "1.0.0",
   "generated_at": "2026-12-21",
-  "total_documents": 55,
+  "total_documents": 56,
   "folders": {
     "00-foundation": {
       "description": "Fundação do projeto — visão, decisões, glossário",
@@ -206,6 +206,12 @@
           "status": "planned",
           "owner": "backend-dev",
           "note": "fase 2"
+        },
+        {
+          "file": "05-FANUC-INTEGRATION.md",
+          "status": "dream",
+          "owner": "backend-dev",
+          "note": "integração FANUC - monitoramento tempo real, teach pendant virtual - brainstorm owner 2026-12-21"
         }
       ]
     },
