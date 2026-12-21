@@ -1,2 +1,5 @@
-# Force Vercel to use fresh node_modules
+# Force fresh build
 node_modules
+dist
+.vercel
+*.log
