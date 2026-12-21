@@ -205,6 +205,7 @@ import { useDispositivosStore } from '../stores/dispositivos'
 import DeviceIcon from '../components/DeviceIcon.vue'
 import { Battery, Check, RefreshCw, Zap, Fingerprint, Clock } from 'lucide-vue-next'
 import { autenticarBiometria } from '../lib/webauthn'
+import { supabase } from '../lib/supabase'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -399,6 +400,50 @@ const solicitarPermissao = async () => {
 const cancelarSolicitacao = () => {
   dispositivoBloqueado.value = false
   solicitacaoEnviada.value = false
+}
+
+// ===== FACE ID / WEBAUTHN (declarações que faltavam — template usava mas script não tinha) =====
+const loadingBio = ref(false)
+const webauthnDisponivel = ref(false)
+const temBiometria = ref(localStorage.getItem('tasukete_webauthn_cred') !== null)
+const toast = ref({ mostrar: false, mensagem: '', tipo: '' })
+
+const mostrarToast = (msg, tipo = 'ok') => {
+  toast.value = { mostrar: true, mensagem: msg, tipo }
+  setTimeout(() => { toast.value.mostrar = false }, 3000)
+}
+
+const verificarWebAuthn = async () => {
+  try {
+    if (window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()) {
+      webauthnDisponivel.value = true
+    }
+  } catch (e) {
+    webauthnDisponivel.value = false
+  }
+}
+
+const loginComBiometria = async () => {
+  loadingBio.value = true
+  try {
+    const resultado = await autenticarBiometria()
+    if (resultado?.userId) {
+      const { data: user } = await supabase
+        .from('usuarios')
+        .select('*')
+        .eq('id', resultado.userId)
+        .single()
+      if (user) {
+        await entrar(user)
+        return
+      }
+    }
+    mostrarToast('Face ID não reconhecido', 'erro')
+  } catch (e) {
+    mostrarToast('Face ID falhou', 'erro')
+  } finally {
+    loadingBio.value = false
+  }
 }
 
 onMounted(async () => {
