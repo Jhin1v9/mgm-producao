@@ -100,7 +100,7 @@
 | [03-PERFORMANCE-RELIABILITY](06-quality/03-PERFORMANCE-RELIABILITY.md) | Metas de performance | Otimizar |
 | [04-ROADMAP](06-quality/04-ROADMAP.md) | Fases 0-4 | Planejar |
 
-## 07-agent-swarm — Agent Swarm (15 docs)
+## 07-agent-swarm — Agent Swarm (16 docs)
 
 | Doc | O que é | Quando ler |
 |---|---|---|
@@ -119,6 +119,7 @@
 | [12-EXAMPLES](07-agent-swarm/12-EXAMPLES.md) | Código pronto copiar | Implementar |
 | [13-CODE-REVIEW-CHECKLIST](07-agent-swarm/13-CODE-REVIEW-CHECKLIST.md) | Checklist de revisão | Revisar PR |
 | [14-DATABASE-SEED](07-agent-swarm/14-DATABASE-SEED.md) | Seed data completo | Setup do banco |
+| [08-INITIAL-SETUP](07-agent-swarm/08-INITIAL-SETUP.md) | Setup inicial + owner pré-criado | Primeiro deploy |
 
 ---
 
@@ -139,7 +140,7 @@
 - [x] Dados/Segurança (7 docs)
 - [x] Operações (4 docs)
 - [x] Qualidade (4 docs)
-- [x] Agent Swarm (15 docs — incluindo MASTER-PROMPT, QUICK-START, TROUBLESHOOTING, FAQ, EXAMPLES, REVIEW, SEED)
+- [x] Agent Swarm (16 docs — incluindo MASTER-PROMPT, QUICK-START, TROUBLESHOOTING, FAQ, EXAMPLES, REVIEW, SEED, INITIAL-SETUP)
 - [x] Raiz do docs/ (INDEX, DECISIONS-PENDING, CONFLICTS-RESOLUTION, GLOSSARY-ES, manifest)
 - [x] Raiz do repo (README, AGENTS, CONTRIBUTING, CHANGELOG, .env.example)
 
