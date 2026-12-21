@@ -170,6 +170,30 @@
     </div>
     </div>
   </div>
+    <!-- TELA AGUARDANDO PERMISSÃO -->
+    <div v-if="aguardandoPermissao" class="aguardando-overlay">
+      <div class="aguardando-card">
+        <Clock :size="48" class="aguardando-icon" />
+        <h2>Aguardando permissão</h2>
+        <p class="aguardando-saudacao">Olá, <strong>{{ usuarioPendente.nome }}</strong>!</p>
+        <p class="aguardando-texto">Seu cadastro foi criado e está aguardando aprovação do administrador.</p>
+        <div class="aguardando-info">
+          <span>Matrícula: <strong>{{ usuarioPendente.matricula }}</strong></span>
+          <span>Função: <strong>{{ usuarioPendente.role }}</strong></span>
+        </div>
+        <p class="aguardando-aviso">Você receberá uma notificação quando for aprovado.</p>
+        <button @click="aguardandoPermissao = false" class="btn-primary aguardando-btn">
+          Voltar pro login
+        </button>
+      </div>
+    </div>
+
+    <!-- TOAST -->
+    <div v-if="toast.mostrar" class="toast">
+      {{ toast.mensagem }}
+    </div>
+  </div>
+
 </template>
 
 <script setup>
