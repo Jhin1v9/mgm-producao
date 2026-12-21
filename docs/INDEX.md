@@ -26,6 +26,13 @@
 | [CONFLICTS-RESOLUTION](CONFLICTS-RESOLUTION.md) | Conflitos documentados e resoluções |
 | [GLOSSARY-ES](GLOSSARY-ES.md) | Glossário em espanhol pra fábrica |
 | [manifest](manifest.json) | Índice estruturado com status de cada doc |
+| [MANIFESTO-COMPLETO](MANIFESTO-COMPLETO.md) | **MANIFESTO — tudo que terá no app** | REVISÃO DO OWNER |
+
+## ⭐ MANIFESTO-COMPLETO
+
+**[MANIFESTO-COMPLETO.md](MANIFESTO-COMPLETO.md)** — Lista completa de todas as 200+ funcionalidades do sistema, organizadas por app e categoria. **Comece por aqui pra revisar.**
+
+---
 
 ## 00-foundation — Fundação
 
