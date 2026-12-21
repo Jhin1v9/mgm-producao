@@ -540,8 +540,48 @@
 
 # 🔮 FASE 2 (futuro)
 
-- [ ] Integração FANUC (PLC)
-- [ ] Notificações push
+## Integração FANUC (Dream Mode — brainstorm owner 2026-12-21)
+
+### Monitoramento em tempo real
+- [ ] Ver status de cada robô (produzindo/parado/erro/manual)
+- [ ] Ver linha atual do programa (ex: 47/120)
+- [ ] Ver modo (automático/manual)
+- [ ] Ver erro atual (ARC START ERROR, etc)
+- [ ] Ver peça sendo produzida
+- [ ] Ver programa rodando
+
+### Logs de erros detalhados
+- [ ] Timestamp exato do erro
+- [ ] Tipo do erro (ARC START ERROR, etc)
+- [ ] Mesa afetada
+- [ ] Peça sendo produzida
+- [ ] Programa rodando
+- [ ] Linha do programa
+- [ ] Operário responsável
+- [ ] Exportar log
+
+### Teach Pendant Virtual
+- [ ] Ver linha atual do programa em tempo real
+- [ ] Navegar pelas linhas (anterior/próxima)
+- [ ] Ver posição do robô em 3D
+- [ ] Pausar/continuar (remoto)
+- [ ] Ver modo (automático/manual)
+- [ ] Visualizar pontos de solda
+
+### Visualização do chão de fábrica
+- [ ] Mapa em tempo real das mesas
+- [ ] Qual robô tá em qual mesa
+- [ ] Status visual (🟢🔴🟡)
+- [ ] Quem tá operando
+- [ ] Qual peça tá sendo feita
+
+### Notificações de erro
+- [ ] Push pro owner quando erro
+- [ ] Push pro encarregado quando erro
+- [ ] Detalhes do erro na notificação
+
+## Outras fase 2
+- [ ] Notificações push (geral)
 - [ ] Papel SOLDADOR completo
 - [ ] Análise de defeitos por IA
 - [ ] Relatórios avançados com ML
@@ -564,6 +604,6 @@
 
 ---
 
-**TOTAL ESTIMADO: 200+ funcionalidades**
+**TOTAL ESTIMADO: 250+ funcionalidades**
 
 **Próximo passo:** Owner revisa e aprova → swarm começa a implementar
