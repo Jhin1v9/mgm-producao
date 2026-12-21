@@ -310,6 +310,7 @@ const finalizarCadastro = async () => {
     const dispId = crypto.randomUUID()
     const { error: dispError } = await supabase.from('dispositivos').insert({
       id: dispId,
+      device_id: 'dev_' + Date.now(),
       user_id: userId,
       fingerprint: deviceInfo.value.fingerprint,
       ip: deviceInfo.value.ip,
@@ -323,7 +324,7 @@ const finalizarCadastro = async () => {
 
     // 3. Criar solicitação pro admin
     await supabase.from('solicitacoes_dispositivo').insert({
-      id: 'sol_' + Date.now(),
+      id: crypto.randomUUID(),
       user_id: userId,
       tipo: 'novo',
       dispositivo_id: dispId,
