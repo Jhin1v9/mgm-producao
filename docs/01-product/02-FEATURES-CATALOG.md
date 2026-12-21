@@ -45,6 +45,21 @@
 | AD-12 | Alertas | Config de thresholds (parada > X min) | 🔶 |
 | AD-13 | Tema escuro | Toggle claro/escuro | 🔵 |
 
+## Multi-Mesa + Defeitos (novo 2026-12-21)
+
+| # | Feature | Descrição | Prioridade |
+|---|---|---|---|
+| MM-01 | Seleção de mesas | Operário escolhe 1..N mesas no início do turno | ✅ |
+| MM-02 | Timer por mesa | Cada mesa tem timer independente | ✅ |
+| MM-03 | Contador boas/ruins | Badge por mesa com total do dia | ✅ |
+| MM-04 | +1 BOA | Incremento direto sem foto/texto | ✅ |
+| MM-05 | +1 RUIM | Modal com foto + texto + motivo obrigatórios | ✅ |
+| MM-06 | Trocar peça | Finaliza atual, inicia nova na mesma mesa | ✅ |
+| MM-07 | Memória inteligente | Sugere atalhos dos motivos mais comuns da peça | ✅ |
+| MM-08 | Busca de motivos | Campo de busca com foto de exemplo | ✅ |
+| MM-09 | Notificação defeito | Realtime pro Admin/Supervisor | ✅ |
+| MM-10 | Análise de defeito | Admin marca válido/falso positivo | 🔶 |
+
 ## Backend (Supabase)
 
 | # | Feature | Descrição | Prioridade |
@@ -59,6 +74,11 @@
 | BE-08 | Edge: gerar-qrs | Gera PDF com QRs dos dispositivos | 🔶 |
 | BE-09 | Trigger: atualizar_oee | Trigger Postgres recalcula OEE a cada registro | ✅ |
 | BE-10 | Auditoria | Tabela audit_log com quem/fez o quê/quando | 🔶 |
+| BE-11 | register-defect | Edge Function pra registro de defeito com notificação | ✅ |
+| BE-12 | smart-shortcuts | Query dos motivos mais comuns por peça | ✅ |
+| BE-13 | problem-reasons | CRUD de motivos com foto de exemplo | ✅ |
+| BE-14 | tables | Tabela de mesas (1..N por operário) | ✅ |
+| BE-15 | production_defects | Tabela de defeitos com análise | ✅ |
 
 ## Métricas de aceite por feature
 
