@@ -1,0 +1,71 @@
+# 02-FEATURES-CATALOG.md — Catálogo de Funcionalidades
+
+> **Status:** DRAFT
+> **Última atualização:** 2026-12-21
+
+---
+
+## Legenda
+✅ MVP v1 | 🔶 Fase 2 | 🔵 Futuro
+
+---
+
+## Operator (Mobile PWA)
+
+| # | Feature | Descrição | Prioridade |
+|---|---|---|---|
+| OP-01 | Login matrícula+PIN | Tela de login numérica, teclado grande | ✅ |
+| OP-02 | Biometria (WebAuthn) | Prompt após 1º login, ativável nas configs | 🔶 |
+| OP-03 | Home do turno | Célula atual, turno, botão grande "Iniciar" | ✅ |
+| OP-04 | Scanner QR | Câmera com overlay de QR (html5-qrcode) | ✅ |
+| OP-05 | Form produção | Quantidade, tempo, foto (câmera nativa) | ✅ |
+| OP-06 | Registro de parada | Motivo + início/fim, timer visível | ✅ |
+| OP-07 | Histórico pessoal | Lista do dia/semana com badges de sync | ✅ |
+| OP-08 | Badge offline | Indicador vermelho "Offline — N registros pendentes" | ✅ |
+| OP-09 | Trocar turno | Seletor de turno se esqueceu de registrar | 🔶 |
+| OP-10 | Modo parceiro | Produção sem vínculo de turno (ver BR-TURNO-003) | 🔶 |
+| OP-11 | Trocar PIN | Form de alteração com validação | 🔶 |
+| OP-12 | Notificações push | "Sincronizado!", "Parada longa detectada" | 🔶 |
+
+## Admin (Desktop Web)
+
+| # | Feature | Descrição | Prioridade |
+|---|---|---|---|
+| AD-01 | Login owner | Email+senha, 2FA opcional | ✅ |
+| AD-02 | Dashboard principal | Cards: produção agora, OEE hoje, paradas ativas | ✅ |
+| AD-03 | Gráfico OEE | Linha por hora, comparativo, drill-down | ✅ |
+| AD-04 | Gestão operários | Tabela CRUD, ativar/desativar, reset PIN | ✅ |
+| AD-05 | Gestão dispositivos | CRUD, gerar PDF de QRs em lote | ✅ |
+| AD-06 | Gestão turnos | Definir horários, atribuir operários por turno | ✅ |
+| AD-07 | Relatórios | Filtro por período/operário/célula, export CSV | ✅ |
+| AD-08 | Monitor paradas | Lista em tempo real de paradas ativas com timer | ✅ |
+| AD-09 | Galeria fotos | Grid de fotos por data/dispositivo | ✅ |
+| AD-10 | Config motivos parada | CRUD de motivos customizados | 🔶 |
+| AD-11 | Multi-factory | Seletor de factory no header | 🔶 |
+| AD-12 | Alertas | Config de thresholds (parada > X min) | 🔶 |
+| AD-13 | Tema escuro | Toggle claro/escuro | 🔵 |
+
+## Backend (Supabase)
+
+| # | Feature | Descrição | Prioridade |
+|---|---|---|---|
+| BE-01 | Auth matrícula+PIN | Edge Function valida, retorna JWT custom | ✅ |
+| BE-02 | RLS multi-factory | Policies por factory_id em todas as tabelas | ✅ |
+| BE-03 | Realtime | postgres_changes nas tabelas de produção/paradas | ✅ |
+| BE-04 | Storage fotos | Bucket privado, URLs assinadas 24h | ✅ |
+| BE-05 | Edge: registrar-producao | Valida, grava, dispara Realtime | ✅ |
+| BE-06 | Edge: sync-batch | Processa fila offline com idempotência | ✅ |
+| BE-07 | Edge: calcular-oee | Função SQL + agregação por período | ✅ |
+| BE-08 | Edge: gerar-qrs | Gera PDF com QRs dos dispositivos | 🔶 |
+| BE-09 | Trigger: atualizar_oee | Trigger Postgres recalcula OEE a cada registro | ✅ |
+| BE-10 | Auditoria | Tabela audit_log com quem/fez o quê/quando | 🔶 |
+
+## Métricas de aceite por feature
+
+Cada feature só fecha com:
+1. Código implementado + testado (unitário)
+2. Teste E2E passando (Playwright)
+3. Verificado no ambiente real (build rodando)
+4. Aceite do owner ou do Coordinator
+
+*Próximo documento: `03-USER-ROLES-PERMISSIONS.md`*
