@@ -5,7 +5,7 @@ import vue from '@vitejs/plugin-vue'
 export default defineConfig({
   plugins: [vue()],
   build: {
-    // Force new build timestamp
     chunkSizeWarningLimit: 1000,
+    // Force rebuild: 1797856982
   },
 })
