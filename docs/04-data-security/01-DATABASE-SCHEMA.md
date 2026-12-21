@@ -1,0 +1,382 @@
+# 01-DATABASE-SCHEMA.md — Schema Completo do Banco
+
+> **Status:** DRAFT
+> **Última atualização:** 2026-12-21
+> **Banco:** PostgreSQL 15 (Supabase)
+
+---
+
+## Diagrama ER
+
+```
+factories ──┬── profiles
+            ├── operators
+            ├── cells
+            ├── devices
+            ├── shifts
+            ├── operator_shifts
+            ├── production_records
+            ├── downtimes
+            ├── downtime_reasons
+            └── access_logs
+
+auth.users ──→ profiles (1:1)
+operators ──→ profiles (N:1)
+production_records ──→ devices, operators, cells, shifts, factories
+downtimes ──→ cells, operators, factories
+```
+
+## 1. factories
+
+```sql
+CREATE TABLE factories (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name TEXT NOT NULL,
+  code TEXT UNIQUE NOT NULL,           -- 'MGM-1', 'MGM-2'
+  timezone TEXT NOT NULL DEFAULT 'Europe/Madrid',
+  settings JSONB DEFAULT '{}',       -- configurações específicas da factory
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+COMMENT ON TABLE factories IS 'Unidade fabril — chave de isolamento multi-factory';
+```
+
+## 2. profiles (estende auth.users)
+
+```sql
+CREATE TABLE profiles (
+  id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  role TEXT NOT NULL CHECK (role IN ('OWNER','ADMIN','OPERARIO','PARCEIRO')),
+  full_name TEXT NOT NULL,
+  phone TEXT,
+  factory_id UUID NOT NULL REFERENCES factories(id),
+  is_active BOOLEAN NOT NULL DEFAULT true,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Um usuário pode pertencer a múltiplas factories (futuro)
+CREATE TABLE user_factories (
+  user_id UUID REFERENCES profiles(id) ON DELETE CASCADE,
+  factory_id UUID REFERENCES factories(id) ON DELETE CASCADE,
+  is_default BOOLEAN DEFAULT false,
+  PRIMARY KEY (user_id, factory_id)
+);
+```
+
+## 3. operators
+
+```sql
+CREATE TABLE operators (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  profile_id UUID REFERENCES profiles(id) ON DELETE SET NULL,
+  matricula TEXT NOT NULL UNIQUE,     -- '0801' (4 dígitos)
+  pin_hash TEXT NOT NULL,             -- bcrypt hash, nunca plaintext
+  pin_attempts INT NOT NULL DEFAULT 0,
+  pin_locked_until TIMESTAMPTZ,
+  factory_id UUID NOT NULL REFERENCES factories(id),
+  is_active BOOLEAN NOT NULL DEFAULT true,
+  hired_at DATE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+  CONSTRAINT matricula_format CHECK (matricula ~ '^[0-9]{4}$')
+);
+
+-- Parceiros têm matrícula 9xxx
+CREATE OR REPLACE FUNCTION is_partner(matricula TEXT) 
+RETURNS BOOLEAN AS $$
+  SELECT matricula LIKE '9%';
+$$ LANGUAGE sql IMMUTABLE;
+```
+
+## 4. cells
+
+```sql
+CREATE TABLE cells (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  factory_id UUID NOT NULL REFERENCES factories(id),
+  name TEXT NOT NULL,                 -- 'CÉLULA-01'
+  code TEXT NOT NULL UNIQUE,          -- 'CEL-01'
+  ideal_cycle_time INT NOT NULL DEFAULT 900,  -- segundos (15 min)
+  capacity_per_shift INT,             -- peças máximas por turno
+  is_active BOOLEAN NOT NULL DEFAULT true,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+  UNIQUE(factory_id, code)
+);
+```
+
+## 5. devices
+
+```sql
+CREATE TABLE devices (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  factory_id UUID NOT NULL REFERENCES factories(id),
+  qr_code TEXT NOT NULL UNIQUE,       -- 'DISP-2026-0042'
+  description TEXT,
+  status TEXT NOT NULL DEFAULT 'pendente' 
+    CHECK (status IN ('pendente','em_producao','concluido','cancelado')),
+  priority INT DEFAULT 0,             -- ordem de produção
+  due_date DATE,                      -- prazo de entrega
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_devices_status ON devices(factory_id, status);
+CREATE INDEX idx_devices_due ON devices(due_date) WHERE status = 'pendente';
+```
+
+## 6. shifts
+
+```sql
+CREATE TABLE shifts (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  factory_id UUID NOT NULL REFERENCES factories(id),
+  name TEXT NOT NULL,                 -- 'Manhã', 'Tarde', 'Noite'
+  start_time TIME NOT NULL,
+  end_time TIME NOT NULL,
+  -- Turnos que cruzam meia-noite: end_time < start_time
+  crosses_midnight BOOLEAN GENERATED ALWAYS AS (end_time < start_time) STORED,
+  is_partner_shift BOOLEAN NOT NULL DEFAULT false,  -- virtual p/ modo parceiro
+  is_active BOOLEAN NOT NULL DEFAULT true,
+
+  UNIQUE(factory_id, name)
+);
+
+-- Turno virtual para modo parceiro (criado por factory)
+INSERT INTO shifts (factory_id, name, start_time, end_time, is_partner_shift)
+SELECT id, 'PARCEIRO', '00:00', '23:59', true FROM factories;
+```
+
+## 7. operator_shifts
+
+```sql
+CREATE TABLE operator_shifts (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  operator_id UUID NOT NULL REFERENCES operators(id),
+  shift_id UUID NOT NULL REFERENCES shifts(id),
+  work_date DATE NOT NULL,
+  is_override BOOLEAN DEFAULT false,  -- troca manual pelo admin
+  override_reason TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+  -- Um operário, um turno por dia (BR-TURNO-001)
+  UNIQUE(operator_id, work_date)
+);
+
+CREATE INDEX idx_operator_shifts_date ON operator_shifts(work_date);
+```
+
+## 8. production_records
+
+```sql
+CREATE TABLE production_records (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  sync_id UUID NOT NULL UNIQUE,       -- idempotência offline (OBRIGATÓRIO)
+  device_id UUID NOT NULL REFERENCES devices(id),
+  operator_id UUID NOT NULL REFERENCES operators(id),
+  cell_id UUID NOT NULL REFERENCES cells(id),
+  shift_id UUID REFERENCES shifts(id),  -- NULL = modo parceiro
+  factory_id UUID NOT NULL REFERENCES factories(id),
+
+  start_time TIMESTAMPTZ NOT NULL,
+  end_time TIMESTAMPTZ,
+  quantity INT CHECK (quantity > 0),
+  photo_path TEXT,                    -- storage path, não URL pública
+
+  -- Flags
+  is_partner BOOLEAN NOT NULL DEFAULT false,
+  needs_review BOOLEAN NOT NULL DEFAULT false,
+  review_reason TEXT,
+  reviewed_by UUID REFERENCES profiles(id),
+  reviewed_at TIMESTAMPTZ,
+
+  -- Auditoria
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+  -- Constraints de negócio
+  CONSTRAINT valid_times CHECK (end_time IS NULL OR end_time > start_time),
+  CONSTRAINT min_duration CHECK (
+    end_time IS NULL OR 
+    EXTRACT(EPOCH FROM (end_time - start_time)) >= 60  -- BR-PROD-003: 1 min mínimo
+  )
+);
+
+-- Índices críticos
+CREATE INDEX idx_prod_factory_time ON production_records(factory_id, start_time DESC);
+CREATE INDEX idx_prod_operator ON production_records(operator_id, start_time DESC);
+CREATE INDEX idx_prod_device ON production_records(device_id);
+CREATE INDEX idx_prod_pending_review ON production_records(needs_review) WHERE needs_review = true;
+CREATE INDEX idx_prod_unfinished ON production_records(end_time) WHERE end_time IS NULL;
+```
+
+## 9. downtimes
+
+```sql
+CREATE TABLE downtimes (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  sync_id UUID NOT NULL UNIQUE,
+  cell_id UUID NOT NULL REFERENCES cells(id),
+  operator_id UUID REFERENCES operators(id),  -- NULL = parada automática
+  factory_id UUID NOT NULL REFERENCES factories(id),
+  reason_id UUID NOT NULL REFERENCES downtime_reasons(id),
+  custom_reason TEXT,                 -- quando motivo = "Outro"
+
+  start_time TIMESTAMPTZ NOT NULL,
+  end_time TIMESTAMPTZ,
+  duration_sec INT GENERATED ALWAYS AS (
+    EXTRACT(EPOCH FROM (COALESCE(end_time, now()) - start_time))
+  ) STORED,
+
+  is_active BOOLEAN GENERATED ALWAYS AS (end_time IS NULL) STORED,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_downtimes_active ON downtimes(factory_id) WHERE end_time IS NULL;
+CREATE INDEX idx_downtimes_cell_time ON downtimes(cell_id, start_time DESC);
+```
+
+## 10. downtime_reasons
+
+```sql
+CREATE TABLE downtime_reasons (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  factory_id UUID NOT NULL REFERENCES factories(id),
+  label TEXT NOT NULL,
+  code TEXT NOT NULL,                 -- 'FALHA', 'FALTA_MAT', 'LIMPEZA', 'OUTRO'
+  is_active BOOLEAN NOT NULL DEFAULT true,
+  sort_order INT DEFAULT 0,
+
+  UNIQUE(factory_id, code)
+);
+
+-- Seed padrão
+INSERT INTO downtime_reasons (factory_id, label, code, sort_order)
+SELECT id, 'Falla de máquina', 'FALHA', 1 FROM factories
+UNION ALL SELECT id, 'Falta de material', 'FALTA_MAT', 2 FROM factories
+UNION ALL SELECT id, 'Limpieza', 'LIMPEZA', 3 FROM factories
+UNION ALL SELECT id, 'Otro', 'OUTRO', 99 FROM factories;
+```
+
+## 11. access_logs
+
+```sql
+CREATE TABLE access_logs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  operator_id UUID REFERENCES operators(id),
+  profile_id UUID REFERENCES profiles(id),
+  factory_id UUID REFERENCES factories(id),
+  device_fingerprint TEXT,
+  ip_address INET,
+  user_agent TEXT,
+  action TEXT NOT NULL,               -- 'login', 'login_failed', 'logout', 'pin_reset'
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_access_logs_operator ON access_logs(operator_id, created_at DESC);
+```
+
+## Função: calcular_oee
+
+```sql
+CREATE OR REPLACE FUNCTION calculate_oee(
+  p_factory_id UUID,
+  p_start TIMESTAMPTZ,
+  p_end TIMESTAMPTZ
+) RETURNS JSONB AS $$
+DECLARE
+  v_planned_time INT;      -- segundos planejados
+  v_downtime INT;          -- segundos de parada
+  v_operating_time INT;    -- tempo operando
+  v_ideal_cycle INT;       -- ciclo ideal (média das células)
+  v_total_qty INT;         -- quantidade total
+  v_good_qty INT;          -- quantidade boa
+  v_availability NUMERIC;
+  v_performance NUMERIC;
+  v_quality NUMERIC;
+  v_oee NUMERIC;
+BEGIN
+  -- Tempo planejado: duração do período
+  v_planned_time := EXTRACT(EPOCH FROM (p_end - p_start));
+
+  -- Paradas no período (exceto < 5 min de tolerância)
+  SELECT COALESCE(SUM(duration_sec), 0) INTO v_downtime
+  FROM downtimes
+  WHERE factory_id = p_factory_id
+    AND start_time >= p_start AND start_time < p_end
+    AND duration_sec >= 300;  -- tolerância 5 min
+
+  v_operating_time := v_planned_time - v_downtime;
+
+  -- Ciclo ideal: média ponderada das células usadas no período
+  SELECT AVG(c.ideal_cycle_time) INTO v_ideal_cycle
+  FROM production_records pr
+  JOIN cells c ON c.id = pr.cell_id
+  WHERE pr.factory_id = p_factory_id
+    AND pr.start_time >= p_start AND pr.start_time < p_end;
+
+  v_ideal_cycle := COALESCE(v_ideal_cycle, 900);
+
+  -- Quantidades
+  SELECT 
+    COALESCE(SUM(quantity), 0),
+    COALESCE(SUM(quantity) FILTER (WHERE NOT needs_review), 0)
+  INTO v_total_qty, v_good_qty
+  FROM production_records
+  WHERE factory_id = p_factory_id
+    AND start_time >= p_start AND start_time < p_end
+    AND end_time IS NOT NULL;
+
+  -- Cálculos (proteção contra divisão por zero)
+  v_availability := CASE WHEN v_planned_time > 0 
+    THEN v_operating_time::NUMERIC / v_planned_time ELSE 0 END;
+
+  v_performance := CASE WHEN v_operating_time > 0 
+    THEN (v_ideal_cycle * v_total_qty)::NUMERIC / v_operating_time ELSE 0 END;
+
+  v_quality := CASE WHEN v_total_qty > 0 
+    THEN v_good_qty::NUMERIC / v_total_qty ELSE 0 END;
+
+  v_oee := v_availability * v_performance * v_quality;
+
+  RETURN jsonb_build_object(
+    'oee', ROUND(v_oee, 4),
+    'availability', ROUND(v_availability, 4),
+    'performance', ROUND(v_performance, 4),
+    'quality', ROUND(v_quality, 4),
+    'planned_time_sec', v_planned_time,
+    'downtime_sec', v_downtime,
+    'operating_time_sec', v_operating_time,
+    'total_quantity', v_total_qty,
+    'good_quantity', v_good_qty
+  );
+END;
+$$ LANGUAGE plpgsql STABLE;
+```
+
+## updated_at automático
+
+```sql
+CREATE OR REPLACE FUNCTION update_updated_at()
+RETURNS TRIGGER AS $$
+BEGIN
+  NEW.updated_at = now();
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Aplicar em todas as tabelas com updated_at
+DO $$
+DECLARE t TEXT;
+BEGIN
+  FOREACH t IN ARRAY ARRAY['factories','profiles','operators','cells','devices','production_records']
+  LOOP
+    EXECUTE format('CREATE TRIGGER trg_%I_updated BEFORE UPDATE ON %I FOR EACH ROW EXECUTE FUNCTION update_updated_at()', t, t);
+  END LOOP;
+END $$;
+```
+
+*Próximo documento: `02-AUTHENTICATION-SECURITY.md`*
