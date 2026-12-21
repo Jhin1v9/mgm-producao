@@ -21,18 +21,21 @@
     <!-- PASSO 0: DADOS PESSOAIS -->
     <div v-if="passo === 0" class="cad-passo">
       <h2>Seus dados</h2>
-      <div class="cad-field">
+      <div class="cad-field" :class="{ 'has-error': erros.nome }">
         <label>Nome completo</label>
-        <input v-model="form.nome" type="text" placeholder="Ex: João Silva">
+        <input v-model="form.nome" type="text" placeholder="Ex: João Silva" @blur="validarCampo('nome')">
+        <span v-if="erros.nome" class="campo-erro">{{ erros.nome }}</span>
       </div>
-      <div class="cad-field">
+      <div class="cad-field" :class="{ 'has-error': erros.telefone }">
         <label>Telefone / WhatsApp</label>
-        <input v-model="form.telefone" type="tel" placeholder="Ex: +34 600 000 000">
+        <input v-model="form.telefone" type="tel" placeholder="Ex: +34 600 000 000" @blur="validarCampo('telefone')">
+        <span v-if="erros.telefone" class="campo-erro">{{ erros.telefone }}</span>
       </div>
-      <div class="cad-field">
+      <div class="cad-field" :class="{ 'has-error': erros.matricula }">
         <label>Matrícula desejada</label>
-        <input v-model="form.matricula" type="text" placeholder="Ex: 0802" maxlength="4">
-        <span class="cad-hint">4 dígitos — será seu login</span>
+        <input v-model="form.matricula" type="text" placeholder="Ex: 0802" maxlength="4" @blur="validarCampo('matricula')" inputmode="numeric" pattern="[0-9]*">
+        <span v-if="erros.matricula" class="campo-erro">{{ erros.matricula }}</span>
+        <span v-else class="cad-hint">4 dígitos — será seu login</span>
       </div>
       <button @click="proximoPasso" class="cad-btn-primary" :disabled="!validarPasso0">
         Próximo
@@ -210,7 +213,80 @@ const voltarLogin = () => {
   router.push('/login')
 }
 
+// ===== VALIDAÇÃO =====
+const erros = ref({})
+const validarCampo = (campo) => {
+  erros.value[campo] = ''
+
+  if (campo === 'nome') {
+    if (!form.value.nome || form.value.nome.trim().length < 3) {
+      erros.value.nome = 'Digite seu nome completo (mínimo 3 letras)'
+    }
+  }
+
+  if (campo === 'telefone') {
+    const tel = form.value.telefone?.replace(/\D/g, '') || ''
+    if (!tel || tel.length < 8) {
+      erros.value.telefone = 'Digite um telefone válido com DDD'
+    }
+  }
+
+  if (campo === 'matricula') {
+    if (!form.value.matricula || form.value.matricula.length !== 4) {
+      erros.value.matricula = 'A matrícula deve ter exatamente 4 números'
+    } else if (!/^\d+$/.test(form.value.matricula)) {
+      erros.value.matricula = 'A matrícula deve conter apenas números'
+    }
+  }
+
+  return !erros.value[campo]
+}
+
+const validarTudo = () => {
+  validarCampo('nome')
+  validarCampo('telefone')
+  validarCampo('matricula')
+  return !erros.value.nome && !erros.value.telefone && !erros.value.matricula
+}
+
+// ===== ERROS HUMANIZADOS =====
+const traduzirErro = (erro) => {
+  const msg = erro?.message || erro?.toString() || ''
+
+  // Erros do Supabase
+  if (msg.includes('duplicate key') && msg.includes('matricula')) {
+    return 'Esta matrícula já está em uso. Escolha outra ou fale com o administrador.'
+  }
+  if (msg.includes('duplicate key') && msg.includes('id')) {
+    return 'Erro interno. Tente novamente em alguns segundos.'
+  }
+  if (msg.includes('invalid input syntax')) {
+    return 'Dados inválidos. Verifique as informações e tente novamente.'
+  }
+  if (msg.includes('network') || msg.includes('fetch')) {
+    return 'Sem conexão com a internet. Verifique sua rede e tente novamente.'
+  }
+  if (msg.includes('timeout')) {
+    return 'O servidor demorou para responder. Tente novamente.'
+  }
+  if (msg.includes('permission') || msg.includes('policy')) {
+    return 'Você não tem permissão para esta ação. Fale com o administrador.'
+  }
+  if (msg.includes('violates')) {
+    return 'Dados inválidos. Verifique as informações.'
+  }
+
+  // Erro genérico
+  return 'Algo deu errado. Tente novamente ou fale com o administrador.'
+}
+
 const finalizarCadastro = async () => {
+  // Valida tudo antes de enviar
+  if (!validarTudo()) {
+    mostrarToast('Verifique os campos destacados', 'erro')
+    return
+  }
+
   try {
     // 1. Criar usuário
     const userId = crypto.randomUUID()
@@ -224,7 +300,11 @@ const finalizarCadastro = async () => {
       criado_em: Date.now()
     })
 
-    if (userError) throw userError
+    if (userError) {
+      const msgAmigavel = traduzirErro(userError)
+      mostrarToast(msgAmigavel, 'erro')
+      return
+    }
 
     // 2. Criar solicitação de dispositivo
     const dispId = crypto.randomUUID()
@@ -257,7 +337,8 @@ const finalizarCadastro = async () => {
 
     passo.value = 3
   } catch (e) {
-    mostrarToast('Erro: ' + e.message, 'erro')
+    const msgAmigavel = traduzirErro(e)
+    mostrarToast(msgAmigavel, 'erro')
   }
 }
 
@@ -574,4 +655,30 @@ onMounted(async () => {
 
 .cad-toast.sucesso { background: var(--green); }
 .cad-toast.erro { background: var(--red); }
+
+/* ERROS DE VALIDAÇÃO */
+.cad-field.has-error input {
+  border-color: var(--red) !important;
+  background: rgba(239, 68, 68, 0.05);
+}
+
+.campo-erro {
+  display: block;
+  font-size: 12px;
+  color: var(--red);
+  margin-top: 4px;
+  font-weight: 500;
+}
+
+/* Animação de shake pra erro */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+.cad-field.has-error {
+  animation: shake 0.3s ease;
+}
+
 </style>
