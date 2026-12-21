@@ -7,28 +7,47 @@
 
 ## Papéis
 
-| Papel | Descrição | Onde atua |
-|---|---|---|
-| **OWNER** | Dono da fábrica, acesso total | Admin |
-| **ADMIN** | Gerente delegado pelo owner | Admin |
-| **OPERARIO** | Trabalhador de chão de fábrica | Operator |
-| **PARCEIRO** | Terceiro autorizado, modo especial | Operator (modo parceiro) |
+| Papel | Descrição | Onde atua | Fase |
+|---|---|---|---|
+| **OWNER** | Dono da fábrica, acesso total | Admin | v1 |
+| **ADMIN** | Gerente delegado pelo owner | Admin | v1 |
+| **OPERARIO** | Trabalhador de chão de fábrica | Operator | v1 |
+| **PARCEIRO** | Terceiro autorizado, modo especial | Operator (modo parceiro) | v1 |
+| **ENCARREGADO** | Líder de equipe | Operator + Admin (limitado) | Phase 2 |
+| **SUPERVISOR** | Gerente de turno | Admin (turno atual) | Phase 2 |
+| **SOLDADOR** | Solda manual, sem máquina | Operator (futuro) | Phase 2+ |
 
-## Matriz de permissões
+## Hierarquia (fase 2)
 
-| Ação | OWNER | ADMIN | OPERARIO | PARCEIRO |
-|---|---|---|---|---|
-| Ver dashboards | ✅ | ✅ | ❌ | ❌ |
-| Gerir operários | ✅ | ✅ | ❌ | ❌ |
-| Gerir dispositivos | ✅ | ✅ | ❌ | ❌ |
-| Gerir turnos | ✅ | ✅ | ❌ | ❌ |
-| Ver relatórios | ✅ | ✅ | ❌ | ❌ |
-| Ver fotos | ✅ | ✅ | ❌ (só as próprias) | ❌ |
-| Registrar produção | ❌ | ❌ | ✅ | ✅ |
-| Registrar parada | ❌ | ❌ | ✅ | ✅ |
-| Ver histórico próprio | ❌ | ❌ | ✅ | ✅ |
-| Modo parceiro | ❌ | ❌ | ❌ | ✅ |
-| Configurar sistema | ✅ | ❌ | ❌ | ❌ |
+```
+OWNER
+  └── SUPERVISOR (gerente de turno)
+        └── ENCARREGADO (líder de equipe)
+              └── OPERARIO (trabalhador)
+              └── SOLDADOR (solda manual — futuro)
+```
+
+## Matriz de permissões (v1 + fase 2)
+
+| Ação | OWNER | ADMIN | SUPERVISOR | ENCARREGADO | OPERARIO | PARCEIRO |
+|---|---|---|---|---|---|---|
+| Ver dashboards globais | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Ver dashboard do turno | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |
+| Gerir operários | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Gerir dispositivos | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Gerir turnos | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Ver relatórios | ✅ | ✅ | ✅ | ✅ (equipe) | ❌ | ❌ |
+| Ver fotos de defeitos | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |
+| Analisar defeitos | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |
+| Marcar falso positivo | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
+| Registrar produção | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
+| Registrar parada | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
+| Registrar defeito | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
+| Ver histórico próprio | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
+| Modo parceiro | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ |
+| Configurar sistema | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+
+**Nota:** SOLDADOR não está na matriz porque sua função ainda não foi definida (fase 2+).
 
 ## Regras de acesso (RLS)
 
