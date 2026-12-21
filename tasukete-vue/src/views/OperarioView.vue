@@ -404,27 +404,37 @@ const verificarParceiro = async () => {
   return null
 }
 
-// Atualizar quando parceiro registra (polling a cada 5s)
-let parceiroInterval = null
-const iniciarPollingParceiro = () => {
-  if (parceiroInterval) clearInterval(parceiroInterval)
-  parceiroInterval = setInterval(async () => {
-    if (modoParceiro.value) {
-      await producaoStore.carregarTodosRegistros()
-    }
-  }, 5000)
-}
+// ===== REALTIME (substitui polling) =====
+import { onRealtime } from '../lib/realtime'
+
+let removerRealtimeListener = null
 
 onMounted(async () => {
   await producaoStore.carregarTodosRegistros()
   await verificarParceiro()
-  iniciarPollingParceiro()
+
+  // Escutar registros de produção em tempo real
+  removerRealtimeListener = onRealtime('producao', (payload) => {
+    if (payload.eventType === 'INSERT') {
+      const novoReg = payload.new
+      // Só adiciona se não for meu próprio registro (já adicionei optimistic)
+      if (novoReg.user_id !== auth.user?.id) {
+        if (!producaoStore.registros.find(r => r.id === novoReg.id)) {
+          producaoStore.registros.unshift(novoReg)
+          // Feedback visual se for do parceiro
+          if (modoParceiro.value && novoReg.user_id === parceiroId.value) {
+            mostrarToast(`${parceiroNome.value}: +1 ${novoReg.tipo}`)
+          }
+        }
+      }
+    }
+  })
 })
 
-// Limpar interval ao desmontar
+// Limpar listener ao desmontar
 import { onUnmounted } from 'vue'
 onUnmounted(() => {
-  if (parceiroInterval) clearInterval(parceiroInterval)
+  if (removerRealtimeListener) removerRealtimeListener()
 })
 </script>
 
