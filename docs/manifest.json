@@ -2,7 +2,7 @@
   "project": "tasukete-robots",
   "version": "1.0.0",
   "generated_at": "2026-12-21",
-  "total_documents": 48,
+  "total_documents": 50,
   "folders": {
     "00-foundation": {
       "description": "Fundação do projeto — visão, decisões, glossário",
@@ -217,7 +217,7 @@
       ]
     },
     "07-agent-swarm": {
-      "description": "Manual completo do agent swarm",
+      "description": "Manual completo do agent swarm (15 docs)",
       "documents": [
         {
           "file": "MASTER-PROMPT.md",
@@ -264,6 +264,42 @@
           "file": "08-AGENT-TASK-TEMPLATE.md",
           "status": "mandatory",
           "owner": "coordinator"
+        },
+        {
+          "file": "09-QUICK-START.md",
+          "status": "mandatory",
+          "owner": "integration-engineer",
+          "note": "guia rápido de setup"
+        },
+        {
+          "file": "10-TROUBLESHOOTING.md",
+          "status": "active",
+          "owner": "integration-engineer",
+          "note": "problemas comuns"
+        },
+        {
+          "file": "11-FAQ.md",
+          "status": "active",
+          "owner": "coordinator",
+          "note": "perguntas frequentes"
+        },
+        {
+          "file": "12-EXAMPLES.md",
+          "status": "reference",
+          "owner": "integration-engineer",
+          "note": "código pronto copiar"
+        },
+        {
+          "file": "13-CODE-REVIEW-CHECKLIST.md",
+          "status": "mandatory",
+          "owner": "qa",
+          "note": "checklist de revisão"
+        },
+        {
+          "file": "14-DATABASE-SEED.md",
+          "status": "reference",
+          "owner": "backend-dev",
+          "note": "seed data completo"
         }
       ]
     }
