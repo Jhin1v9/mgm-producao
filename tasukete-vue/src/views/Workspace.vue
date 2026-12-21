@@ -1481,6 +1481,7 @@ import TeachPendantSVG from '../components/TeachPendantSVG.vue'
 import { supabase } from '../lib/supabase'
 import { useLogsStore } from '../stores/logs'
 import { useBugsStore } from '../stores/bugs'
+import { onRealtime } from '../lib/realtime'
 import { useHorasStore } from '../stores/horas'
 import { useSetupStore } from '../stores/setup'
 import DeviceIcon from '../components/DeviceIcon.vue'
@@ -2708,7 +2709,83 @@ const mensagemDireta = (u) => {
   console.log('[WS] msg direta pra', u.nome)
 }
 
+// ===== REALTIME LISTENERS =====
+let removerRealtimeListeners = []
+
+const configurarRealtime = () => {
+  // Chat — nova mensagem aparece na hora
+  removerRealtimeListeners.push(
+    onRealtime('chat', (payload) => {
+      if (payload.eventType === 'INSERT') {
+        const novaMsg = payload.new
+        if (novaMsg.remetente_id !== auth.user?.id) {
+          // Mensagem de outra pessoa — adiciona na lista
+          if (!chatMensagens.value.find(m => m.id === novaMsg.id)) {
+            chatMensagens.value.push({
+              id: novaMsg.id,
+              remetenteId: novaMsg.remetente_id,
+              remetenteNome: novaMsg.remetente_nome,
+              texto: novaMsg.texto,
+              ts: novaMsg.ts,
+              status: 'entregue',
+              _realtime: true
+            })
+            scrollToBottom()
+            mostrarNotificacaoChat(novaMsg.remetente_nome, novaMsg.texto)
+          }
+        }
+      }
+    })
+  )
+
+  // Produção — atualiza quando alguém registra
+  removerRealtimeListeners.push(
+    onRealtime('producao', (payload) => {
+      if (payload.eventType === 'INSERT') {
+        const novoReg = payload.new
+        // Se não é meu próprio registro (já adicionei optimistic)
+        if (novoReg.user_id !== auth.user?.id) {
+          if (!todosRegistros.value.find(r => r.id === novoReg.id)) {
+            todosRegistros.value.unshift(novoReg)
+            // Atualiza contadores se for de hoje
+            const hoje = new Date().toISOString().slice(0, 10)
+            if (novoReg.dia === hoje) {
+              // Força reatividade
+              todosRegistros.value = [...todosRegistros.value]
+            }
+          }
+        }
+      }
+    })
+  )
+
+  // Dispositivos — atualiza quando muda status
+  removerRealtimeListeners.push(
+    onRealtime('dispositivos', () => {
+      dispositivosStore.carregarDispositivos()
+    })
+  )
+
+  // Solicitações — atualiza quando chega nova
+  removerRealtimeListeners.push(
+    onRealtime('solicitacoes', () => {
+      dispositivosStore.carregarSolicitacoes()
+    })
+  )
+}
+
+// Notificação visual de nova mensagem no chat
+const mostrarNotificacaoChat = (nome, texto) => {
+  // Se não tá na aba chat, mostra badge ou toast
+  if (secaoAtiva.value !== 'chat') {
+    mostrarToast(`💬 ${nome}: ${texto?.slice(0, 30)}${texto?.length > 30 ? '...' : ''}`)
+  }
+}
+
 onMounted(async () => {
+  // Configurar listeners realtime
+  configurarRealtime()
+  
   // Registrar log de login
   logsStore.registrarLogSistema('login', 'Entrou no workspace')
   console.log('[WS] onMounted iniciando')
@@ -2766,6 +2843,15 @@ onMounted(async () => {
   carregando.value = false
   console.log('[WS] onMounted completo, equipe:', equipe.length, 'producao:', producaoStore.registros.length)
 })
+
+// ===== CLEANUP =====
+import { onUnmounted } from 'vue'
+onUnmounted(() => {
+  // Remove listeners realtime
+  removerRealtimeListeners.forEach(remover => remover())
+  removerRealtimeListeners = []
+})
+
 </script>
 
 <style scoped>
