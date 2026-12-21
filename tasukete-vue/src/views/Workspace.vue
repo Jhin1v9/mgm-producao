@@ -925,7 +925,7 @@ import {
   LayoutDashboard, Factory, Users, Package, ClipboardList, MessageSquare, 
   Calendar, Smartphone, ScrollText, ShieldCheck, Bot, BarChart3, Database, 
   Settings, LogOut, Bell, Menu, Plus, Edit2, Trash2, Check, X, Download, Upload, Eye, UserCog, Bug
-, AlertTriangle, ArrowRight, Camera, ChevronLeft, Clock, Coffee, Flame, Hand, HelpCircle, Lock, Moon, Pause, Pin, RefreshCw, RotateCcw, Search, Send, TrendingDown, TrendingUp, Unlock, User, Wrench, Zap} from 'lucide-vue-next'
+, AlertTriangle, ArrowRight, Camera, ChevronLeft, Clock, Coffee, Flame, Hand, HelpCircle, Lock, Moon, Pause, Pin, RefreshCw, RotateCcw, Search, Send, TrendingDown, TrendingUp, Unlock, User, Wrench, Zap, HardHat} from 'lucide-vue-next'
 
 const router = useRouter()
 const auth = useAuthStore()
