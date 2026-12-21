@@ -20,6 +20,15 @@ import { supabase, isSupabaseConfigured, signInWithMatricula, fetchTable, insert
 
 const useSupabase = isSupabaseConfigured()
 
+const withTimeout = (promise, ms = 8000, label = 'query') => {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) =>
+      setTimeout(() => reject(new Error('Timeout: ' + label)), ms)
+    )
+  ])
+}
+
 export const useAuthStore = defineStore('auth', {
   state: () => ({
     user: null,
