@@ -1,0 +1,72 @@
+# 02-GLOSSARY.md — Glossário do Domínio
+
+> **Status:** APPROVED
+> **Última atualização:** 2026-12-21
+
+---
+
+## Termos de negócio (MGM Produção)
+
+| Termo | Definição | Sinônimos |
+|---|---|---|
+| **Célula** | Estação de trabalho com robô FANUC de solda | Estação, posto |
+| **Dispositivo** | Peça/produto sendo fabricado, identificado por QR único | Peça, lote, trabalho |
+| **Operário** | Trabalhador da fábrica que opera a célula | Operador, colaborador |
+| **Turno** | Período de trabalho (Manhã/Tarde/Noite) | Shift |
+| **Parada** | Interrupção da produção (falha, falta de material, etc.) | Downtime, parada de máquina |
+| **OEE** | Overall Equipment Effectiveness — métrica de eficiência | Eficiência global |
+| **Matrícula** | Código numérico do operário (ex: 0801) | ID, código |
+| **PIN** | Senha numérica de 4 dígitos do operário | Senha, password |
+| **Owner** | Dono da fábrica (usuário Admin) | Gerente, patrão |
+| **Parceiro** | Terceiro autorizado a operar em modo especial | Externo, visitante |
+| **Modo parceiro** | Fluxo de produção sem vínculo de turno (ver BR-TURNO-003) | Modo externo |
+| **Sync** | Sincronização de dados offline com Supabase | Sincronização |
+| **Sync ID** | UUID único por operação para idempotência | sync_id |
+
+## Termos técnicos
+
+| Termo | Definição |
+|---|---|
+| **PWA** | Progressive Web App — app web instalável no celular |
+| **TDZ** | Temporal Dead Zone — erro de usar let/const antes da declaração |
+| **RLS** | Row Level Security — políticas de acesso por linha no PostgreSQL |
+| **Edge Function** | Função serverless rodando no edge da Supabase (Deno) |
+| **IndexedDB** | Banco de dados NoSQL do navegador (usado para offline) |
+| **Dexie.js** | Wrapper promise-based sobre IndexedDB |
+| **Idempotência** | Propriedade de executar N vezes com mesmo efeito de 1 vez |
+| **Service Worker** | Script que intercepta requisições de rede (PWA offline) |
+| **Background Sync** | API do browser para sync quando reconecta |
+| **Turborepo** | Build system para monorepos (cache, pipeline) |
+| **pnpm** | Package manager rápido com workspaces |
+| **Zod** | Biblioteca de validação de schemas TypeScript-first |
+| **Pinia** | Store oficial do Vue 3 |
+| **WebAuthn** | API de autenticação com chaves públicas/biometria |
+| **Passkey** | Credencial WebAuthn armazenada no dispositivo |
+| **factory_id** | UUID da fábrica — chave de isolamento multi-factory |
+| **sync_queue** | Tabela IndexedDB de operações pendentes de sync |
+| **last-write-wins** | Estratégia de resolução de conflito por timestamp |
+
+## Abreviações de código
+
+| Abrev | Significado |
+|---|---|
+| FR | Functional Requirement (requisito funcional) |
+| NFR | Non-Functional Requirement (requisito não-funcional) |
+| BR | Business Rule (regra de negócio) |
+| ADR | Architecture Decision Record |
+| PRD | Product Requirements Document |
+| SDD | Software Design Document |
+| E2E | End-to-End (teste) |
+| CI/CD | Continuous Integration / Continuous Deployment |
+
+## Convenções de nomenclatura
+
+- **Arquivos:** kebab-case (`user-flows.md`)
+- **Componentes Vue:** PascalCase (`ProductionForm.vue`)
+- **Funções/variáveis:** camelCase (`registrarAcesso`)
+- **Tipos/Interfaces:** PascalCase (`interface ProductionRecord`)
+- **Constants:** SCREAMING_SNAKE_CASE (`MAX_RETRY_ATTEMPTS`)
+- **Banco:** snake_case (`production_records`)
+- **Edge functions:** kebab-case (`register-access`)
+
+*Próximo documento: `03-SYSTEM-BOUNDARIES.md`*
