@@ -2,7 +2,7 @@
   "project": "tasukete-robots",
   "version": "1.0.0",
   "generated_at": "2026-12-21",
-  "total_documents": 43,
+  "total_documents": 48,
   "folders": {
     "00-foundation": {
       "description": "Fundação do projeto — visão, decisões, glossário",
@@ -220,6 +220,12 @@
       "description": "Manual completo do agent swarm",
       "documents": [
         {
+          "file": "MASTER-PROMPT.md",
+          "status": "mandatory",
+          "owner": "coordinator",
+          "note": "prompt mestre pra iniciar o swarm"
+        },
+        {
           "file": "01-AGENT-SWARM-ARCHITECTURE.md",
           "status": "draft",
           "owner": "coordinator"
@@ -262,6 +268,28 @@
       ]
     }
   },
+  "docs_root_files": [
+    {
+      "file": "INDEX.md",
+      "status": "approved"
+    },
+    {
+      "file": "DECISIONS-PENDING.md",
+      "status": "pending-owner"
+    },
+    {
+      "file": "CONFLICTS-RESOLUTION.md",
+      "status": "active"
+    },
+    {
+      "file": "GLOSSARY-ES.md",
+      "status": "approved"
+    },
+    {
+      "file": "manifest.json",
+      "status": "approved"
+    }
+  ],
   "root_files": [
     {
       "file": "README.md",
@@ -285,10 +313,30 @@
     }
   ],
   "pending_owner_decisions": [
-    "Monorepo: confirmar estrutura apps/operator + apps/admin + packages/*",
-    "Mobile: Vue 3 confirmado ou outra stack?",
-    "Desktop: idioma padrão ES ou PT?",
-    "PWA: agora ou fase 2?"
+    {
+      "id": 1,
+      "topic": "Estrutura do monorepo",
+      "blocks": "Fase 0",
+      "options": "A (recomendada), B, C"
+    },
+    {
+      "id": 2,
+      "topic": "Stack mobile (Operator)",
+      "blocks": "Fase 1",
+      "options": "A Vue 3 (recomendada), B React, C Flutter, D RN"
+    },
+    {
+      "id": 3,
+      "topic": "Idioma padrão desktop (Admin)",
+      "blocks": "Fase 1",
+      "options": "A ES (recomendada), B PT, C CA"
+    },
+    {
+      "id": 4,
+      "topic": "PWA agora ou fase 2",
+      "blocks": "Fase 1",
+      "options": "A agora (recomendada), B fase 2"
+    }
   ],
   "known_conflicts": [
     {
@@ -298,7 +346,8 @@
       ],
       "topic": "Modo parceiro conta no OEE da factory ou é excluído totalmente?",
       "recommendation": "Conta na factory (BR-TURNO-003 prevalece)",
-      "status": "pending-owner"
+      "status": "pending-owner",
+      "documented_in": "CONFLICTS-RESOLUTION.md"
     }
   ]
 }
