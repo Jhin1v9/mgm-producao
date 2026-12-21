@@ -1,3 +1,4 @@
+import './style.css'
 import './assets/animations.css'
 import './assets/melhorias.css'
 
