@@ -180,6 +180,80 @@ GET /calculate-oee?factoryId=uuid&start=2026-12-21T00:00:00Z&end=2026-12-21T23:5
 
 ---
 
+## POST /register-defect
+
+**Request:**
+```json
+{
+  "syncId": "uuid-único",
+  "tableId": "uuid-da-mesa",
+  "pieceType": "ALSINA",
+  "reasonCode": "SOLD_FRIA",
+  "description": "Solda não penetrou no canto direito",
+  "photo": "base64-da-foto",
+  "timestamp": "2026-12-21T14:32:00Z"
+}
+```
+
+**Response 200:**
+```json
+{
+  "id": "uuid",
+  "syncId": "uuid-único",
+  "status": "confirmed",
+  "notified": true
+}
+```
+
+**Notifica via Realtime:** canal `defects` recebe evento `new_defect`.
+
+---
+
+## GET /smart-shortcuts
+
+**Request:**
+```
+GET /smart-shortcuts?pieceType=ALSINA&factoryId=uuid
+```
+
+**Response 200:**
+```json
+{
+  "pieceType": "ALSINA",
+  "shortcuts": [
+    { "reasonCode": "SOLD_FRIA", "label": "Solda fria", "occurrences": 45 },
+    { "reasonCode": "POROSIDAD", "label": "Porosidad", "occurrences": 32 },
+    { "reasonCode": "SALPICADURA", "label": "Salpicadura", "occurrences": 18 }
+  ]
+}
+```
+
+---
+
+## GET /problem-reasons
+
+**Request:**
+```
+GET /problem-reasons?factoryId=uuid&search=solda
+```
+
+**Response 200:**
+```json
+{
+  "reasons": [
+    {
+      "code": "SOLD_FRIA",
+      "label": "Solda fria",
+      "description": "Solda sem penetração completa",
+      "examplePhotoUrl": "https://...signed-url...",
+      "occurrences": 45
+    }
+  ]
+}
+```
+
+---
+
 ## Realtime Channels
 
 ### Canal: production
@@ -193,6 +267,18 @@ supabase
     table: 'production_records',
     filter: `factory_id=eq.${factoryId}`
   }, payload => { /* atualiza dashboard */ })
+  .subscribe()
+```
+
+### Canal: defects
+
+```ts
+supabase
+  .channel('defects')
+  .on('broadcast', { event: 'new_defect' }, payload => {
+    // Admin/Supervisor vê em tempo real
+    showDefectAlert(payload)
+  })
   .subscribe()
 ```
 
