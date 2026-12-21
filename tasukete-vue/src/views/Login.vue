@@ -55,6 +55,14 @@
 
     <!-- Formulário de login -->
     <div class="login-box">
+      <!-- INDICADOR FACE ID -->
+      <div v-if="loadingBio" class="bio-loading">
+        <div class="bio-icon">
+          <Fingerprint :size="48" />
+        </div>
+        <p>Aguardando Face ID...</p>
+      </div>
+
       <h2>{{ t('quemEstaProduzindo') }}</h2>
 
       <!-- Botão Face ID (se disponível) -->
@@ -75,8 +83,8 @@
         <span>ou use a matrícula</span>
       </div>
 
-      <!-- Input de matrícula -->
-      <div class="input-group">
+      <!-- Input de matrícula (escondido enquanto tenta Face ID) -->
+      <div v-if="!loadingBio" class="input-group">
         <label>{{ t('digiteMatricula') }}</label>
         <input 
           v-model="matricula" 
@@ -172,7 +180,7 @@ import { useTurnosStore } from '../stores/turnos'
 import FanucLogo from '../components/FanucLogo.vue'
 import { useDispositivosStore } from '../stores/dispositivos'
 import DeviceIcon from '../components/DeviceIcon.vue'
-import { Battery, Check, RefreshCw, Zap } from 'lucide-vue-next'
+import { Battery, Check, RefreshCw, Zap, Fingerprint } from 'lucide-vue-next'
 import { autenticarBiometria } from '../lib/webauthn'
 
 const router = useRouter()
@@ -635,6 +643,41 @@ onMounted(async () => {
   background: var(--bg);
   color: var(--txt);
   border: 1px solid var(--border) !important;
+}
+
+
+/* FACE ID INDICADOR */
+.bio-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  margin-bottom: 20px;
+}
+
+.bio-icon {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: rgba(255, 107, 53, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--orange);
+  margin-bottom: 16px;
+  animation: bioPulse 1.5s ease-in-out infinite;
+}
+
+.bio-loading p {
+  font-size: 15px;
+  color: var(--mut);
+  margin: 0;
+}
+
+@keyframes bioPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.1); opacity: 0.7; }
 }
 
 </style>
