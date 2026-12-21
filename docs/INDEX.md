@@ -97,6 +97,7 @@
 | [02-OBSERVABILITY-LOGGING](05-operations/02-OBSERVABILITY-LOGGING.md) | Logs, métricas | Debug em produção |
 | [03-REALTIME-ARCHITECTURE](05-operations/03-REALTIME-ARCHITECTURE.md) | Websockets, canais | Feature realtime |
 | [04-INDUSTRIAL-INTEGRATIONS](05-operations/04-INDUSTRIAL-INTEGRATIONS.md) | FANUC, MQTT (fase 2) | Integração industrial |
+| [05-FANUC-INTEGRATION](05-operations/05-FANUC-INTEGRATION.md) | **Integração FANUC completa** | Monitoramento tempo real, teach pendant virtual |
 
 ## 06-quality — Qualidade
 
@@ -145,7 +146,7 @@
 - [x] Experiência (7 docs — OPERATOR-MESAS, SOLDADOR-APP, ENCARREGADO-APP)
 - [x] Arquitetura (6 docs)
 - [x] Dados/Segurança (7 docs)
-- [x] Operações (4 docs)
+- [x] Operações (5 docs — incluindo FANUC-INTEGRATION)
 - [x] Qualidade (4 docs)
 - [x] Agent Swarm (16 docs — incluindo MASTER-PROMPT, QUICK-START, TROUBLESHOOTING, FAQ, EXAMPLES, REVIEW, SEED, INITIAL-SETUP)
 - [x] Raiz do docs/ (INDEX, DECISIONS-PENDING, CONFLICTS-RESOLUTION, GLOSSARY-ES, manifest)
