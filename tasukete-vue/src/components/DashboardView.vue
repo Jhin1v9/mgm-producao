@@ -418,6 +418,37 @@ const fotoAmpliada = ref(null)
 const ampliarFoto = (url) => { fotoAmpliada.value = url }
 
 const formatarHora = (ts) => new Date(ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+
+// Debug: log quando o componente monta
+import { onMounted } from 'vue'
+onMounted(() => {
+  console.log('[DASHBOARD] Componente montado!')
+  console.log('[DASHBOARD] Stats:', props.stats)
+  console.log('[DASHBOARD] Registros:', props.todosRegistros?.length)
+
+  // Log no Supabase
+  try {
+    fetch('https://sjfjimnalflezosnyzbo.supabase.co/rest/v1/logs_atividade', {
+      method: 'POST',
+      headers: {
+        'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNqZmppbW5hbGZsZXpvc255emJvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQyMjYzOTcsImV4cCI6MjA4OTgwMjM5N30.KEeb_BA_fT7bXBXJ_t_qAer1MwuH-Jkb0G7ceq4wJ4s',
+        'Authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNqZmppbW5hbGZsZXpvc255emJvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQyMjYzOTcsImV4cCI6MjA4OTgwMjM5N30.KEeb_BA_fT7bXBXJ_t_qAer1MwuH-Jkb0G7ceq4wJ4s',
+        'Content-Type': 'application/json',
+        'Prefer': 'return=minimal'
+      },
+      body: JSON.stringify({
+        id: 'log_' + Date.now() + '_dash',
+        user_id: 'sistema',
+        user_nome: 'DEBUG',
+        acao: 'dashboard_montado',
+        detalhe: 'Stats: ' + JSON.stringify(props.stats),
+        categoria: 'sistema',
+        ts: Date.now(),
+        dia: new Date().toISOString().slice(0, 10)
+      })
+    })
+  } catch(e) {}
+})
 </script>
 
 <style scoped>
