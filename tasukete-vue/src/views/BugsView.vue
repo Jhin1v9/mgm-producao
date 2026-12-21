@@ -2,7 +2,7 @@
   <div class="bugs-app">
     <!-- HEADER -->
     <header class="bugs-header">
-      <h1>🐛 Bugs & Sugestões</h1>
+      <h1><Bug :size="16" /> Bugs & Sugestões</h1>
       <span class="bugs-badge" v-if="bugsStore.totalAbertos > 0">
         {{ bugsStore.totalAbertos }} abertos
       </span>
@@ -11,10 +11,10 @@
     <!-- TABS -->
     <div class="bugs-tabs">
       <button @click="aba = 'bugs'" :class="{ active: aba === 'bugs' }" class="bugs-tab">
-        🐛 Bugs ({{ bugsStore.bugs.length }})
+        <Bug :size="16" /> Bugs ({{ bugsStore.bugs.length }})
       </button>
       <button @click="aba = 'sugestoes'" :class="{ active: aba === 'sugestoes' }" class="bugs-tab">
-        💡 Sugestões ({{ bugsStore.sugestoes.length }})
+        <Lightbulb :size="16" /> Sugestões ({{ bugsStore.sugestoes.length }})
       </button>
     </div>
 
@@ -45,9 +45,9 @@
 
         <!-- INFO -->
         <div class="bug-info">
-          <span>👤 {{ bug.user_nome }} ({{ bug.user_role }})</span>
-          <span>📍 {{ bug.onde }}</span>
-          <span>📅 {{ formatarData(bug.criado_em) }}</span>
+          <span><User :size="16" /> {{ bug.user_nome }} ({{ bug.user_role }})</span>
+          <span><MapPin :size="16" /> {{ bug.onde }}</span>
+          <span><Calendar :size="16" /> {{ formatarData(bug.criado_em) }}</span>
         </div>
 
         <!-- DESCRIÇÃO -->
@@ -101,9 +101,9 @@
 
         <!-- INFO -->
         <div class="bug-info">
-          <span>👤 {{ sug.user_nome }}</span>
-          <span>📅 {{ formatarData(sug.criado_em) }}</span>
-          <span>🗳️ {{ sug.votos }} votos</span>
+          <span><User :size="16" /> {{ sug.user_nome }}</span>
+          <span><Calendar :size="16" /> {{ formatarData(sug.criado_em) }}</span>
+          <span><ThumbsUp :size="16" /> {{ sug.votos }} votos</span>
         </div>
 
         <!-- DESCRIÇÃO -->
@@ -114,7 +114,7 @@
         <!-- AÇÕES -->
         <div class="bug-acoes">
           <button @click="bugsStore.votarSugestao(sug.id)" class="bug-btn-voto">
-            👍 Votar
+            <ThumbsUp :size="16" /> Votar
           </button>
           <template v-if="ehAdmin">
             <select v-model="sug.status" @change="atualizarSugestao(sug)" class="bug-select-status">
