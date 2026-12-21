@@ -37,8 +37,8 @@
         <div class="nav-section">
           <span class="nav-label">Sistema</span>
           <button v-for="item in navSistema" :key="item.id"
-            @click="secaoAtiva = item.id"
-            :class="{ active: secaoAtiva === item.id }"
+            @click="item.acao ? item.acao() : secaoAtiva = item.id"
+            :class="{ active: secaoAtiva === item.id, 'nav-action': item.acao }"
             class="nav-item">
             <span class="nav-icon"><component :is="item.icon" :size="18" /></span>
             <span class="nav-text">{{ item.label }}</span>
@@ -2350,6 +2350,7 @@ const navSistema = [
   { id: 'dispositivos', icon: Smartphone, label: 'Dispositivos', badge: computed(() => dispositivosStore.totalPendentes || '') },
   { id: 'bugs', icon: Bug, label: 'Bugs & Sugestões', badge: computed(() => bugsStore.totalAbertos || '') },
   { id: 'logs', icon: ScrollText, label: 'Logs' },
+  { id: '_modo_operario', icon: HardHat, label: 'Modo Operário', acao: () => router.push('/operario') },
   { id: 'seguranca', icon: ShieldCheck, label: 'Segurança' },
   { id: 'fanuc', icon: Bot, label: 'FANUC Programas' },
   { id: 'relatorios', icon: BarChart3, label: 'Relatórios' },
@@ -4378,5 +4379,20 @@ body.dark-mode .chat-status.lido {
 .pareto-footer { display: flex; justify-content: space-between; font-size: 12px; color: var(--mut); }
 .pareto-tempo { font-weight: 500; }
 .pareto-percent { font-weight: 600; }
+
+
+/* NAV ACTION (Modo Operário) */
+.nav-item.nav-action {
+  border-left: 3px solid var(--orange);
+  background: rgba(255, 107, 53, 0.08);
+}
+
+.nav-item.nav-action:hover {
+  background: rgba(255, 107, 53, 0.15);
+}
+
+.nav-item.nav-action .nav-icon {
+  color: var(--orange);
+}
 
 </style>
