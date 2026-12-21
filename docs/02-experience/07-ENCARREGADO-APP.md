@@ -6,15 +6,163 @@
 
 ---
 
-## Quem é o Encarregado
+## Quem é o Encarregado (Chefe de Soldadura)
 
 | Aspecto | Detalhe |
 |---|---|
 | **Quem** | Patrão/sócio técnico do owner — soldador mecatrônico programador |
+| **Título** | Chefe de Soldadura |
 | **Autoridade** | Braço direito do owner, administra o dia a dia |
 | **Satisfação** | NÃO precisa dar satisfação de nada |
 | **Permissão** | Nível fixo ENCARREGADO — sem toggle, sem modo |
 | **Visualização** | Vê TUDO que o owner vê |
+
+## Palavra final na qualidade
+
+O **chefe de soldadura** (encarregado) tem palavra final junto com o soldador na aprovação de qualidade:
+
+| Situação | Quem decide |
+|---|---|
+| Peça em dúvida | Soldador analisa → chefe de soldadura confirma |
+| Peça reparada | Soldador repara → chefe de soldadura aprova |
+| Falso positivo | Chefe de soldadura marca como "não é defeito" |
+| Qualidade questionada | Chefe de soldadura tem palavra final |
+
+---
+
+## Notificações que o chefe de soldadura recebe
+
+| Evento | Notificação |
+|---|---|
+| Meta atingida | "✅ ALSINA: meta de 8000 atingida! Encerrar produção?" |
+| Prazo próximo | "🟡 ALSINA: faltam 2 dias pro prazo" |
+| Erro FANUC | "🔴 ROBÔ 2: ARC START ERROR · Mesa 03" |
+| Utillaje quebrou | "🔴 Utillaje quebrou · Mesa 03 · Léo" |
+| Peça em dúvida > 1h | "🟡 Peça em dúvida há 1h sem análise" |
+
+**Quando meta é atingida:**
+1. Sistema notifica chefe de soldadura
+2. Ele decide: encerrar produção daquela peça ou continuar
+3. Peça continua disponível (às vezes fazem peças iguais depois)
+
+---
+
+## Log de ações (tudo registrado)
+
+**Tudo que acontece fica logado — ninguém faz nada sem que owner e chefe de soldadura saibam:**
+
+| Ação | Log |
+|---|---|
+| Adicionar peça | "Felipe adicionou peça ALSINA · 10:23" |
+| Remover peça | "Felipe removeu peça CONTENEDOR · 10:25" |
+| Criar peça | "Marciel criou peça PORTON · 09:00" |
+| Editar peça | "Marciel editou meta de ALSINA · 11:15" |
+| Analisar defeito | "Marciel marcou peça como BOA · 10:45" |
+| Reparar | "Marciel reparou peça de Felipe · 11:00" |
+| Parar mesa | "Carlos parou Mesa 03 · 14:20" |
+| Trocar peça | "Carlos trocou peça da Mesa 01 · 15:30" |
+
+**Onde aparece:** feed de atividade + histórico de decisões
+
+---
+
+## Criação de peças — quem pode criar
+
+| Quem | Pode criar peça? |
+|---|---|
+| Soldador | ✅ Sim |
+| Chefe de soldadura | ✅ Sim |
+| Owner | ✅ Sim |
+| Operário | ❌ Não (só produz) |
+
+**Qualquer um dos autorizados pode criar:** foto + nome → criou, pronto.
+
+---
+
+## Retomada de peça interrompida
+
+**Pergunta:** Peça interrompida pode ser retomada na mesma sessão ou exige nova seleção?
+
+**Resposta:** Pode ser retomada na mesma sessão.
+
+```
+Operário está produzindo ALSINA na Mesa 01
+    ↓
+Parada: "fio enrolou" (ação criada)
+    ↓
+Conserta o fio
+    ↓
+[RETOMAR PEÇA] ← botão aparece
+    ↓
+Continua de onde parou (timer mantém o tempo anterior)
+```
+
+**Ou pode finalizar e começar nova:**
+```
+[FINALIZAR PEÇA ATUAL] [RETOMAR] [TROCAR PEÇA]
+```
+
+---
+
+## Peça continua disponível após meta
+
+**Pergunta:** Peça continua disponível após atingir meta?
+
+**Resposta:** Sim, às vezes fazem peças iguais depois.
+
+```
+ALSINA: meta 8000 atingida em 15/01
+    ↓
+Sistema pergunta pro chefe: "Encerrar produção?"
+    ↓
+Se "sim" → peça vai pra "concluída" (mas continua na biblioteca)
+Se "não" → peça continua disponível, meta pode ser aumentada
+    ↓
+Depois, se precisar fazer mais:
+    ↓
+Chefe pode: "Reabrir peça" ou "Criar novo pedido de ALSINA"
+```
+
+---
+
+## Adicionar e remover peças da mesa
+
+**Operário pode adicionar e remover peças da mesa:**
+
+```
+Mesa 01 está produzindo ALSINA
+    ↓
+Operário quer adicionar CONTENEDOR também
+    ↓
+[+ ADICIONAR PEÇA] → seleciona CONTENEDOR
+    ↓
+Agora Mesa 01 tem: ALSINA + CONTENEDOR
+    ↓
+Log: "Felipe adicionou CONTENEDOR à Mesa 01"
+    ↓
+Se remover:
+    ↓
+[- REMOVER PEÇA] → seleciona CONTENEDOR
+    ↓
+Log: "Felipe removeu CONTENEDOR da Mesa 01"
+```
+
+**Tudo fica logado em ações recentes.**
+
+---
+
+## Resumo: Papel do Chefe de Soldadura
+
+| Função | Descrição |
+|---|---|
+| **Administrar** | Ver tudo, decidir tudo |
+| **Qualidade** | Palavra final junto com soldador |
+| **Produção** | Definir metas, prazos, prioridades |
+| **Pessoas** | Reatribuir, criar pedidos |
+| **Máquinas** | Parar/retomar mesas, trocar peças |
+| **Log** | Tudo registrado, nada escapa |
+| **Notificações** | Recebe todos os alertas importantes |
+| **Autonomia** | Não precisa dar satisfação |
 
 ---
 
