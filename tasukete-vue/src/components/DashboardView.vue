@@ -310,7 +310,7 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useProducaoStore } from '../stores/producao'
 import { Check } from 'lucide-vue-next'
 
