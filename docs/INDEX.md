@@ -11,10 +11,21 @@
 |---|---|
 | **Agente do swarm** | `AGENTS.md` (raiz) → `07-agent-swarm/` |
 | **Dev humano** | `README.md` (raiz) → `00-foundation/` |
-| **Owner (decisões)** | `00-foundation/01-PROJECT-DECISIONS.md` → pendências listadas em `AGENTS.md` |
+| **Owner (decisões)** | `DECISIONS-PENDING.md` → `00-foundation/01-PROJECT-DECISIONS.md` |
 | **Designer** | `02-experience/01-DESIGN-SYSTEM.md` |
+| **Equipe da fábrica (ES)** | `GLOSSARY-ES.md` |
 
 ---
+
+## Arquivos de raiz (docs/)
+
+| Doc | O que é |
+|---|---|
+| [INDEX](INDEX.md) | Este arquivo — índice mestre |
+| [DECISIONS-PENDING](DECISIONS-PENDING.md) | 4 decisões aguardando owner |
+| [CONFLICTS-RESOLUTION](CONFLICTS-RESOLUTION.md) | Conflitos documentados e resoluções |
+| [GLOSSARY-ES](GLOSSARY-ES.md) | Glossário em espanhol pra fábrica |
+| [manifest](manifest.json) | Índice estruturado com status de cada doc |
 
 ## 00-foundation — Fundação
 
@@ -90,6 +101,7 @@
 
 | Doc | O que é | Quando ler |
 |---|---|---|
+| [MASTER-PROMPT](07-agent-swarm/MASTER-PROMPT.md) | Prompt mestre pro swarm | INICIAR O SWARM |
 | [01-AGENT-SWARM-ARCHITECTURE](07-agent-swarm/01-AGENT-SWARM-ARCHITECTURE.md) | Os 8 agentes | Entrar no swarm |
 | [02-AGENT-RESPONSIBILITIES](07-agent-swarm/02-AGENT-RESPONSIBILITIES.md) | Checklists por agente | Executar tarefa |
 | [03-AI-DEVELOPMENT-RULES](07-agent-swarm/03-AI-DEVELOPMENT-RULES.md) | 10 regras de ouro | SEMPRE |
@@ -103,12 +115,11 @@
 
 ## Decisões pendentes do owner
 
-1. Monorepo: confirmar estrutura `apps/operator` + `apps/admin` + `packages/*`
-2. Mobile: Vue 3 confirmado ou outra stack?
-3. Desktop: idioma padrão ES ou PT?
-4. PWA: agora ou fase 2?
-
-**Estão listadas em `AGENTS.md`. Não avançar em tarefa que dependa delas sem aprovação.**
+**Ver `DECISIONS-PENDING.md`** — 4 decisões bloqueando:
+1. Estrutura do monorepo
+2. Stack mobile
+3. Idioma padrão desktop
+4. PWA agora ou fase 2
 
 ## Status da documentação
 
@@ -119,7 +130,8 @@
 - [x] Dados/Segurança (7 docs)
 - [x] Operações (4 docs)
 - [x] Qualidade (4 docs)
-- [x] Agent Swarm (8 docs)
-- [x] Raiz (README, AGENTS, CONTRIBUTING, CHANGELOG, .env.example)
+- [x] Agent Swarm (9 docs — incluindo MASTER-PROMPT)
+- [x] Raiz do docs/ (INDEX, DECISIONS-PENDING, CONFLICTS-RESOLUTION, GLOSSARY-ES, manifest)
+- [x] Raiz do repo (README, AGENTS, CONTRIBUTING, CHANGELOG, .env.example)
 
-**Total: 43 documentos + 5 arquivos de raiz = 48 arquivos**
+**Total: 44 documentos + 5 arquivos de raiz + 5 arquivos de raiz do docs/ = 54 arquivos**
