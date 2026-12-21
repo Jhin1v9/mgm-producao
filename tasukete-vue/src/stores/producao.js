@@ -167,7 +167,7 @@ export const useProducaoStore = defineStore('producao', {
       return this.carregarRegistrosHoje()
     },
 
-    async registrarProducao(tipo, peca, userId, userNome, robo, mesa, motivo) {
+    async registrarProducao(tipo, peca, userId, userNome, robo, mesa, motivo, foto = null) {
       const agora = Date.now()
       const hoje = new Date().toISOString().slice(0, 10)
 
@@ -180,6 +180,7 @@ export const useProducaoStore = defineStore('producao', {
         robo,
         mesa,
         motivo: motivo || '',
+        foto: foto,
         dia: hoje,
         ts: agora
       }
