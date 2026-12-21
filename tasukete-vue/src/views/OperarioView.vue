@@ -188,7 +188,6 @@ const fileInput = ref(null)
 const modalParada = ref(false)
 const motivoParada = ref('')
 const motivoParadaOutro = ref('')
-const fileInput = ref(null)
 
 const toast = ref({ mostrar: false, mensagem: '', tipo: '' })
 
