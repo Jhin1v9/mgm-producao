@@ -127,7 +127,7 @@
           <!-- OEE + CYCLE TIME + FPY -->
           <div class="card oee-card" :class="oeeHoje.classificacao">
             <div class="oee-header">
-              <h3>⚡ OEE — Eficiência Geral do Equipamento</h3>
+              <h3><Zap :size="14" /> OEE — Eficiência Geral do Equipamento</h3>
               <span class="oee-score" :class="oeeHoje.classificacao">{{ oeeHoje.oee }}%</span>
             </div>
 
@@ -200,7 +200,7 @@
           <!-- PARETO DE PERDAS -->
           <div class="card pareto-card" v-if="paretoPerdas.length > 0">
             <div class="card-header">
-              <h3>📊 Pareto de Perdas — Top Motivos de Parada</h3>
+              <h3><BarChart3 :size="14" /> Pareto de Perdas — Top Motivos de Parada</h3>
               <span class="pareto-total">{{ paretoPerdas.reduce((s, p) => s + p.count, 0) }} paradas hoje</span>
             </div>
 
@@ -223,7 +223,7 @@
                   ></div>
                 </div>
                 <div class="pareto-footer">
-                  <span class="pareto-tempo">⏱️ {{ item.tempoMin }}min total</span>
+                  <span class="pareto-tempo"><Clock :size="14" /> {{ item.tempoMin }}min total</span>
                   <span class="pareto-percent">{{ item.percent }}% das paradas</span>
                 </div>
               </div>
@@ -233,7 +233,7 @@
           <!-- DASHBOARD DETALHADO POR PEÇA -->
           <div class="card dashboard-pecas-card">
             <div class="card-header">
-              <h3>📦 Produção por Peça Hoje</h3>
+              <h3><Package :size="14" /> Produção por Peça Hoje</h3>
               <span class="pecas-count">{{ producaoPorPeca.length }} tipos</span>
             </div>
 
@@ -306,7 +306,7 @@
                       class="peca-operario-badge"
                       :class="{ 'tem-defeito': stats.defeitos > 0 }"
                     >
-                      {{ nome }}: {{ stats.boas }}✓ {{ stats.defeitos > 0 ? stats.defeitos + '✗' : '' }} {{ stats.retrabalhos > 0 ? stats.retrabalhos + '🔄' : '' }}
+                      {{ nome }}: {{ stats.boas }}<Check :size="12" /> {{ stats.defeitos > 0 ? stats.defeitos + '<X :size="12" />' : '' }} {{ stats.retrabalhos > 0 ? stats.retrabalhos + '<RotateCcw :size="14" />' : '' }}
                     </span>
                   </div>
                 </div>
@@ -400,7 +400,7 @@
             <!-- NO TRABALHO -->
             <div class="card logs-trabalho-card">
               <div class="card-header">
-                <h3>🔧 No Trabalho</h3>
+                <h3><Wrench :size="14" /> No Trabalho</h3>
                 <button @click="logsStore.carregarLogs()" class="btn-refresh-sm" title="Atualizar">
                   <RefreshCw :size="14" />
                 </button>
@@ -427,7 +427,7 @@
             <!-- SISTEMA -->
             <div class="card logs-sistema-card">
               <div class="card-header">
-                <h3>⚙️ Sistema</h3>
+                <h3><Settings :size="14" /> Sistema</h3>
                 <span class="logs-count">{{ logsStore.logsSistema.length }}</span>
               </div>
               <div class="logs-lista">
@@ -498,8 +498,8 @@
               <div class="mapa-mesa-info">
                 <strong>{{ mesa.nome }}</strong>
                 <span class="mapa-mesa-status">{{ formatarMapaStatus(mesa.status) }}</span>
-                <span v-if="mesa.operario" class="mapa-mesa-user">👤 {{ mesa.operario.nome }}</span>
-                <span v-if="mesa.peca" class="mapa-mesa-peca">📦 {{ mesa.peca }}</span>
+                <span v-if="mesa.operario" class="mapa-mesa-user"><User :size="14" /> {{ mesa.operario.nome }}</span>
+                <span v-if="mesa.peca" class="mapa-mesa-peca"><Package :size="14" /> {{ mesa.peca }}</span>
               </div>
               <span v-if="mesa.tempo" class="mapa-mesa-tempo">{{ mesa.tempo }}</span>
             </div>
@@ -507,7 +507,7 @@
 
           <!-- STATUS DOS ROBÔS -->
           <div class="card">
-            <h3>🤖 Robôs</h3>
+            <h3><Bot :size="14" /> Robôs</h3>
             <div class="mapa-robos-lista">
               <div v-for="robo in mapaRobos" :key="robo.nome" class="mapa-robo-row" :class="robo.status">
                 <RobotSVG :size="28" :status="robo.status" />
@@ -1116,7 +1116,7 @@
           <!-- TEMPO TOTAL -->
           <div class="card">
             <div class="setup-total-tempo">
-              <span>⏱️ Tempo total investido em setups:</span>
+              <span><Clock :size="14" /> Tempo total investido em setups:</span>
               <strong>{{ Math.round(setupStore.tempoTotalSetup / 60000) }} minutos</strong>
             </div>
           </div>
@@ -1124,7 +1124,7 @@
           <!-- BOTÃO DETECTAR AUTOMÁTICO -->
           <div class="card">
             <button @click="detectarSetups" class="btn-primary btn-full">
-              🔍 Detectar Setups Automaticamente
+              <Search :size="14" /> Detectar Setups Automaticamente
             </button>
             <p class="setup-hint">Busca paradas com motivo de setup/ajuste nos registros</p>
           </div>
@@ -1157,9 +1157,9 @@
                       <span class="setup-lado-detail">{{ setup.analise.antes.total }} peças</span>
                     </div>
                     <div class="setup-seta">
-                      <span v-if="setup.analise.melhoria > 0">📈 +{{ setup.analise.melhoria }}%</span>
-                      <span v-else-if="setup.analise.melhoria < 0">📉 {{ setup.analise.melhoria }}%</span>
-                      <span v-else>➡️ {{ setup.analise.melhoria }}%</span>
+                      <span v-if="setup.analise.melhoria > 0"><TrendingUp :size="14" /> +{{ setup.analise.melhoria }}%</span>
+                      <span v-else-if="setup.analise.melhoria < 0"><TrendingDown :size="14" /> {{ setup.analise.melhoria }}%</span>
+                      <span v-else><ArrowRight :size="14" /> {{ setup.analise.melhoria }}%</span>
                     </div>
                     <div class="setup-lado depois">
                       <span class="setup-lado-label">DEPOIS</span>
@@ -1199,7 +1199,7 @@
             <button @click="periodoHoras = 'hoje'" :class="{ active: periodoHoras === 'hoje' }">Hoje</button>
             <button @click="periodoHoras = 'semana'" :class="{ active: periodoHoras === 'semana' }">Semana</button>
             <button @click="periodoHoras = 'mes'" :class="{ active: periodoHoras === 'mes' }">Mês</button>
-            <button @click="horasStore.exportarCSV(periodoHoras)" class="btn-export">📥 CSV</button>
+            <button @click="horasStore.exportarCSV(periodoHoras)" class="btn-export"><Download :size="14" /> CSV</button>
           </div>
 
           <!-- RESUMO -->
@@ -1688,7 +1688,7 @@ import {
   LayoutDashboard, Factory, Users, Package, ClipboardList, MessageSquare, 
   Calendar, Smartphone, ScrollText, ShieldCheck, Bot, BarChart3, Database, 
   Settings, LogOut, Bell, Menu, Plus, Edit2, Trash2, Check, X, Download, Upload, Eye, UserCog, Bug
-} from 'lucide-vue-next'
+, AlertTriangle, ArrowRight, Camera, ChevronLeft, Clock, Coffee, Flame, Hand, HelpCircle, Lock, Moon, Pause, Pin, RefreshCw, RotateCcw, Search, Send, TrendingDown, TrendingUp, Unlock, User, Wrench, Zap} from 'lucide-vue-next'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -1769,19 +1769,19 @@ const mapaAjustando = computed(() => mapaMesas.value.filter(m => m.status === 'a
 const mapaPausa = computed(() => mapaMesas.value.filter(m => m.status === 'pausa' || m.status === 'lanche').length)
 
 const getMapaEmoji = (status) => {
-  const emojis = { lanche: '🍽️', pausa: '⏸️', offline: '💤', livre: '✅' }
-  return emojis[status] || '❓'
+  const emojis = { lanche: '<Coffee :size="14" />', pausa: '<Pause :size="14" />', offline: '<Moon :size="14" />', livre: '<Check :size="14" />' }
+  return emojis[status] || '<HelpCircle :size="14" />'
 }
 
 const formatarMapaStatus = (status) => {
   const labels = {
-    soldando: '🔥 Soldando',
-    produzindo: '⚙️ Produzindo',
-    ajustando: '🔧 Ajustando',
-    pausa: '⏸️ Pausa',
-    lanche: '🍽️ Lanche',
-    offline: '💤 Offline',
-    livre: '✅ Livre'
+    soldando: '<Flame :size="14" /> Soldando',
+    produzindo: '<Settings :size="14" /> Produzindo',
+    ajustando: '<Wrench :size="14" /> Ajustando',
+    pausa: '<Pause :size="14" /> Pausa',
+    lanche: '<Coffee :size="14" /> Lanche',
+    offline: '<Moon :size="14" /> Offline',
+    livre: '<Check :size="14" /> Livre'
   }
   return labels[status] || status
 }
@@ -2172,18 +2172,18 @@ const removerDispositivo = async (dispositivoId) => {
 
 const getIconeLog = (acao) => {
   const icones = {
-    'login': '🔐',
-    'logout': '👋',
-    'registrar_producao': '⚙️',
-    'exportar_csv': '📥',
-    'registrar_parada': '⏸️',
-    'criar_pedido': '📋',
-    'editar_usuario': '✏️',
-    'excluir_usuario': '🗑️',
-    'bloquear_dispositivo': '🔒',
-    'desbloquear_dispositivo': '🔓'
+    'login': '<Lock :size="14" />',
+    'logout': '<Hand :size="14" />',
+    'registrar_producao': '<Settings :size="14" />',
+    'exportar_csv': '<Download :size="14" />',
+    'registrar_parada': '<Pause :size="14" />',
+    'criar_pedido': '<ClipboardList :size="14" />',
+    'editar_usuario': '<Edit2 :size="14" />',
+    'excluir_usuario': '<Trash2 :size="14" />',
+    'bloquear_dispositivo': '<Lock :size="14" />',
+    'desbloquear_dispositivo': '<Unlock :size="14" />'
   }
-  return icones[acao] || '📌'
+  return icones[acao] || '<Pin :size="14" />'
 }
 
 const formatarAcaoLog = (acao) => {
@@ -2258,20 +2258,20 @@ const detectarSetups = () => {
 // ===== LOGS DE TRABALHO =====
 const getIconeTrabalho = (acao) => {
   const icones = {
-    'peca_boa': '✅',
-    'peca_defeito': '❌',
-    'peca_retrabalho': '🔄',
+    'peca_boa': '<Check :size="14" />',
+    'peca_defeito': '<X :size="14" />',
+    'peca_retrabalho': '<RotateCcw :size="14" />',
     'inicio_turno': '▶️',
     'fim_turno': '⏹️',
-    'almoco': '🍽️',
-    'pausa': '⏸️',
+    'almoco': '<Coffee :size="14" />',
+    'pausa': '<Pause :size="14" />',
     'voltou': '▶️',
-    'setup_inicio': '🔧',
-    'setup_fim': '✅',
-    'parada': '⚠️',
-    'retomada': '✅'
+    'setup_inicio': '<Wrench :size="14" />',
+    'setup_fim': '<Check :size="14" />',
+    'parada': '<AlertTriangle :size="14" />',
+    'retomada': '<Check :size="14" />'
   }
-  return icones[acao] || '🔧'
+  return icones[acao] || '<Wrench :size="14" />'
 }
 
 const formatarAcaoTrabalho = (acao) => {
@@ -2300,11 +2300,11 @@ const registrarEventoTrabalho = (acao, detalhe = '') => {
 // ===== CHAT STATUS (estilo WhatsApp) =====
 const getStatusIcon = (status) => {
   const icons = {
-    'enviado': '✓',
-    'entregue': '✓✓',
-    'lido': '✓✓'
+    'enviado': '<Check :size="12" />',
+    'entregue': '<Check :size="12" /><Check :size="12" />',
+    'lido': '<Check :size="12" /><Check :size="12" />'
   }
-  return icons[status] || '✓'
+  return icons[status] || '<Check :size="12" />'
 }
 
 const getStatusTitle = (status) => {
@@ -3146,7 +3146,7 @@ const configurarRealtime = () => {
 const mostrarNotificacaoChat = (nome, texto) => {
   // Se não tá na aba chat, mostra badge ou toast
   if (secaoAtiva.value !== 'chat') {
-    mostrarToast(`💬 ${nome}: ${texto?.slice(0, 30)}${texto?.length > 30 ? '...' : ''}`)
+    mostrarToast(`<MessageSquare :size="14" /> ${nome}: ${texto?.slice(0, 30)}${texto?.length > 30 ? '...' : ''}`)
   }
 }
 
