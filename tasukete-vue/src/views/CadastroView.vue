@@ -88,8 +88,8 @@
       </div>
     </div>
 
-    <!-- PASSO 3: CONFIRMAÇÃO -->
-    <div v-if="passo === 3" class="cad-passo">
+    <!-- PASSO 3: CONFIRMAÇÃO (SUCESSO OU ERRO) -->
+    <div v-if="passo === 3 && !erroEnvio" class="cad-passo">
       <div class="cad-sucesso">
         <CheckCircle :size="64" class="cad-check" />
         <h2>Solicitação enviada!</h2>
@@ -122,6 +122,24 @@
       </div>
     </div>
 
+    <!-- TELA DE ERRO -->
+    <div v-if="erroEnvio" class="cad-erro-overlay">
+      <div class="cad-erro-modal">
+        <XCircle :size="64" class="cad-erro-icon" />
+        <h2>Não foi possível enviar</h2>
+        <p class="cad-erro-msg">{{ mensagemErro }}</p>
+
+        <div class="cad-erro-acoes">
+          <button @click="alterarDados" class="cad-btn-secondary">
+            Alterar dados
+          </button>
+          <button @click="tentarNovamente" class="cad-btn-primary">
+            Tentar novamente
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- TOAST -->
     <div v-if="toast.mostrar" class="cad-toast" :class="toast.tipo">
       {{ toast.mensagem }}
@@ -133,12 +151,14 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { supabase } from '../lib/supabase'
-import { Users, Shield, Smartphone, CheckCircle } from 'lucide-vue-next'
+import { Users, Shield, Smartphone, CheckCircle, XCircle } from 'lucide-vue-next'
 import FanucLogo from '../components/FanucLogo.vue'
 
 const router = useRouter()
 
 const passo = ref(0)
+const erroEnvio = ref(false)
+const mensagemErro = ref('')
 const form = ref({
   nome: '',
   telefone: '',
@@ -287,6 +307,9 @@ const finalizarCadastro = async () => {
     return
   }
 
+  erroEnvio.value = false
+  mensagemErro.value = ''
+
   try {
     // 1. Criar usuário
     const userId = crypto.randomUUID()
@@ -339,8 +362,21 @@ const finalizarCadastro = async () => {
     passo.value = 3
   } catch (e) {
     const msgAmigavel = traduzirErro(e)
-    mostrarToast(msgAmigavel, 'erro')
+    mensagemErro.value = msgAmigavel
+    erroEnvio.value = true
   }
+}
+
+const tentarNovamente = () => {
+  erroEnvio.value = false
+  mensagemErro.value = ''
+  finalizarCadastro()
+}
+
+const alterarDados = () => {
+  erroEnvio.value = false
+  mensagemErro.value = ''
+  passo.value = 0 // Volta pro passo 0 com dados preenchidos
 }
 
 // Quando chega no passo 3, finalizar cadastro
@@ -680,6 +716,77 @@ onMounted(async () => {
 
 .cad-field.has-error {
   animation: shake 0.3s ease;
+}
+
+
+/* TELA DE ERRO */
+.cad-erro-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.8);
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.cad-erro-modal {
+  background: var(--card);
+  border-radius: 20px;
+  padding: 32px 24px;
+  max-width: 400px;
+  width: 100%;
+  text-align: center;
+  animation: slideUp 0.3s ease;
+}
+
+.cad-erro-icon {
+  color: var(--red);
+  margin-bottom: 16px;
+}
+
+.cad-erro-modal h2 {
+  margin: 0 0 12px;
+  font-size: 20px;
+}
+
+.cad-erro-msg {
+  color: var(--mut);
+  font-size: 14px;
+  margin: 0 0 24px;
+  line-height: 1.5;
+}
+
+.cad-erro-acoes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cad-erro-acoes button {
+  padding: 14px;
+  border-radius: 12px;
+  border: none;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cad-btn-secondary {
+  background: var(--bg);
+  color: var(--txt);
+  border: 1px solid var(--border) !important;
+}
+
+.cad-btn-primary {
+  background: var(--orange);
+  color: white;
+}
+
+@keyframes slideUp {
+  from { transform: translateY(20px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
 }
 
 </style>
