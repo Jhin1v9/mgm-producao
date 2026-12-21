@@ -124,6 +124,98 @@
             </div>
           </div>
 
+          <!-- DASHBOARD DETALHADO POR PEÇA -->
+          <div class="card dashboard-pecas-card">
+            <div class="card-header">
+              <h3>📦 Produção por Peça Hoje</h3>
+              <span class="pecas-count">{{ producaoPorPeca.length }} tipos</span>
+            </div>
+
+            <!-- RESUMO GERAL -->
+            <div class="resumo-geral">
+              <div class="resumo-item">
+                <span class="resumo-num">{{ resumoGeral.total }}</span>
+                <span class="resumo-label">Total</span>
+              </div>
+              <div class="resumo-item boas">
+                <span class="resumo-num">{{ resumoGeral.boas }}</span>
+                <span class="resumo-label">Boas</span>
+              </div>
+              <div class="resumo-item defeitos">
+                <span class="resumo-num">{{ resumoGeral.defeitos }}</span>
+                <span class="resumo-label">Defeitos</span>
+              </div>
+              <div class="resumo-item retrabalhos">
+                <span class="resumo-num">{{ resumoGeral.retrabalhos }}</span>
+                <span class="resumo-label">Retrabalho</span>
+              </div>
+              <div class="resumo-item qualidade" :class="resumoGeral.qualidade >= 95 ? 'boa' : resumoGeral.qualidade >= 85 ? 'media' : 'ruim'">
+                <span class="resumo-num">{{ resumoGeral.qualidade }}%</span>
+                <span class="resumo-label">Qualidade</span>
+              </div>
+            </div>
+
+            <!-- LISTA DE PEÇAS -->
+            <div class="pecas-lista">
+              <div v-if="producaoPorPeca.length === 0" class="pecas-empty">
+                Nenhuma peça registrada hoje ainda
+              </div>
+
+              <div 
+                v-for="peca in producaoPorPeca" 
+                :key="peca.nome"
+                class="peca-card"
+                :data-peca="peca.nome"
+              >
+                <div class="peca-header">
+                  <strong class="peca-nome">{{ peca.nome }}</strong>
+                  <span class="peca-total">{{ peca.total }} peças</span>
+                </div>
+
+                <div class="peca-contadores">
+                  <div class="peca-contador boas">
+                    <span class="peca-num">{{ peca.boas }}</span>
+                    <span class="peca-label">Boas</span>
+                  </div>
+                  <div class="peca-contador defeitos">
+                    <span class="peca-num">{{ peca.defeitos }}</span>
+                    <span class="peca-label">Defeitos</span>
+                  </div>
+                  <div class="peca-contador retrabalhos">
+                    <span class="peca-num">{{ peca.retrabalhos }}</span>
+                    <span class="peca-label">Retrabalho</span>
+                  </div>
+                  <div class="peca-contador tempo">
+                    <span class="peca-num">{{ formatarHora(peca.ultimaVez) }}</span>
+                    <span class="peca-label">Última</span>
+                  </div>
+                </div>
+
+                <div class="peca-operarios">
+                  <span class="peca-operarios-label">Por quem:</span>
+                  <div class="peca-operarios-lista">
+                    <span 
+                      v-for="(stats, nome) in peca.operarios" 
+                      :key="nome"
+                      class="peca-operario-badge"
+                      :class="{ 'tem-defeito': stats.defeitos > 0 }"
+                    >
+                      {{ nome }}: {{ stats.boas }}✓ {{ stats.defeitos > 0 ? stats.defeitos + '✗' : '' }} {{ stats.retrabalhos > 0 ? stats.retrabalhos + '🔄' : '' }}
+                    </span>
+                  </div>
+                </div>
+
+                <div class="peca-qualidade-bar">
+                  <div 
+                    class="peca-qualidade-fill"
+                    :class="peca.boas / peca.total >= 0.95 ? 'boa' : peca.boas / peca.total >= 0.85 ? 'media' : 'ruim'"
+                    :style="{ width: (peca.boas / peca.total * 100) + '%' }"
+                  ></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <div class="dashboard-grid">
             <div class="card">
               <h3>Produção por Hora</h3>
@@ -2709,6 +2801,69 @@ const mensagemDireta = (u) => {
   console.log('[WS] msg direta pra', u.nome)
 }
 
+// ===== DASHBOARD DETALHADO POR PEÇA =====
+const producaoPorPeca = computed(() => {
+  const hoje = new Date().toISOString().slice(0, 10)
+  const regs = todosRegistros.value?.filter(r => r.dia === hoje) || []
+
+  // Agrupa por peça
+  const porPeca = {}
+  regs.forEach(r => {
+    const peca = r.peca_nome || 'Sem nome'
+    if (!porPeca[peca]) {
+      porPeca[peca] = {
+        nome: peca,
+        total: 0,
+        boas: 0,
+        defeitos: 0,
+        retrabalhos: 0,
+        paradas: 0,
+        operarios: {}, // { nome: { boas, defeitos, retrabalhos } }
+        ultimaVez: r.ts
+      }
+    }
+
+    porPeca[peca].total++
+    porPeca[peca][r.tipo === 'boa' ? 'boas' : r.tipo === 'defeito' ? 'defeitos' : r.tipo === 'retrabalho' ? 'retrabalhos' : 'paradas']++
+
+    // Track por operário
+    const opNome = r.user_nome || 'Desconhecido'
+    if (!porPeca[peca].operarios[opNome]) {
+      porPeca[peca].operarios[opNome] = { boas: 0, defeitos: 0, retrabalhos: 0 }
+    }
+    porPeca[peca].operarios[opNome][r.tipo === 'boa' ? 'boas' : r.tipo === 'defeito' ? 'defeitos' : 'retrabalhos']++
+
+    if (r.ts > porPeca[peca].ultimaVez) {
+      porPeca[peca].ultimaVez = r.ts
+    }
+  })
+
+  // Converte pra array e ordena por total
+  return Object.values(porPeca).sort((a, b) => b.total - a.total)
+})
+
+// Resumo geral do dia
+const resumoGeral = computed(() => {
+  const hoje = new Date().toISOString().slice(0, 10)
+  const regs = todosRegistros.value?.filter(r => r.dia === hoje) || []
+
+  const total = regs.length
+  const boas = regs.filter(r => r.tipo === 'boa').length
+  const defeitos = regs.filter(r => r.tipo === 'defeito').length
+  const retrabalhos = regs.filter(r => r.tipo === 'retrabalho').length
+  const paradas = regs.filter(r => r.tipo === 'parada').length
+
+  return {
+    total,
+    boas,
+    defeitos,
+    retrabalhos,
+    paradas,
+    qualidade: total > 0 ? Math.round((boas / total) * 100) : 100,
+    taxaRetrabalho: total > 0 ? Math.round((retrabalhos / total) * 100) : 0
+  }
+})
+
 // ===== REALTIME LISTENERS =====
 let removerRealtimeListeners = []
 
@@ -3863,5 +4018,70 @@ body.dark-mode .chat-status.entregue {
 body.dark-mode .chat-status.lido {
   color: #53bdeb;
 }
+
+
+/* ===== DASHBOARD DETALHADO POR PEÇA ===== */
+.dashboard-pecas-card { margin-bottom: 16px; }
+.dashboard-pecas-card .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.pecas-count { font-size: 12px; color: var(--mut); background: var(--bg); padding: 4px 12px; border-radius: 12px; }
+
+/* Resumo geral */
+.resumo-geral { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 16px; }
+.resumo-item { text-align: center; padding: 12px; background: var(--bg); border-radius: 10px; }
+.resumo-num { display: block; font-size: 22px; font-weight: 700; }
+.resumo-label { font-size: 11px; color: var(--mut); }
+.resumo-item.boas .resumo-num { color: var(--green); }
+.resumo-item.defeitos .resumo-num { color: var(--red); }
+.resumo-item.retrabalhos .resumo-num { color: var(--yellow); }
+.resumo-item.qualidade.boa .resumo-num { color: var(--green); }
+.resumo-item.qualidade.media .resumo-num { color: var(--yellow); }
+.resumo-item.qualidade.ruim .resumo-num { color: var(--red); }
+
+/* Lista de peças */
+.pecas-lista { display: flex; flex-direction: column; gap: 12px; }
+.pecas-empty { text-align: center; color: var(--mut); padding: 40px; font-size: 14px; }
+
+/* Card de peça */
+.peca-card { background: var(--bg); border-radius: 12px; padding: 14px; border-left: 4px solid var(--border); transition: all 0.3s; }
+.peca-card:hover { transform: translateX(4px); box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+
+.peca-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.peca-nome { font-size: 15px; font-weight: 700; color: var(--txt); }
+.peca-total { font-size: 12px; color: var(--mut); background: var(--card); padding: 2px 10px; border-radius: 10px; }
+
+.peca-contadores { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+.peca-contador { text-align: center; padding: 8px; background: var(--card); border-radius: 8px; }
+.peca-num { display: block; font-size: 18px; font-weight: 700; }
+.peca-label { font-size: 10px; color: var(--mut); text-transform: uppercase; }
+.peca-contador.boas .peca-num { color: var(--green); }
+.peca-contador.defeitos .peca-num { color: var(--red); }
+.peca-contador.retrabalhos .peca-num { color: var(--yellow); }
+.peca-contador.tempo .peca-num { color: var(--blue); font-size: 14px; }
+
+.peca-operarios { margin-bottom: 10px; }
+.peca-operarios-label { font-size: 11px; color: var(--mut); display: block; margin-bottom: 4px; }
+.peca-operarios-lista { display: flex; flex-wrap: wrap; gap: 6px; }
+.peca-operario-badge { font-size: 11px; padding: 4px 10px; border-radius: 12px; background: var(--card); color: var(--txt); }
+.peca-operario-badge.tem-defeito { background: rgba(239, 68, 68, 0.1); border: 1px solid var(--red); }
+
+.peca-qualidade-bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.peca-qualidade-fill { height: 100%; transition: width 0.3s ease; }
+.peca-qualidade-fill.boa { background: var(--green); }
+.peca-qualidade-fill.media { background: var(--yellow); }
+.peca-qualidade-fill.ruim { background: var(--red); }
+
+/* Responsive */
+@media (max-width: 480px) {
+  .resumo-geral { grid-template-columns: repeat(3, 1fr); }
+  .peca-contadores { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* Animação quando nova peça aparece */
+@keyframes pecaNova {
+  0% { opacity: 0; transform: translateY(-10px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+.peca-card { animation: pecaNova 0.4s ease; }
 
 </style>
