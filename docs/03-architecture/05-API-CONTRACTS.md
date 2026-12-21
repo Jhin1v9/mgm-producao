@@ -392,6 +392,89 @@ GET /problem-reasons?factoryId=uuid&search=solda
 
 ---
 
+## POST /create-request
+
+**Request:**
+```json
+{
+  "description": "Preciso de 50 ALSINA até 12h",
+  "priority": "urgente",
+  "assignedTo": "uuid-do-funcionario (ou null = qualquer)",
+  "dueTime": "2026-12-21T12:00:00Z"
+}
+```
+
+**Response 200:**
+```json
+{
+  "id": "uuid",
+  "status": "created",
+  "notified": true
+}
+```
+
+---
+
+## POST /set-piece-priority
+
+**Request:**
+```json
+{
+  "pieceId": "uuid",
+  "priority": 1
+}
+```
+
+**Response 200:**
+```json
+{
+  "pieceId": "uuid",
+  "priority": 1,
+  "feedEvent": "ALSINA definida como prioridade ALTA"
+}
+```
+
+---
+
+## POST /schedule-production
+
+**Request:**
+```json
+{
+  "date": "2026-12-22",
+  "tableId": "uuid",
+  "pieceId": "uuid",
+  "operatorId": "uuid"
+}
+```
+
+---
+
+## POST /sign-shift
+
+**Request:**
+```json
+{
+  "shiftId": "uuid",
+  "summary": {
+    "production": {"ALSINA": 450, "CONTENEDOR": 89},
+    "defects": 3,
+    "downtimes": 2
+  },
+  "notes": "Tudo normal, 1 utillaje quebrou mas já resolvido"
+}
+```
+
+**Response 200:**
+```json
+{
+  "signatureId": "uuid",
+  "pdfUrl": "https://...signed-url..."
+}
+```
+
+---
+
 ## Realtime Channels
 
 ### Canal: production
