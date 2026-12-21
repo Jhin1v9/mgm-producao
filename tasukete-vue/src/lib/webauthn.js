@@ -77,9 +77,11 @@ export const registrarBiometria = async (userId, userName, userDisplayName) => {
     attestation: 'none'
   }
 
-  const credential = await navigator.credentials.create({
-    publicKey: publicKeyCredentialCreationOptions
-  })
+  // Timeout 20s no registro
+  const credential = await Promise.race([
+    navigator.credentials.create({ publicKey: publicKeyCredentialCreationOptions }),
+    new Promise((_, reject) => setTimeout(() => reject(new Error('Registro de biometria cancelado')), 20000))
+  ])
 
   if (!credential) {
     throw new Error('Credencial não criada')
@@ -129,9 +131,11 @@ export const autenticarBiometria = async () => {
     timeout: 60000
   }
 
-  const assertion = await navigator.credentials.get({
-    publicKey: publicKeyCredentialRequestOptions
-  })
+  // Timeout 15s: se o usuário não interagir com o prompt, NÃO pendura
+  const assertion = await Promise.race([
+    navigator.credentials.get({ publicKey: publicKeyCredentialRequestOptions }),
+    new Promise((_, reject) => setTimeout(() => reject(new Error('Biometria cancelada ou demorou')), 15000))
+  ])
 
   if (!assertion) {
     throw new Error('Autenticação falhou')
