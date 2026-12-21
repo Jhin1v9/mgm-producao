@@ -55,6 +55,7 @@
 | [02-OPERATOR-PWA](02-experience/02-OPERATOR-PWA.md) | Telas mobile | Feature do Operator |
 | [03-ADMIN-DESKTOP](02-experience/03-ADMIN-DESKTOP.md) | Telas desktop | Feature do Admin |
 | [04-I18N-ACCESSIBILITY](02-experience/04-I18N-ACCESSIBILITY.md) | i18n + a11y | Strings novas |
+| [05-OPERATOR-MESAS](02-experience/05-OPERATOR-MESAS.md) | Interface por mesa + defeitos | Multi-mesa, peça boa/ruim |
 
 ## 03-architecture — Arquitetura
 
@@ -131,7 +132,7 @@
 
 - [x] Fundação (4 docs)
 - [x] Produto (6 docs)
-- [x] Experiência (4 docs)
+- [x] Experiência (5 docs — incluindo OPERATOR-MESAS)
 - [x] Arquitetura (6 docs)
 - [x] Dados/Segurança (7 docs)
 - [x] Operações (4 docs)
