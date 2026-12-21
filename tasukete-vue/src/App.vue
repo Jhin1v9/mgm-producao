@@ -2,7 +2,6 @@
   <div id="app">
     <ThemeToggle class="theme-toggle-fixed" />
     <router-view />
-    <ReportarBug />
   </div>
 </template>
 
@@ -10,7 +9,6 @@
 import { onMounted } from 'vue'
 import { useTemaStore } from './stores/tema'
 import ThemeToggle from './components/ThemeToggle.vue'
-import ReportarBug from './components/ReportarBug.vue'
 
 const temaStore = useTemaStore()
 
