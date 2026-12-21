@@ -439,8 +439,12 @@ export const useDispositivosStore = defineStore('dispositivos', {
     },
 
     async _getIP() {
+      // Timeout de 3s — se a rede estiver ruim, não pendura o login
       try {
-        const res = await fetch('https://api.ipify.org?format=json')
+        const controller = new AbortController()
+        const timeout = setTimeout(() => controller.abort(), 3000)
+        const res = await fetch('https://api.ipify.org?format=json', { signal: controller.signal })
+        clearTimeout(timeout)
         const data = await res.json()
         return data.ip
       } catch {
