@@ -145,6 +145,54 @@ Sistema completo de gestão de produção para solda robotizada FANUC, com rastr
 | FR-DEFECT-007 | Admin pode marcar defeito como "válido" ou "falso positivo" | Should |
 | FR-DEFECT-008 | Motivos de defeito têm foto de exemplo cadastrada no Admin | Should |
 
+### FR-SOLD — App do Soldador
+
+| ID | Requisito | Prioridade |
+|---|---|---|
+| FR-SOLD-001 | Criar peça com foto + nome (autonomia total, sem aprovação) | Must |
+| FR-SOLD-002 | Anexar projeto (PDF/fotos) pra referência de construção de utillaje | Should |
+| FR-SOLD-003 | Definir meta total por peça (ex: 8000 Alsina no total) | Must |
+| FR-SOLD-004 | Criar utillaje com foto + vincular à peça | Must |
+| FR-SOLD-005 | Status "criando utillaje" (sem foto, em fabricação) | Must |
+| FR-SOLD-006 | Produzir manual (solda sem máquina, sem timer) | Must |
+| FR-SOLD-007 | Analisar peças "em dúvida" dos operários | Must |
+| FR-SOLD-008 | Decisão: boa / ruim / reparada (sem foto obrigatória) | Must |
+| FR-SOLD-009 | Peça reparada vai pras boas com badge "reparada" | Must |
+| FR-SOLD-010 | Ver biblioteca compartilhada (histórico completo) | Must |
+| FR-SOLD-011 | Ver atividade recente (feed em tempo real) | Must |
+| FR-SOLD-012 | Ver dashboards (igual Admin — braço direito do encarregado) | Must |
+| FR-SOLD-013 | Criar ações (máquina parada, consertando, etc) | Must |
+
+### FR-EST — Modo Estimativa
+
+| ID | Requisito | Prioridade |
+|---|---|---|
+| FR-EST-001 | Cronometrar tempo total de produção de uma peça | Must |
+| FR-EST-002 | Marcar etapas: montar → soldar → guardar | Must |
+| FR-EST-003 | Calcular estimativa de peças por dia (descontando almoço) | Must |
+| FR-EST-004 | Salvar estimativa vinculada a peça + mesa + operário | Should |
+
+### FR-META — Sistema de Metas
+
+| ID | Requisito | Prioridade |
+|---|---|---|
+| FR-META-001 | Meta por peça (não geral) — cada tipo tem sua meta | Must |
+| FR-META-002 | Meta é TOTAL do pedido, não por dia | Must |
+| FR-META-003 | Encarregado define prazo no dashboard | Must |
+| FR-META-004 | Alerta quando prazo se aproxima | Should |
+| FR-META-005 | Mostrar progresso: "3.247/8000 (40%) — faltam ~11 dias" | Must |
+
+### FR-ACAO — Sistema de Ações
+
+| ID | Requisito | Prioridade |
+|---|---|---|
+| FR-ACAO-001 | Operário pode criar ação: máquina parada, consertando, utillaje quebrou... | Must |
+| FR-ACAO-002 | Status do operário muda automaticamente conforme ação | Must |
+| FR-ACAO-003 | Utillaje quebrou → avisa soldador | Must |
+| FR-ACAO-004 | Operário escolhe: "pedir ajuda" ou "consertar eu mesmo" | Must |
+| FR-ACAO-005 | Ação vai pro feed de atividade em tempo real | Must |
+| FR-ACAO-006 | Peça não fica indisponível, mas fica marcada que teve problema | Must |
+
 ### FR-ROLE — Novos Papéis (FASE 2, não implementar v1)
 
 | ID | Requisito | Prioridade |
