@@ -2,7 +2,7 @@
   "project": "tasukete-robots",
   "version": "1.0.0",
   "generated_at": "2026-12-21",
-  "total_documents": 50,
+  "total_documents": 51,
   "folders": {
     "00-foundation": {
       "description": "Fundação do projeto — visão, decisões, glossário",
@@ -87,6 +87,12 @@
           "file": "04-I18N-ACCESSIBILITY.md",
           "status": "draft",
           "owner": "operator-dev"
+        },
+        {
+          "file": "05-OPERATOR-MESAS.md",
+          "status": "draft",
+          "owner": "operator-dev",
+          "note": "interface por mesa + defeitos — aprovado pelo owner 2026-12-21"
         }
       ]
     },
