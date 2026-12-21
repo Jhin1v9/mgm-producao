@@ -56,6 +56,7 @@
 | [03-ADMIN-DESKTOP](02-experience/03-ADMIN-DESKTOP.md) | Telas desktop | Feature do Admin |
 | [04-I18N-ACCESSIBILITY](02-experience/04-I18N-ACCESSIBILITY.md) | i18n + a11y | Strings novas |
 | [05-OPERATOR-MESAS](02-experience/05-OPERATOR-MESAS.md) | Interface por mesa + defeitos | Multi-mesa, peça boa/ruim |
+| [06-SOLDADOR-APP](02-experience/06-SOLDADOR-APP.md) | App completo do soldador | Soldador, utillajes, biblioteca |
 
 ## 03-architecture — Arquitetura
 
@@ -132,7 +133,7 @@
 
 - [x] Fundação (4 docs)
 - [x] Produto (6 docs)
-- [x] Experiência (5 docs — incluindo OPERATOR-MESAS)
+- [x] Experiência (6 docs — incluindo OPERATOR-MESAS e SOLDADOR-APP)
 - [x] Arquitetura (6 docs)
 - [x] Dados/Segurança (7 docs)
 - [x] Operações (4 docs)
