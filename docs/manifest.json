@@ -2,7 +2,7 @@
   "project": "tasukete-robots",
   "version": "1.0.0",
   "generated_at": "2026-12-21",
-  "total_documents": 54,
+  "total_documents": 55,
   "folders": {
     "00-foundation": {
       "description": "Fundação do projeto — visão, decisões, glossário",
@@ -348,6 +348,11 @@
     {
       "file": "manifest.json",
       "status": "approved"
+    },
+    {
+      "file": "MANIFESTO-COMPLETO.md",
+      "status": "pending-owner-review",
+      "note": "manifesto completo — 200+ funcionalidades pra revisão"
     }
   ],
   "root_files": [
