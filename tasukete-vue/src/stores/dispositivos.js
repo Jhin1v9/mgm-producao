@@ -285,7 +285,8 @@ export const useDispositivosStore = defineStore('dispositivos', {
       if (!useSupabase) return { autorizado: true }
 
       try {
-        const { data, error } = await supabase
+        // Primeiro tenta com fingerprint exato
+        let { data, error } = await supabase
           .from('dispositivos')
           .select('*')
           .eq('user_id', userId)
@@ -293,8 +294,21 @@ export const useDispositivosStore = defineStore('dispositivos', {
           .eq('status', 'autorizado')
           .single()
 
-        if (error) return { autorizado: false }
-        return { autorizado: true, dispositivo: data }
+        if (data) return { autorizado: true, dispositivo: data }
+
+        // Se não achou, tenta qualquer dispositivo autorizado do usuário
+        const { data: anyDisp } = await supabase
+          .from('dispositivos')
+          .select('*')
+          .eq('user_id', userId)
+          .eq('status', 'autorizado')
+          .limit(1)
+
+        if (anyDisp && anyDisp.length > 0) {
+          return { autorizado: true, dispositivo: anyDisp[0] }
+        }
+
+        return { autorizado: false }
       } catch (e) {
         return { autorizado: false, erro: e.message }
       }
