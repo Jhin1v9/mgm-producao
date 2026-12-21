@@ -1,0 +1,569 @@
+# MANIFESTO-COMPLETO.md — Manifesto do Programa Tasukete Robots
+
+> **Versão:** 1.0 FINAL
+> **Data:** 2026-12-21
+> **Status:** PARA REVISÃO DO OWNER
+> **Total de funcionalidades:** 200+
+
+---
+
+# 📱 APP OPERATOR (Mobile PWA)
+
+## 🔐 Autenticação
+- [ ] Login com matrícula (4 dígitos) + PIN (4 dígitos)
+- [ ] Bloqueio após 5 tentativas erradas (15 min)
+- [ ] WebAuthn/biometria opcional (fase 2)
+- [ ] Sessão persistente (não pede login toda hora)
+- [ ] Logout manual + auto-logout por inatividade
+- [ ] Troca de PIN pelo próprio operário
+- [ ] Registro de dispositivo (device fingerprint)
+- [ ] Seletor de idioma no login (ES/PT/CA)
+
+## 🏠 Home / Dashboard do Operário
+- [ ] Ver turno atual (Manhã/Tarde/Noite)
+- [ ] Ver mesa(s) designada(s)
+- [ ] Ver peça(s) em produção
+- [ ] Badge online/offline
+- [ ] Contador de registros pendentes de sync
+- [ ] Botão grande "INICIAR PRODUÇÃO"
+- [ ] Acesso rápido: Paradas, Histórico, Config
+
+## 📦 Produção por Mesa (Multi-Mesa)
+- [ ] Selecionar mesas no início do turno (1..N)
+- [ ] Timer independente por mesa
+- [ ] Contador de peças boas por mesa (hoje)
+- [ ] Contador de peças ruins por mesa (hoje)
+- [ ] Botão "+1 BOA" (incremento direto, sem foto)
+- [ ] Botão "+1 RUIM" (abre modal de defeito)
+- [ ] Botão "TROCAR PEÇA" (finaliza atual, inicia nova)
+- [ ] Botão "PAUSAR" (parada temporária)
+- [ ] Visualização de qual robô está na mesa (automático)
+- [ ] Tipo de mesa: fixa (1,2) ou giratória (3,4)
+
+## 📚 Biblioteca de Peças
+- [ ] Ver todas as peças criadas (disponíveis pra produção)
+- [ ] Buscar peça por nome
+- [ ] Ver foto da peça
+- [ ] Ver meta de progresso (ex: 3.247/8000)
+- [ ] Ver prazo da peça
+- [ ] Ver badge de prioridade (🔴 urgente / 🟡 normal / 🟢 baixa)
+- [ ] Selecionar peça pra produzir
+- [ ] Ver projeto (PDF/fotos) da peça (se anexado)
+
+## ⚠️ Registro de Defeito (Peça Ruim)
+- [ ] Foto obrigatória da peça defeituosa
+- [ ] Texto obrigatório (descrição do problema)
+- [ ] Seleção de motivo obrigatória
+- [ ] Atalhos inteligentes (2-3 motivos mais comuns daquela peça)
+- [ ] Campo de busca de motivos
+- [ ] Foto de exemplo do motivo (pra identificar visualmente)
+- [ ] Opção "EM DÚVIDA" (não sabe se é defeito real)
+- [ ] Envio automático pro soldador analisar
+
+## 🔧 Sistema de Ações
+- [ ] Criar ação: "Máquina parada"
+- [ ] Criar ação: "Consertando" (fio, gato, etc)
+- [ ] Criar ação: "Utillaje quebrou"
+- [ ] Criar ação: "Utillaje sujo"
+- [ ] Criar ação: "Falta material"
+- [ ] Criar ação: "Outro" (descrição livre)
+- [ ] Status automático muda conforme ação
+- [ ] Escolher: "Pedir ajuda" ou "Consertar eu mesmo"
+- [ ] Ação vai pro feed em tempo real
+
+## ⏱ Modo Estimativa
+- [ ] Cronometrar tempo total de uma peça
+- [ ] Marcar etapas: Montar → Soldar → Guardar
+- [ ] Timer continua durante todo o processo
+- [ ] Cálculo automático: peças por dia (descontando almoço)
+- [ ] Salvar estimativa vinculada a peça + mesa
+
+## 📋 Histórico Pessoal
+- [ ] Ver produções do dia
+- [ ] Ver produções da semana
+- [ ] Badge: ✅ sincronizado / ⏳ pendente / 🔴 erro
+- [ ] Filtro por peça
+- [ ] Filtro por mesa
+- [ ] Filtro por status (boa/ruim/em dúvida)
+- [ ] Pull to refresh
+
+## ⚙️ Configurações
+- [ ] Trocar PIN
+- [ ] Ativar/desativar biometria (fase 2)
+- [ ] Selecionar idioma (ES/PT/CA)
+- [ ] Ver informações do app (versão, build)
+
+## 📶 Offline-First
+- [ ] Funcionar 100% sem internet
+- [ ] Gravar tudo no IndexedDB local
+- [ ] Fila de sync automática
+- [ ] Badge de registros pendentes
+- [ ] Sync automático quando volta rede
+- [ ] Resolução de conflitos (sync_id idempotente)
+
+---
+
+# 🖥️ APP ADMIN (Desktop Web)
+
+## 🔐 Autenticação
+- [ ] Login com email + senha
+- [ ] 2FA opcional (fase 2)
+- [ ] Sessão persistente
+- [ ] Logout
+
+## 📊 Dashboard Principal
+- [ ] Cards: Produção agora, OEE hoje, Paradas ativas, Operários online
+- [ ] Gráfico OEE (linha por hora)
+- [ ] Comparativo com ontem/semana passada
+- [ ] Drill-down por célula/mesa
+- [ ] Atualização em tempo real (Realtime)
+
+## 📈 Dashboards Detalhados
+- [ ] Produção por período (hora/dia/semana/mês)
+- [ ] OEE completo (Disponibilidade × Performance × Qualidade)
+- [ ] Defeitos por peça
+- [ ] Defeitos por mesa
+- [ ] Defeitos por operário
+- [ ] Comparativo entre turnos
+- [ ] Tendências (gráficos de linha)
+
+## 👥 Gestão de Pessoas
+- [ ] CRUD de operários (criar, editar, desativar)
+- [ ] CRUD de soldadores
+- [ ] CRUD de encarregados
+- [ ] CRUD de supervisores (fase 2)
+- [ ] Definir matrícula + PIN
+- [ ] Reset de PIN
+- [ ] Atribuir turno
+- [ ] Atribuir mesa
+- [ ] Ver histórico de produção por pessoa
+
+## 📦 Gestão de Peças
+- [ ] Ver todas as peças criadas
+- [ ] Criar peça manualmente
+- [ ] Editar peça
+- [ ] Definir meta total
+- [ ] Definir prazo
+- [ ] Ver progresso (feitas/total)
+- [ ] Ver histórico completo da peça
+- [ ] Desativar peça
+
+## 🛠️ Gestão de Utillajes
+- [ ] Ver todos os utillajes
+- [ ] Criar utillaje
+- [ ] Editar utillaje
+- [ ] Vincular a peça
+- [ ] Status: criando / pronto / quebrado
+- [ ] Ver histórico de manutenção
+- [ ] Ver histórico de uso
+
+## 🏭 Gestão de Mesas
+- [ ] Ver todas as mesas
+- [ ] Tipo: fixa ou giratória
+- [ ] Robô vinculado
+- [ ] Status: livre / ocupada / parada / manutenção
+- [ ] Operário atual
+- [ ] Peça atual
+- [ ] Parar mesa
+- [ ] Retomar mesa
+- [ ] Trocar peça da mesa
+- [ ] Trocar utillaje da mesa
+
+## ⚠️ Gestão de Defeitos
+- [ ] Ver galeria de defeitos (fotos)
+- [ ] Filtrar por peça
+- [ ] Filtrar por motivo
+- [ ] Filtrar por operário
+- [ ] Filtrar por data
+- [ ] Analisar defeito (marcar válido/falso positivo)
+- [ ] Ver análise do soldador
+- [ ] Estatísticas de defeitos
+
+## 📋 Gestão de Ações
+- [ ] Ver todas as ações abertas
+- [ ] Filtrar por tipo
+- [ ] Filtrar por operário
+- [ ] Marcar como resolvida
+- [ ] Reatribuir pra outra pessoa
+
+## 📅 Agendamento
+- [ ] Agendar produção semanal
+- [ ] Definir: qual mesa, qual peça, quem
+- [ ] Copiar semana anterior
+- [ ] Visualizar em calendário
+
+## ⭐ Prioridades
+- [ ] Definir prioridade de peças
+- [ ] Ordem de produção (1, 2, 3...)
+- [ ] Badge visual pro operário
+- [ ] Reordenar (subir/descer)
+
+## 📋 Pedidos
+- [ ] Criar pedido pra funcionário
+- [ ] Definir prioridade (urgente/normal/baixa)
+- [ ] Designar pessoa específica ou "qualquer um"
+- [ ] Acompanhar status (pendente/aceito/fazendo/feito)
+- [ ] Cancelar pedido
+
+## ✅ Checklists
+- [ ] Criar checklist customizável
+- [ ] Itens de checklist
+- [ ] Marcar itens como feitos
+- [ ] Só finalizar turno quando checklist completo
+
+## 📝 Encerramento de Turno
+- [ ] Resumo automático (produção, defeitos, paradas)
+- [ ] Adicionar observações
+- [ ] Assinatura digital
+- [ ] Gerar PDF
+- [ ] Arquivar
+
+## 📊 Relatórios
+- [ ] Produção por período
+- [ ] Produção por operário
+- [ ] Produção por peça
+- [ ] Produção por mesa
+- [ ] Defeitos por período
+- [ ] OEE por período
+- [ ] Comparativo de turnos
+- [ ] Exportar CSV
+- [ ] Exportar PDF
+
+## 🔔 Alertas e Notificações
+- [ ] Configurar thresholds (parada > X min)
+- [ ] Configurar alertas de prazo
+- [ ] Configurar alertas de meta
+- [ ] Receber notificações em tempo real
+- [ ] Integração WhatsApp (fase 2)
+
+## 💬 Mensagens
+- [ ] Enviar mensagem individual
+- [ ] Enviar mensagem pra grupo
+- [ ] Enviar mensagem pra todos
+- [ ] Receber mensagens
+- [ ] Histórico de mensagens
+- [ ] Notificações de não-lidas
+
+## ⚡ Ações Rápidas
+- [ ] Parar todas as mesas
+- [ ] Retomar todas as mesas
+- [ ] Criar alerta geral
+- [ ] Enviar aviso urgente
+
+## 📜 Histórico
+- [ ] Log de todas as decisões
+- [ ] Quem fez o quê, quando
+- [ ] Filtrar por data
+- [ ] Filtrar por pessoa
+- [ ] Exportar
+
+## ⚙️ Configurações
+- [ ] Dados da factory
+- [ ] Turnos (horários)
+- [ ] Motivos de parada
+- [ ] Motivos de defeito
+- [ ] Mesas
+- [ ] Robôs
+- [ ] Usuários e permissões
+
+---
+
+# 🔧 APP SOLDADOR (Mobile)
+
+## 🔐 Autenticação
+- [ ] Login com matrícula + PIN
+- [ ] Papel SOLDADOR fixo
+
+## ➕ Criar Peça
+- [ ] Foto da peça (obrigatória)
+- [ ] Nome da peça (obrigatório)
+- [ ] Anexar projeto (PDF/fotos) — opcional
+- [ ] Definir meta total (ex: 8000)
+- [ ] Detalhes (opcional)
+- [ ] Autonomia total — cria e já vale
+
+## 🛠️ Criar Utillaje
+- [ ] Foto do utillaje (se pronto)
+- [ ] Vincular a peça (se não existir, cria na hora)
+- [ ] Status: "criando" (sem foto) ou "pronto"
+- [ ] Anexar projeto (opcional)
+- [ ] Aparece no feed: "Soldador está criando utillaje pra X"
+
+## 🔧 Produzir Manual
+- [ ] Escolher peça da biblioteca
+- [ ] Registrar quantidade
+- [ ] Marcar: boa ou ruim
+- [ ] Foto (opcional)
+- [ ] Sem timer — turno livre
+- [ ] Vai pra biblioteca compartilhada
+
+## 🔍 Analisar Dúvidas
+- [ ] Ver lista de peças "em dúvida"
+- [ ] Ver foto do operário
+- [ ] Ver motivo marcado
+- [ ] Ver quem marcou, mesa, hora
+- [ ] Decisão: ✅ boa / ❌ ruim / 🔧 reparada
+- [ ] Sem foto obrigatória — confiança
+- [ ] Se "reparada" → vai pras boas com badge
+
+## 📚 Biblioteca Compartilhada
+- [ ] Ver todas as peças
+- [ ] Ver histórico completo
+- [ ] Quem criou, quando
+- [ ] Quantas foram feitas
+- [ ] Por quem
+- [ ] Em qual mesa
+- [ ] Fotos
+
+## 📋 Feed de Atividade
+- [ ] Ver tudo em tempo real
+- [ ] Produções
+- [ ] Defeitos
+- [ ] Ações
+- [ ] Criações de peça/utillaje
+- [ ] Análises
+
+## 📊 Dashboards
+- [ ] Ver tudo que Admin vê
+- [ ] Produção
+- [ ] OEE
+- [ ] Metas
+- [ ] Relatórios
+
+## ⚠️ Criar Ações
+- [ ] Máquina parada
+- [ ] Consertando
+- [ ] Outros
+
+---
+
+# ⭐ APP ENCARREGADO (Desktop — permissão fixa)
+
+## 📊 Visualização (tudo)
+- [ ] Dashboards completos (igual owner)
+- [ ] Feed de atividade em tempo real
+- [ ] Status das mesas (quem, qual peça, qual robô)
+- [ ] Biblioteca de peças
+- [ ] Galeria de defeitos
+- [ ] Relatórios
+
+## ⚡ Ações Diretas
+- [ ] Parar mesa
+- [ ] Retomar mesa
+- [ ] Trocar peça da mesa
+- [ ] Trocar utillaje da mesa
+- [ ] Reatribuir operário
+- [ ] Definir prazo
+- [ ] Ajustar meta
+
+## 📋 Pedidos Abertos
+- [ ] Criar pedido pra funcionário
+- [ ] Prioridade: urgente/normal/baixa
+- [ ] Designar pessoa ou "qualquer"
+- [ ] Acompanhar status
+- [ ] Cancelar
+
+## ⭐ Prioridades
+- [ ] Definir ordem de produção das peças
+- [ ] Badge visual pro operário
+- [ ] Reordenar
+
+## 📅 Agendamento
+- [ ] Agendar semana
+- [ ] Qual mesa, qual peça, quem
+- [ ] Copiar semana
+
+## ✅ Checklist
+- [ ] Criar checklist customizável
+- [ ] Marcar itens
+- [ ] Finalizar turno só quando completo
+
+## 📝 Encerramento
+- [ ] Resumo automático
+- [ ] Observações
+- [ ] Assinatura digital
+- [ ] PDF
+
+## 📈 Previsão
+- [ ] Meta vs velocidade atual
+- [ ] Dias restantes
+- [ ] Alerta de prazo apertado
+
+## 📊 Comparativos
+- [ ] Entre turnos
+- [ ] Entre operários
+- [ ] Entre peças
+
+## 💡 Sugestões
+- [ ] Troca de mesa
+- [ ] Prioridade
+- [ ] Realocação
+
+## 🎬 Modo Visita
+- [ ] Tela limpa pra apresentação
+- [ ] Sem dados sensíveis
+
+## 📱 WhatsApp
+- [ ] Alertas importantes no WhatsApp
+
+## 🎤 Notas de Voz
+- [ ] Áudio nas mensagens
+
+## 📜 Histórico
+- [ ] Log de decisões
+- [ ] Exportar
+
+---
+
+# 🏭 SISTEMA / BACKEND
+
+## 🗄️ Banco de Dados (20+ tabelas)
+- [ ] factories (multi-factory)
+- [ ] profiles (usuários)
+- [ ] operators (operários)
+- [ ] cells (células)
+- [ ] devices (dispositivos)
+- [ ] shifts (turnos)
+- [ ] operator_shifts (vínculo)
+- [ ] production_records (produção)
+- [ ] downtimes (paradas)
+- [ ] downtime_reasons (motivos)
+- [ ] access_logs (auditoria)
+- [ ] tables (mesas)
+- [ ] production_defects (defeitos)
+- [ ] problem_reasons (motivos de defeito)
+- [ ] pieces (peças)
+- [ ] utillajes (utillajes)
+- [ ] manual_productions (produção manual)
+- [ ] doubt_analyses (análises)
+- [ ] actions (ações)
+- [ ] time_estimates (estimativas)
+- [ ] requests (pedidos)
+- [ ] piece_priorities (prioridades)
+- [ ] production_schedule (agendamento)
+- [ ] checklists (checklists)
+- [ ] shift_signatures (assinaturas)
+- [ ] suggestions (sugestões)
+- [ ] decision_log (histórico)
+
+## 🔐 Segurança
+- [ ] RLS em todas as tabelas
+- [ ] JWT com claims custom
+- [ ] bcrypt pra PIN
+- [ ] Rate limiting
+- [ ] Audit log
+- [ ] Bucket privado pra fotos
+- [ ] URL assinada (24h)
+
+## 🔄 Realtime
+- [ ] postgres_changes
+- [ ] Canal production
+- [ ] Canal downtimes
+- [ ] Canal defects
+- [ ] Canal actions
+- [ ] Broadcast events
+
+## 📶 Sync Offline
+- [ ] IndexedDB (Dexie.js)
+- [ ] sync_queue
+- [ ] sync_id UUID (idempotência)
+- [ ] Background Sync API
+- [ ] Retry com exponential backoff
+- [ ] Resolução de conflitos
+
+## 🌐 API (15+ endpoints)
+- [ ] POST /login-operator
+- [ ] POST /register-production
+- [ ] POST /sync-batch
+- [ ] GET /calculate-oee
+- [ ] POST /register-downtime
+- [ ] POST /close-downtime
+- [ ] POST /register-defect
+- [ ] GET /smart-shortcuts
+- [ ] GET /problem-reasons
+- [ ] POST /create-piece
+- [ ] POST /create-utillaje
+- [ ] POST /manual-production
+- [ ] POST /analyze-doubt
+- [ ] POST /create-action
+- [ ] POST /time-estimate
+- [ ] POST /create-request
+- [ ] POST /set-piece-priority
+- [ ] POST /schedule-production
+- [ ] POST /sign-shift
+
+## 🌍 i18n
+- [ ] Espanhol (padrão)
+- [ ] Português
+- [ ] Catalão
+
+## 📱 PWA
+- [ ] Manifest.json
+- [ ] Service Worker
+- [ ] Cache strategy
+- [ ] Install prompt
+- [ ] Offline fallback
+
+---
+
+# 👥 PAPÉIS E PERMISSÕES
+
+| Papel | Ver tudo | Administrar | Produzir | Analisar |
+|---|---|---|---|---|
+| OWNER | ✅ | ✅ | ❌ | ✅ |
+| ENCARREGADO | ✅ | ✅ | ❌ | ✅ |
+| SUPERVISOR | ✅ (turno) | ❌ | ❌ | ✅ |
+| SOLDADOR | ✅ | ❌ | ✅ (manual) | ✅ |
+| OPERARIO | ❌ (só seu) | ❌ | ✅ (máquina) | ❌ |
+| PARCEIRO | ❌ (só seu) | ❌ | ✅ (especial) | ❌ |
+
+---
+
+# 📊 MÉTRICAS E RELATÓRIOS
+
+- [ ] OEE (Disponibilidade × Performance × Qualidade)
+- [ ] Produção por hora/dia/semana/mês
+- [ ] Produção por operário
+- [ ] Produção por peça
+- [ ] Produção por mesa
+- [ ] Defeitos por peça
+- [ ] Defeitos por motivo
+- [ ] Defeitos por operário
+- [ ] Tempo médio de produção
+- [ ] Tempo de parada
+- [ ] Velocidade de produção
+- [ ] Meta vs realizado
+- [ ] Previsão de conclusão
+- [ ] Comparativo de turnos
+
+---
+
+# 🔮 FASE 2 (futuro)
+
+- [ ] Integração FANUC (PLC)
+- [ ] Notificações push
+- [ ] Papel SOLDADOR completo
+- [ ] Análise de defeitos por IA
+- [ ] Relatórios avançados com ML
+- [ ] Tema escuro
+- [ ] App nativo (Capacitor)
+- [ ] API pública / webhooks
+
+---
+
+# ✅ CHECKLIST FINAL
+
+- [ ] Todas as funcionalidades documentadas
+- [ ] Schema completo
+- [ ] API completa
+- [ ] Telas desenhadas
+- [ ] Permissões definidas
+- [ ] Fluxos mapeados
+- [ ] Regras de negócio claras
+- [ ] Critérios de aceite definidos
+
+---
+
+**TOTAL ESTIMADO: 200+ funcionalidades**
+
+**Próximo passo:** Owner revisa e aprova → swarm começa a implementar
