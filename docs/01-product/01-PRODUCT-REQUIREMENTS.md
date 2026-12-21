@@ -193,6 +193,26 @@ Sistema completo de gestão de produção para solda robotizada FANUC, com rastr
 | FR-ACAO-005 | Ação vai pro feed de atividade em tempo real | Must |
 | FR-ACAO-006 | Peça não fica indisponível, mas fica marcada que teve problema | Must |
 
+### FR-ENC — App do Encarregado
+
+| ID | Requisito | Prioridade |
+|---|---|---|
+| FR-ENC-001 | Ver tudo que owner vê (dashboards, feed, biblioteca) | Must |
+| FR-ENC-002 | Ações diretas: parar mesa, trocar peça, trocar utillaje | Must |
+| FR-ENC-003 | Criar pedidos abertos pra funcionários (urgente/normal/baixa) | Must |
+| FR-ENC-004 | Definir prioridade de peças (ordem de produção) | Must |
+| FR-ENC-005 | Peças com prioridade aparecem com badge pro operário | Must |
+| FR-ENC-006 | Agendamento semanal de produção (qual mesa, qual peça, quem) | Should |
+| FR-ENC-007 | Checklist de qualidade customizável | Should |
+| FR-ENC-008 | Assinatura digital de turno (com resumo automático) | Should |
+| FR-ENC-009 | Previsão de demanda (meta vs velocidade atual vs prazo) | Must |
+| FR-ENC-010 | Comparativo entre turnos | Should |
+| FR-ENC-011 | Sugestões automáticas do sistema | Could |
+| FR-ENC-012 | Modo "visita" (tela limpa pra apresentação) | Could |
+| FR-ENC-013 | Integração WhatsApp/Telegram pra alertas | Could |
+| FR-ENC-014 | Notas de voz nas mensagens | Could |
+| FR-ENC-015 | Histórico de decisões (log de tudo que ele fez) | Must |
+
 ### FR-ROLE — Novos Papéis (FASE 2, não implementar v1)
 
 | ID | Requisito | Prioridade |
