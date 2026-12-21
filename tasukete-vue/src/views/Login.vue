@@ -191,7 +191,20 @@
     <div v-if="toast.mostrar" class="toast">
       {{ toast.mensagem }}
     </div>
-  </div>
+      <!-- MODAL BIOMETRIA (decreto: Face ID como senha) -->
+    <div v-if="mostrarModalBio" class="modal-bio-overlay">
+      <div class="modal-bio">
+        <Fingerprint :size="48" class="modal-bio-icon" />
+        <h3>Entrar com biometria?</h3>
+        <p>Ative Face ID ou digital para usar como senha nos próximos acessos. Mais rápido e seguro.</p>
+        <div class="modal-bio-acoes">
+          <button @click="habilitarBiometriaAgora" class="modal-bio-btn primary">Habilitar agora</button>
+          <button @click="pularBiometria(false)" class="modal-bio-btn secondary">Agora não</button>
+          <button @click="pularBiometria(true)" class="modal-bio-btn link">Não perguntar novamente</button>
+        </div>
+      </div>
+    </div>
+</div>
 
 </template>
 
@@ -204,7 +217,7 @@ import FanucLogo from '../components/FanucLogo.vue'
 import { useDispositivosStore } from '../stores/dispositivos'
 import DeviceIcon from '../components/DeviceIcon.vue'
 import { Battery, Check, RefreshCw, Zap, Fingerprint, Clock } from 'lucide-vue-next'
-import { autenticarBiometria } from '../lib/webauthn'
+import { autenticarBiometria, registrarBiometria } from '../lib/webauthn'
 import { supabase } from '../lib/supabase'
 
 const router = useRouter()
@@ -351,7 +364,7 @@ const fazerLogin = async () => {
         await dispositivos.autorizarDispositivo(user.id, info, 'Owner (auto)')
       }
       await dispositivos.registrarAcesso(info.deviceId)
-      await entrar(user)
+      await decidirEntrada(user)
       return
     }
 
@@ -375,9 +388,9 @@ const fazerLogin = async () => {
       return
     }
 
-    // 5) Dispositivo aprovado: registra e entra
+    // 5) Dispositivo aprovado: registra e decide entrada (biometria como senha)
     await dispositivos.registrarAcesso(info.deviceId)
-    await entrar(user)
+    await decidirEntrada(user)
   } catch (e) {
     console.error('[LOGIN ERRO]', e)
     erro.value = traduzirErro(e)
@@ -406,6 +419,8 @@ const cancelarSolicitacao = () => {
 const loadingBio = ref(false)
 const webauthnDisponivel = ref(false)
 const temBiometria = ref(localStorage.getItem('tasukete_webauthn_cred') !== null)
+const mostrarModalBio = ref(false)
+const usuarioLogado = ref(null)
 const toast = ref({ mostrar: false, mensagem: '', tipo: '' })
 
 const mostrarToast = (msg, tipo = 'ok') => {
@@ -424,26 +439,69 @@ const verificarWebAuthn = async () => {
 }
 
 const loginComBiometria = async () => {
+  // FACE ID COMO SENHA: biometria validada = senha correta → entra
   loadingBio.value = true
   try {
-    const resultado = await autenticarBiometria()
-    if (resultado?.userId) {
-      const { data: user } = await supabase
-        .from('usuarios')
-        .select('*')
-        .eq('id', resultado.userId)
-        .single()
-      if (user) {
-        await entrar(user)
-        return
-      }
-    }
-    mostrarToast('Face ID não reconhecido', 'erro')
+    await autenticarBiometria()
+    await finalizarEntrada()
   } catch (e) {
-    mostrarToast('Face ID falhou', 'erro')
+    mostrarToast('Face ID não reconhecido. Tente novamente.', 'erro')
   } finally {
     loadingBio.value = false
   }
+}
+
+const finalizarEntrada = async () => {
+  if (!usuarioLogado.value) return
+  await entrar(usuarioLogado.value)
+}
+
+// ===== DECRETO: FACE ID COMO SENHA =====
+// Matrícula primeiro → biometria como senha depois
+const decidirEntrada = async (user) => {
+  usuarioLogado.value = user
+
+  // Já tem biometria registrada → Face ID é a senha
+  if (temBiometria.value) {
+    await loginComBiometria()
+    return
+  }
+
+  // Não tem biometria: respeita "não perguntar novamente"
+  if (localStorage.getItem('tasukete_skip_bio') === '1') {
+    await finalizarEntrada()
+    return
+  }
+
+  // Primeira vez (ou reabilitado nas configs) → modal "Habilitar?"
+  loading.value = false
+  mostrarModalBio.value = true
+}
+
+const habilitarBiometriaAgora = async () => {
+  if (!usuarioLogado.value) return
+  try {
+    await registrarBiometria(
+      usuarioLogado.value.id,
+      String(usuarioLogado.value.matricula),
+      usuarioLogado.value.nome
+    )
+    temBiometria.value = true
+    localStorage.removeItem('tasukete_skip_bio')
+    mostrarModalBio.value = false
+    mostrarToast('Biometria ativada!')
+    await finalizarEntrada()
+  } catch (e) {
+    mostrarToast('Dispositivo não suportou a ativação. Entrando sem biometria.', 'erro')
+    mostrarModalBio.value = false
+    await finalizarEntrada()
+  }
+}
+
+const pularBiometria = async (lembrar) => {
+  if (lembrar) localStorage.setItem('tasukete_skip_bio', '1')
+  mostrarModalBio.value = false
+  await finalizarEntrada()
 }
 
 onMounted(async () => {
@@ -865,6 +923,71 @@ onMounted(async () => {
 @keyframes slideUp {
   from { transform: translateY(20px); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
+}
+
+
+/* MODAL BIOMETRIA */
+.modal-bio-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.7);
+  z-index: 400;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.modal-bio {
+  background: var(--card, #fff);
+  border-radius: 20px;
+  padding: 28px 24px;
+  max-width: 380px;
+  width: 100%;
+  text-align: center;
+}
+.modal-bio-icon {
+  color: #ff6b35;
+  margin-bottom: 14px;
+}
+.modal-bio h3 {
+  margin: 0 0 10px;
+  font-size: 19px;
+}
+.modal-bio p {
+  margin: 0 0 20px;
+  color: var(--mut, #6b7280);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.modal-bio-acoes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.modal-bio-btn {
+  padding: 14px;
+  border-radius: 12px;
+  border: none;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  width: 100%;
+}
+.modal-bio-btn.primary {
+  background: #ff6b35;
+  color: #fff;
+}
+.modal-bio-btn.secondary {
+  background: transparent;
+  border: 1px solid var(--border, #e5e7eb);
+  color: var(--txt, #1a1a2e);
+}
+.modal-bio-btn.link {
+  background: none;
+  color: var(--mut, #6b7280);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 8px;
 }
 
 </style>
