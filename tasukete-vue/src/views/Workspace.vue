@@ -221,114 +221,16 @@
         </section>
 
         <!-- DISPOSITIVOS -->
-                <section v-if="secaoAtiva === 'dispositivos'" class="section">
-          <!-- SOLICITAÇÕES PENDENTES -->
-          <div class="card" v-if="solicitacoesPendentes.length > 0">
-            <div class="card-header">
-              <h3>Solicitações Pendentes ({{ solicitacoesPendentes.length }})</h3>
-            </div>
-            <div class="solicitacoes-lista">
-              <div v-for="sol in solicitacoesPendentes" :key="sol.id" class="solicitacao-item">
-                <div class="sol-icon" :class="sol.tipo">
-                  <Smartphone v-if="sol.tipo === 'novo'" :size="24" />
-                  <RefreshCw v-else-if="sol.tipo === 'troca'" :size="24" />
-                  <Unlock v-else :size="24" />
-                </div>
-                <div class="sol-info">
-                  <strong>{{ sol.tipo === 'novo' ? 'Novo dispositivo' : sol.tipo === 'troca' ? 'Troca de dispositivo' : 'Solicitação de desbloqueio' }}</strong>
-                  <span class="sol-usuario">{{ getNomeUsuario(sol.user_id) }}</span>
-                  <span class="sol-hardware">{{ sol.hardware }}</span>
-                  <span class="sol-ip">IP: {{ sol.ip }}</span>
-                  <span v-if="sol.mensagem" class="sol-msg">"{{ sol.mensagem }}"</span>
-                  <span class="sol-data">{{ formatarData(sol.criado_em) }}</span>
-                </div>
-                <div class="sol-acoes">
-                  <button @click="aceitarSolicitacao(sol.id)" class="btn-success-sm">Aceitar</button>
-                  <button @click="abrirModalRecusar(sol.id)" class="btn-danger-sm">Recusar</button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- DISPOSITIVOS AUTORIZADOS -->
-          <div class="card">
-            <div class="card-header">
-              <h3>Dispositivos Autorizados ({{ dispositivosAutorizados.length }})</h3>
-            </div>
-            <div class="dispositivos-lista">
-              <div v-if="dispositivosAutorizados.length === 0" class="empty-state">
-                Nenhum dispositivo autorizado
-              </div>
-              <div v-for="d in dispositivosAutorizados" :key="d.id" class="disp-item">
-                <div class="disp-icon">
-                  <Smartphone :size="32" />
-                </div>
-                <div class="disp-info">
-                  <strong>{{ d.nome || 'Dispositivo' }}</strong>
-                  <span class="disp-usuario">{{ getNomeUsuario(d.user_id) }}</span>
-                  <span class="disp-detail">IP: {{ d.ip }}</span>
-                  <span class="disp-detail">FP: {{ d.fingerprint?.slice(0, 16) }}...</span>
-                  <span class="disp-detail">{{ d.hardware }}</span>
-                  <span class="disp-detail">Último acesso: {{ formatarData(d.autorizado_em) }}</span>
-                </div>
-                <div class="disp-acoes">
-                  <button @click="abrirModalEditarDispositivo(d)" class="btn-icon" title="Editar"><Edit2 :size="16" /></button>
-                  <button @click="abrirModalBloquear(d.id)" class="btn-warning-sm">Bloquear</button>
-                  <button @click="removerDispositivo(d.id)" class="btn-icon danger"><Trash2 :size="16" /></button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- DISPOSITIVOS BLOQUEADOS -->
-          <div class="card" v-if="dispositivosBloqueados.length > 0">
-            <div class="card-header">
-              <h3>Bloqueados ({{ dispositivosBloqueados.length }})</h3>
-            </div>
-            <div class="dispositivos-lista">
-              <div v-for="d in dispositivosBloqueados" :key="d.id" class="disp-item bloqueado">
-                <div class="disp-icon bloqueado">
-                  <Smartphone :size="32" />
-                </div>
-                <div class="disp-info">
-                  <strong>{{ d.nome || 'Dispositivo' }}</strong>
-                  <span class="disp-usuario">{{ getNomeUsuario(d.user_id) }}</span>
-                  <span class="disp-detail">IP: {{ d.ip }}</span>
-                  <span class="disp-motivo">Motivo: {{ d.motivo_bloqueio }}</span>
-                  <span class="disp-detail">Bloqueado em: {{ formatarData(d.bloqueado_em) }}</span>
-                </div>
-                <div class="disp-acoes">
-                  <button @click="desbloquearDispositivo(d.id)" class="btn-success-sm">Desbloquear</button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- MODAL BLOQUEAR -->
-          <div v-if="modalBloquear.aberto" class="modal-overlay" @click="modalBloquear.aberto = false">
-            <div class="modal" @click.stop>
-              <h3>Bloquear Dispositivo</h3>
-              <p>Motivo do bloqueio (opcional):</p>
-              <textarea v-model="modalBloquear.motivo" rows="3" placeholder="Ex: Perda do aparelho, suspeita de acesso não autorizado..."></textarea>
-              <div class="modal-acoes">
-                <button @click="modalBloquear.aberto = false" class="btn-secondary">Cancelar</button>
-                <button @click="confirmarBloquear" class="btn-danger">Bloquear</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- MODAL RECUSAR -->
-          <div v-if="modalRecusar.aberto" class="modal-overlay" @click="modalRecusar.aberto = false">
-            <div class="modal" @click.stop>
-              <h3>Recusar Solicitação</h3>
-              <p>Mensagem para o usuário (opcional):</p>
-              <textarea v-model="modalRecusar.mensagem" rows="3" placeholder="Ex: Por favor, vá até o escritório para verificação..."></textarea>
-              <div class="modal-acoes">
-                <button @click="modalRecusar.aberto = false" class="btn-secondary">Cancelar</button>
-                <button @click="confirmarRecusar" class="btn-danger">Recusar</button>
-              </div>
-            </div>
-          </div>
+                <section v-if="secaoAtiva === 'dispositivos'">
+          <DispositivosView 
+            :equipe="equipe"
+            @aceitar="aceitarSolicitacao"
+            @recusar="abrirModalRecusar"
+            @editar="abrirModalEditarDispositivo"
+            @bloquear="abrirModalBloquear"
+            @desbloquear="desbloquearDispositivo"
+            @remover="removerDispositivo"
+          />
         </section>
 
         <!-- LOGS -->
@@ -656,82 +558,8 @@
         </section>
 
         <!-- RELATÓRIOS -->
-        <section v-if="secaoAtiva === 'relatorios'" class="section">
-          <!-- FILTROS -->
-          <div class="filtro-periodo">
-            <button @click="periodoRelatorio = 'hoje'" :class="{ active: periodoRelatorio === 'hoje' }">Hoje</button>
-            <button @click="periodoRelatorio = 'semana'" :class="{ active: periodoRelatorio === 'semana' }">7 dias</button>
-            <button @click="periodoRelatorio = 'mes'" :class="{ active: periodoRelatorio === 'mes' }">30 dias</button>
-            <button @click="periodoRelatorio = 'trimestre'" :class="{ active: periodoRelatorio === 'trimestre' }">90 dias</button>
-          </div>
-
-          <!-- TOTAIS -->
-          <div class="stats-grid">
-            <div class="stat-card"><span class="stat-label">Total</span><span class="stat-value">{{ dadosRelatorio.totais.total }}</span></div>
-            <div class="stat-card"><span class="stat-label">Boas</span><span class="stat-value green">{{ dadosRelatorio.totais.boas }}</span></div>
-            <div class="stat-card"><span class="stat-label">Defeitos</span><span class="stat-value red">{{ dadosRelatorio.totais.defeitos }}</span></div>
-            <div class="stat-card"><span class="stat-label">Qualidade</span><span class="stat-value" :class="dadosRelatorio.totais.qualidade >= 95 ? 'green' : 'yellow'">{{ dadosRelatorio.totais.qualidade }}%</span></div>
-          </div>
-
-          <!-- GRÁFICO -->
-          <div class="card">
-            <h3>Produção por Dia</h3>
-            <div class="relatorio-grafico">
-              <div v-if="graficoRelatorio.length === 0" style="text-align:center;color:var(--mut);padding:40px;font-size:14px">
-                Sem dados no período
-              </div>
-              <div v-else class="relatorio-barras">
-                <div v-for="(d, i) in graficoRelatorio" :key="i" class="relatorio-bar-col">
-                  <div class="relatorio-bar" :style="{height: d.altura + '%'}">
-                    <span class="relatorio-bar-val">{{ d.total }}</span>
-                  </div>
-                  <span class="relatorio-bar-dia">{{ d.dia }}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- POR USUÁRIO -->
-          <div class="card">
-            <h3>Por Operário</h3>
-            <div class="relatorio-tabela">
-              <div class="relatorio-row relatorio-header">
-                <span>Nome</span>
-                <span>Boas</span>
-                <span>Defeitos</span>
-                <span>Total</span>
-                <span>Qualidade</span>
-              </div>
-              <div v-for="u in dadosRelatorio.porUsuario" :key="u.id" class="relatorio-row">
-                <span>{{ u.nome }}</span>
-                <span class="green">{{ u.boas }}</span>
-                <span class="red">{{ u.defeitos }}</span>
-                <span>{{ u.total }}</span>
-                <span>{{ u.boas + u.defeitos > 0 ? Math.round((u.boas / (u.boas + u.defeitos)) * 100) : 100 }}%</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- POR PEÇA -->
-          <div class="card">
-            <h3>Por Peça</h3>
-            <div class="relatorio-tabela">
-              <div class="relatorio-row relatorio-header">
-                <span>Peça</span>
-                <span>Boas</span>
-                <span>Defeitos</span>
-                <span>Total</span>
-                <span>Qualidade</span>
-              </div>
-              <div v-for="p in dadosRelatorio.porPeca" :key="p.peca" class="relatorio-row">
-                <span>{{ p.peca }}</span>
-                <span class="green">{{ p.boas }}</span>
-                <span class="red">{{ p.defeitos }}</span>
-                <span>{{ p.total }}</span>
-                <span>{{ p.boas + p.defeitos > 0 ? Math.round((p.boas / (p.boas + p.defeitos)) * 100) : 100 }}%</span>
-              </div>
-            </div>
-          </div>
+        <section v-if="secaoAtiva === 'relatorios'">
+          <RelatoriosView :todos-registros="todosRegistros" />
         </section>
 
         <!-- DADOS -->
@@ -1069,6 +897,8 @@ import ProducaoView from '../components/ProducaoView.vue'
 import EquipeView from '../components/EquipeView.vue'
 import ChatView from '../components/ChatView.vue'
 import CalendarioView from '../components/CalendarioView.vue'
+import RelatoriosView from '../components/RelatoriosView.vue'
+import DispositivosView from '../components/DispositivosView.vue'
 import RobotSVG from '../components/RobotSVG.vue'
 import TeachPendantSVG from '../components/TeachPendantSVG.vue'
 import { supabase } from '../lib/supabase'
