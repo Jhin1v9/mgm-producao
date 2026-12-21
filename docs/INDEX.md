@@ -9,7 +9,7 @@
 
 | Se você é... | Comece por... |
 |---|---|
-| **Agente do swarm** | `AGENTS.md` (raiz) → `07-agent-swarm/` |
+| **Agente do swarm** | `AGENTS.md` (raiz) → `07-agent-swarm/09-QUICK-START.md` |
 | **Dev humano** | `README.md` (raiz) → `00-foundation/` |
 | **Owner (decisões)** | `DECISIONS-PENDING.md` → `00-foundation/01-PROJECT-DECISIONS.md` |
 | **Designer** | `02-experience/01-DESIGN-SYSTEM.md` |
@@ -97,7 +97,7 @@
 | [03-PERFORMANCE-RELIABILITY](06-quality/03-PERFORMANCE-RELIABILITY.md) | Metas de performance | Otimizar |
 | [04-ROADMAP](06-quality/04-ROADMAP.md) | Fases 0-4 | Planejar |
 
-## 07-agent-swarm — Agent Swarm
+## 07-agent-swarm — Agent Swarm (15 docs)
 
 | Doc | O que é | Quando ler |
 |---|---|---|
@@ -110,6 +110,12 @@
 | [06-DEFINITION-OF-DONE](07-agent-swarm/06-DEFINITION-OF-DONE.md) | DoD | Fechar tarefa |
 | [07-IMPLEMENTATION-PLAN](07-agent-swarm/07-IMPLEMENTATION-PLAN.md) | Fases 0-5 com tarefas | Próxima tarefa |
 | [08-AGENT-TASK-TEMPLATE](07-agent-swarm/08-AGENT-TASK-TEMPLATE.md) | Template de tarefa | Criar tarefa |
+| [09-QUICK-START](07-agent-swarm/09-QUICK-START.md) | Guia rápido de setup | PRIMEIRO DIA |
+| [10-TROUBLESHOOTING](07-agent-swarm/10-TROUBLESHOOTING.md) | Problemas comuns | Quando travar |
+| [11-FAQ](07-agent-swarm/11-FAQ.md) | Perguntas frequentes | Antes de perguntar |
+| [12-EXAMPLES](07-agent-swarm/12-EXAMPLES.md) | Código pronto copiar | Implementar |
+| [13-CODE-REVIEW-CHECKLIST](07-agent-swarm/13-CODE-REVIEW-CHECKLIST.md) | Checklist de revisão | Revisar PR |
+| [14-DATABASE-SEED](07-agent-swarm/14-DATABASE-SEED.md) | Seed data completo | Setup do banco |
 
 ---
 
@@ -130,8 +136,8 @@
 - [x] Dados/Segurança (7 docs)
 - [x] Operações (4 docs)
 - [x] Qualidade (4 docs)
-- [x] Agent Swarm (9 docs — incluindo MASTER-PROMPT)
+- [x] Agent Swarm (15 docs — incluindo MASTER-PROMPT, QUICK-START, TROUBLESHOOTING, FAQ, EXAMPLES, REVIEW, SEED)
 - [x] Raiz do docs/ (INDEX, DECISIONS-PENDING, CONFLICTS-RESOLUTION, GLOSSARY-ES, manifest)
 - [x] Raiz do repo (README, AGENTS, CONTRIBUTING, CHANGELOG, .env.example)
 
-**Total: 44 documentos + 5 arquivos de raiz + 5 arquivos de raiz do docs/ = 54 arquivos**
+**Total: 50 documentos + 5 arquivos de raiz + 5 arquivos de raiz do docs/ = 60 arquivos**
