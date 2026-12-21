@@ -97,6 +97,56 @@
       </div>
     </div>
 
+    <!-- MODAL PROBLEMA (DEFEITO/RETRABALHO) -->
+    <div v-if="modalProblema" class="op-modal-overlay" @click="modalProblema = false">
+      <div class="op-modal" @click.stop>
+        <h3>{{ tipoProblema === 'defeito' ? 'Defeito' : 'Retrabalho' }}</h3>
+
+        <!-- BIBLIOTECA DE PROBLEMAS -->
+        <div v-if="problemasStore.topProblemas.length > 0" class="op-biblioteca">
+          <span class="op-biblioteca-label">Problemas anteriores:</span>
+          <div class="op-biblioteca-lista">
+            <button 
+              v-for="p in problemasStore.topProblemas" 
+              :key="p.id"
+              @click="selecionarProblemaAnterior(p)"
+              class="op-problema-btn"
+              :class="{ active: problemaAnterior?.id === p.id }"
+            >
+              {{ p.descricao }} ({{ p.count }}x)
+            </button>
+          </div>
+        </div>
+
+        <!-- DESCRIÇÃO -->
+        <div class="op-field">
+          <label>Descrição do problema</label>
+          <textarea v-model="problemaDescricao" rows="2" placeholder="Ex: Fio enrolando no ponto 3"></textarea>
+        </div>
+
+        <!-- FOTO -->
+        <div class="op-field">
+          <label>Foto do problema</label>
+          <div class="op-foto-row">
+            <button @click="tirarFotoProblema" class="op-btn-foto-small" :class="{ 'has-photo': problemaFoto }">
+              <Camera :size="16" />
+              {{ problemaFoto ? 'OK' : 'Foto' }}
+            </button>
+            <input type="file" ref="problemaFileInput" @change="processarFotoProblema" accept="image/*" capture="environment" style="display:none">
+            <img v-if="problemaFoto" :src="problemaFoto" class="op-foto-preview-small">
+          </div>
+        </div>
+
+        <!-- AÇÕES -->
+        <div class="op-modal-acoes">
+          <button @click="modalProblema = false">Cancelar</button>
+          <button @click="confirmarProblema" class="op-btn-confirmar" :disabled="!problemaDescricao && !problemaAnterior">
+            Confirmar
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- MODAL PARADA -->
     <div v-if="modalParada" class="op-modal-overlay" @click="modalParada = false">
       <div class="op-modal" @click.stop>
@@ -130,17 +180,25 @@ import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { useProducaoStore } from '../stores/producao'
 import { useTurnosStore } from '../stores/turnos'
+import { useProblemasStore } from '../stores/problemas'
 import { LogOut, Check, X, RotateCcw, Camera, Pause, Users, Shield } from 'lucide-vue-next'
 
 const router = useRouter()
 const auth = useAuthStore()
 const producaoStore = useProducaoStore()
 const turnosStore = useTurnosStore()
+const problemasStore = useProblemasStore()
 
 const registrando = ref(false)
 const fotoPeca = ref(null)
 const fileInput = ref(null)
 const modalParada = ref(false)
+const modalProblema = ref(false)
+const tipoProblema = ref('') // 'defeito' ou 'retrabalho'
+const problemaDescricao = ref('')
+const problemaFoto = ref(null)
+const problemaFileInput = ref(null)
+const problemaAnterior = ref(null) // problema selecionado da biblioteca
 const motivoParada = ref('')
 const motivoOutro = ref('')
 const modoParceiro = ref(false)
@@ -184,34 +242,119 @@ const mostrarToast = (msg, tipo = 'ok') => {
 const registrar = async (tipo) => {
   if (registrando.value) return
 
-  // Optimistic UI
+  // BOA = 1 clique direto
+  if (tipo === 'boa') {
+    const temp = {
+      id: 'temp_' + Date.now(),
+      tipo,
+      peca_nome: 'Peça',
+      user_id: auth.user.id,
+      user_nome: auth.user.nome,
+      robo: 'MGM-1',
+      mesa: 'M1',
+      foto: fotoPeca.value,
+      dia: new Date().toISOString().slice(0, 10),
+      ts: Date.now(),
+      _pending: true
+    }
+
+    producaoStore.registros.unshift(temp)
+    mostrarToast('BOA')
+
+    try {
+      await producaoStore.registrarProducao(
+        tipo, 'Peça', auth.user.id, auth.user.nome, 'MGM-1', 'M1', '', fotoPeca.value
+      )
+      fotoPeca.value = null
+    } catch (e) {
+      const idx = producaoStore.registros.findIndex(r => r.id === temp.id)
+      if (idx > -1) producaoStore.registros.splice(idx, 1)
+      mostrarToast('Erro', 'erro')
+    }
+    return
+  }
+
+  // DEFEITO ou RETRABALHO = abre modal com biblioteca
+  tipoProblema.value = tipo
+  problemaDescricao.value = ''
+  problemaFoto.value = null
+  problemaAnterior.value = null
+  await problemasStore.carregarProblemas()
+  modalProblema.value = true
+}
+
+const confirmarProblema = async () => {
+  if (!problemaDescricao.value && !problemaAnterior.value) return
+
+  const descricao = problemaAnterior.value?.descricao || problemaDescricao.value
+  const foto = problemaAnterior.value?.foto || problemaFoto.value
+
+  // Se usou problema anterior, incrementa count
+  if (problemaAnterior.value) {
+    await problemasStore.registrarUso(problemaAnterior.value.id)
+  } else {
+    // Cria novo problema na biblioteca
+    await problemasStore.criarProblema(descricao, tipoProblema.value, foto)
+  }
+
+  // Registra produção
   const temp = {
     id: 'temp_' + Date.now(),
-    tipo,
+    tipo: tipoProblema.value,
     peca_nome: 'Peça',
     user_id: auth.user.id,
     user_nome: auth.user.nome,
     robo: 'MGM-1',
     mesa: 'M1',
-    foto: fotoPeca.value,
+    motivo: descricao,
+    foto: foto,
     dia: new Date().toISOString().slice(0, 10),
     ts: Date.now(),
     _pending: true
   }
 
   producaoStore.registros.unshift(temp)
-  mostrarToast(tipo.toUpperCase())
+  mostrarToast(tipoProblema.value.toUpperCase())
 
   try {
     await producaoStore.registrarProducao(
-      tipo, 'Peça', auth.user.id, auth.user.nome, 'MGM-1', 'M1', '', fotoPeca.value
+      tipoProblema.value, 'Peça', auth.user.id, auth.user.nome, 'MGM-1', 'M1', descricao, foto
     )
-    fotoPeca.value = null
   } catch (e) {
     const idx = producaoStore.registros.findIndex(r => r.id === temp.id)
     if (idx > -1) producaoStore.registros.splice(idx, 1)
     mostrarToast('Erro', 'erro')
   }
+
+  modalProblema.value = false
+}
+
+const selecionarProblemaAnterior = (problema) => {
+  problemaAnterior.value = problema
+  problemaDescricao.value = problema.descricao
+  problemaFoto.value = problema.foto
+}
+
+const tirarFotoProblema = () => problemaFileInput.value?.click()
+
+const processarFotoProblema = (e) => {
+  const file = e.target.files[0]
+  if (!file) return
+  const reader = new FileReader()
+  reader.onload = (ev) => {
+    const img = new Image()
+    img.onload = () => {
+      const canvas = document.createElement('canvas')
+      const scale = 800 / img.width
+      canvas.width = 800
+      canvas.height = img.height * scale
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
+      problemaFoto.value = canvas.toDataURL('image/jpeg', 0.7)
+    }
+    img.src = ev.target.result
+  }
+  reader.readAsDataURL(file)
+  e.target.value = ''
 }
 
 const tirarFoto = () => fileInput.value?.click()
@@ -324,4 +467,24 @@ onMounted(async () => {
 .op-toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 24px; font-size: 14px; font-weight: 600; color: white; z-index: 300; }
 .op-toast.ok { background: var(--green); }
 .op-toast.erro { background: var(--red); }
+
+/* MODAL PROBLEMA */
+.op-field { margin-bottom: 12px; }
+.op-field label { display: block; font-size: 12px; color: var(--mut); margin-bottom: 4px; }
+.op-field textarea { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--txt); font-size: 14px; resize: vertical; }
+
+.op-biblioteca { margin-bottom: 12px; }
+.op-biblioteca-label { display: block; font-size: 11px; color: var(--mut); margin-bottom: 6px; }
+.op-biblioteca-lista { display: flex; flex-wrap: wrap; gap: 6px; }
+.op-problema-btn { padding: 6px 12px; border-radius: 16px; border: 1px solid var(--border); background: var(--bg); color: var(--txt); font-size: 12px; cursor: pointer; }
+.op-problema-btn:hover { border-color: var(--orange); }
+.op-problema-btn.active { background: var(--orange); color: white; border-color: var(--orange); }
+
+.op-foto-row { display: flex; align-items: center; gap: 8px; }
+.op-btn-foto-small { display: flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--txt); font-size: 13px; cursor: pointer; }
+.op-btn-foto-small.has-photo { background: var(--green); color: white; border-color: var(--green); }
+.op-foto-preview-small { width: 40px; height: 40px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); }
+
+.op-modal-acoes button:disabled { opacity: 0.5; cursor: not-allowed; }
+
 </style>
