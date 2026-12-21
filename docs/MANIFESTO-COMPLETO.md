@@ -78,6 +78,14 @@
 - [ ] Cálculo automático: peças por dia (descontando almoço)
 - [ ] Salvar estimativa vinculada a peça + mesa
 
+## 🔄 Gerenciar Peças na Mesa
+- [ ] Adicionar peça à mesa (múltiplas peças simultâneas)
+- [ ] Remover peça da mesa
+- [ ] Tudo logado em ações recentes
+- [ ] Retomar peça interrompida na mesma sessão
+- [ ] Finalizar peça atual
+- [ ] Trocar peça da mesa
+
 ## 📋 Histórico Pessoal
 - [ ] Ver produções do dia
 - [ ] Ver produções da semana
