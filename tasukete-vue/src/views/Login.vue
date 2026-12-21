@@ -292,6 +292,8 @@ const traduzirErro = (e) => {
   return 'Algo deu errado: ' + msg.slice(0, 80)
 }
 
+console.log('BUILD_VERSION: 2026-12-21-2009')
+
 const fazerLogin = async () => {
   if (!matricula.value) return
 
