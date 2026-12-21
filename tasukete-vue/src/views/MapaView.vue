@@ -2,7 +2,7 @@
   <div class="mapa-app">
     <!-- HEADER -->
     <header class="mapa-header">
-      <h1>🏭 Mapa da Fábrica</h1>
+      <h1><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1M12 18h1M7 18h1"/></svg> Mapa da Fábrica</h1>
       <span class="mapa-tempo-real">
         <span class="pulse-dot"></span>
         Tempo real
@@ -49,9 +49,9 @@
             :size="40" 
             :active="true"
           />
-          <div v-else-if="mesa.status === 'lanche'" class="mapa-emoji">🍽️</div>
-          <div v-else-if="mesa.status === 'pausa'" class="mapa-emoji">⏸️</div>
-          <div v-else class="mapa-emoji">💤</div>
+          <div v-else-if="mesa.status === 'lanche'" class="mapa-emoji"><Coffee :size="16" /></div>
+          <div v-else-if="mesa.status === 'pausa'" class="mapa-emoji"><Pause :size="16" /></div>
+          <div v-else class="mapa-emoji"><Moon :size="16" /></div>
         </div>
 
         <!-- Info da mesa -->
@@ -59,13 +59,13 @@
           <strong>{{ mesa.nome }}</strong>
           <span class="mapa-status">{{ formatarStatus(mesa.status) }}</span>
           <span v-if="mesa.operario" class="mapa-operario">
-            👤 {{ mesa.operario.nome }}
+            <User :size="16" /> {{ mesa.operario.nome }}
           </span>
           <span v-if="mesa.peca" class="mapa-peca">
-            📦 {{ mesa.peca }}
+            <Package :size="16" /> {{ mesa.peca }}
           </span>
           <span v-if="mesa.robo" class="mapa-robo">
-            🤖 {{ mesa.robo }}
+            <RobotSVG :size="16" /> {{ mesa.robo }}
           </span>
         </div>
 
@@ -254,13 +254,13 @@ const contandoPausa = computed(() => mesas.value.filter(m => m.status === 'pausa
 // Formatação
 const formatarStatus = (status) => {
   const statusMap = {
-    'soldando': '🔥 Soldando',
-    'produzindo': '⚙️ Produzindo',
-    'ajustando': '🔧 Ajustando pontos',
-    'pausa': '⏸️ Pausa',
-    'lanche': '🍽️ Pausa pro lanche',
-    'offline': '💤 Offline',
-    'livre': '✅ Livre'
+    'soldando': '<Flame :size="16" /> Soldando',
+    'produzindo': '<Settings :size="16" /> Produzindo',
+    'ajustando': '<Wrench :size="16" /> Ajustando pontos',
+    'pausa': '<Pause :size="16" /> Pausa',
+    'lanche': '<Coffee :size="16" /> Pausa pro lanche',
+    'offline': '<Moon :size="16" /> Offline',
+    'livre': '<Check :size="16" /> Livre'
   }
   return statusMap[status] || status
 }
