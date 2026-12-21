@@ -306,7 +306,7 @@ const traduzirErro = (e) => {
   return 'Algo deu errado: ' + msg.slice(0, 80)
 }
 
-console.log('BUILD_VERSION: 2026-12-21-2009')
+console.log('BUILD_VERSION: 2026-12-21-1533')
 
 const fazerLogin = async () => {
   if (!matricula.value) return
@@ -363,7 +363,7 @@ const fazerLogin = async () => {
       if (!r.autorizado) {
         await dispositivos.autorizarDispositivo(user.id, info, 'Owner (auto)')
       }
-      await dispositivos.registrarAcesso(resultado?.dispositivo?.id || r2?.dispositivo?.id || r?.dispositivo?.id || '')
+      await dispositivos.registrarAcesso(r?.dispositivo?.id || '')
       await decidirEntrada(user)
       return
     }
@@ -389,7 +389,7 @@ const fazerLogin = async () => {
     }
 
     // 5) Dispositivo aprovado: registra e decide entrada (biometria como senha)
-    await dispositivos.registrarAcesso(resultado?.dispositivo?.id || r2?.dispositivo?.id || r?.dispositivo?.id || '')
+    await dispositivos.registrarAcesso(resultado?.dispositivo?.id || '')
     await decidirEntrada(user)
   } catch (e) {
     console.error('[LOGIN ERRO]', e)
