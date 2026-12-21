@@ -270,6 +270,138 @@ export const useDispositivosStore = defineStore('dispositivos', {
       }
     },
 
+    // ===== FUNÇÕES AUXILIARES PRO LOGIN =====
+
+    async coletarInfoDispositivo() {
+      // Coletar info do dispositivo atual
+      const fingerprint = await this._gerarFingerprint()
+      const ip = await this._getIP()
+      const hardware = navigator.userAgent.split(')').pop()?.split('(')[0]?.trim() || 'Dispositivo'
+
+      return { fingerprint, ip, hardware }
+    },
+
+    async verificarAutorizacao(userId, fingerprint) {
+      if (!useSupabase) return { autorizado: true }
+
+      try {
+        const { data, error } = await supabase
+          .from('dispositivos')
+          .select('*')
+          .eq('user_id', userId)
+          .eq('fingerprint', fingerprint)
+          .eq('status', 'autorizado')
+          .single()
+
+        if (error) return { autorizado: false }
+        return { autorizado: true, dispositivo: data }
+      } catch (e) {
+        return { autorizado: false, erro: e.message }
+      }
+    },
+
+    async autorizarDispositivo(userId, dados) {
+      if (!useSupabase) return { success: true }
+
+      try {
+        const disp = {
+          id: crypto.randomUUID(),
+          user_id: userId,
+          fingerprint: dados.fingerprint,
+          ip: dados.ip,
+          hardware: dados.hardware,
+          nome: dados.nome || 'Dispositivo',
+          status: 'autorizado',
+          criado_em: Date.now(),
+          autorizado_em: Date.now()
+        }
+
+        const { error } = await supabase.from('dispositivos').insert(disp)
+        if (error) throw error
+
+        this.dispositivos.unshift(disp)
+        return { success: true, dispositivo: disp }
+      } catch (e) {
+        return { success: false, error: e.message }
+      }
+    },
+
+    async registrarAcesso(dispositivoId) {
+      if (!useSupabase) return
+
+      try {
+        await supabase
+          .from('dispositivos')
+          .update({ ultimo_acesso: Date.now() })
+          .eq('id', dispositivoId)
+      } catch (e) {
+        console.log('[DISP] Erro ao registrar acesso:', e.message)
+      }
+    },
+
+    async solicitarAutorizacao(userId, dados) {
+      if (!useSupabase) return { success: true }
+
+      try {
+        const sol = {
+          id: crypto.randomUUID(),
+          user_id: userId,
+          tipo: 'novo',
+          fingerprint: dados.fingerprint,
+          ip: dados.ip,
+          hardware: dados.hardware,
+          mensagem: dados.mensagem || null,
+          status: 'pendente',
+          criado_em: Date.now()
+        }
+
+        const { error } = await supabase.from('solicitacoes_dispositivo').insert(sol)
+        if (error) throw error
+
+        this.solicitacoes.unshift(sol)
+        return { success: true, solicitacao: sol }
+      } catch (e) {
+        return { success: false, error: e.message }
+      }
+    },
+
+    // ===== HELPERS PRIVADOS =====
+
+    async _gerarFingerprint() {
+      const canvas = document.createElement('canvas')
+      const ctx = canvas.getContext('2d')
+      ctx.textBaseline = 'top'
+      ctx.font = '14px Arial'
+      ctx.fillText('tasukete', 2, 2)
+
+      const data = [
+        navigator.userAgent,
+        navigator.language,
+        screen.width + 'x' + screen.height,
+        screen.colorDepth,
+        new Date().getTimezoneOffset(),
+        canvas.toDataURL()
+      ].join('|')
+
+      let hash = 0
+      for (let i = 0; i < data.length; i++) {
+        const char = data.charCodeAt(i)
+        hash = ((hash << 5) - hash) + char
+        hash = hash & hash
+      }
+      return 'fp_' + Math.abs(hash).toString(36)
+    },
+
+    async _getIP() {
+      try {
+        const res = await fetch('https://api.ipify.org?format=json')
+        const data = await res.json()
+        return data.ip
+      } catch {
+        return 'unknown'
+      }
+    },
+
     async removerDispositivo(dispositivoId) {
       if (!useSupabase) return { success: false, error: 'Sem conexão' }
 
