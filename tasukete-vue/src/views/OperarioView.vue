@@ -107,11 +107,14 @@
     </div>
 
     <!-- FOTO -->
-    <button @click="tirarFoto" class="op-btn-foto">
-      <Camera :size="24" />
-      <span>Foto da peça</span>
-    </button>
-    <input type="file" ref="fileInput" @change="processarFoto" accept="image/*" capture="environment" style="display: none">
+    <div class="op-foto-section">
+      <button @click="tirarFoto" class="op-btn-foto" :class="{ 'has-photo': fotoPeca }">
+        <Camera :size="24" />
+        <span>{{ fotoPeca ? 'Foto anexada' : 'Foto da peça' }}</span>
+      </button>
+      <input type="file" ref="fileInput" @change="processarFoto" accept="image/*" capture="environment" style="display: none">
+      <img v-if="fotoPeca" :src="fotoPeca" class="op-foto-preview" @click="fotoPeca = null" title="Clique para remover">
+    </div>
 
     <!-- PARADA -->
     <button @click="abrirModalParada" class="op-btn-parada">
@@ -180,6 +183,8 @@ const producaoStore = useProducaoStore()
 const turnosStore = useTurnosStore()
 
 const registrando = ref(false)
+const fotoPeca = ref(null)
+const fileInput = ref(null)
 const modalParada = ref(false)
 const motivoParada = ref('')
 const motivoParadaOutro = ref('')
@@ -239,6 +244,7 @@ const registrar = async (tipo) => {
     user_nome: auth.user.nome,
     robo: roboSelecionado.value,
     mesa: mesaSelecionada.value,
+    foto: fotoPeca.value,
     dia: new Date().toISOString().slice(0, 10),
     ts: Date.now(),
     _pending: true // marca como pendente
@@ -259,8 +265,12 @@ const registrar = async (tipo) => {
       auth.user.nome,
       roboSelecionado.value,
       mesaSelecionada.value,
-      ''
+      '',
+      fotoPeca.value
     )
+
+    // Limpa foto após registrar
+    fotoPeca.value = null
 
     // Substitui o registro temporário pelo real
     const idx = producaoStore.registros.findIndex(r => r.id === registroOtimista.id)
@@ -304,8 +314,27 @@ const tirarFoto = () => {
 const processarFoto = (e) => {
   const file = e.target.files[0]
   if (!file) return
-  // TODO: anexar foto ao último registro
-  mostrarToast('Foto anexada!')
+
+  // Comprimir imagem antes de salvar
+  const reader = new FileReader()
+  reader.onload = (ev) => {
+    const img = new Image()
+    img.onload = () => {
+      const canvas = document.createElement('canvas')
+      const maxWidth = 800
+      const scale = maxWidth / img.width
+      canvas.width = maxWidth
+      canvas.height = img.height * scale
+
+      const ctx = canvas.getContext('2d')
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+
+      fotoPeca.value = canvas.toDataURL('image/jpeg', 0.7)
+      mostrarToast('Foto anexada!')
+    }
+    img.src = ev.target.result
+  }
+  reader.readAsDataURL(file)
   e.target.value = ''
 }
 
@@ -869,5 +898,12 @@ onUnmounted(() => {
   0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
   100% { box-shadow: 0 0 0 20px rgba(34, 197, 94, 0); }
 }
+
+
+/* FOTO PREVIEW */
+.op-foto-section { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.op-btn-foto.has-photo { background: var(--green); color: white; border-color: var(--green); }
+.op-foto-preview { width: 60px; height: 60px; object-fit: cover; border-radius: 8px; border: 2px solid var(--border); cursor: pointer; }
+.op-foto-preview:hover { border-color: var(--red); opacity: 0.8; }
 
 </style>
