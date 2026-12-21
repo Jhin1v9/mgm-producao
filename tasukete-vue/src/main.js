@@ -1,18 +1,19 @@
-import './style.css'
+import './assets/animations.css'
+import './assets/melhorias.css'
+
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import App from './App.vue'
-import './assets/animations.css'
-import './assets/melhorias.css'
 import router from './router'
 
-const app = createApp(App)
-app.use(createPinia())
-app.use(router)
-// Iniciar realtime quando app montar
-import { iniciarRealtime } from './lib/realtime'
+// BUILD_TIMESTAMP: 1797856099
+console.log('BUILD_TIMESTAMP: 1797856099')
 
-app.mount('#app')
+const app = createApp(App)
+const pinia = createPinia()
+
+app.use(pinia)
+app.use(router)
 
 // Registrar service worker (PWA)
 if ('serviceWorker' in navigator) {
@@ -24,7 +25,9 @@ if ('serviceWorker' in navigator) {
 }
 
 // Iniciar conexão realtime
+import { iniciarRealtime } from './lib/realtime'
+
+app.mount('#app')
+
+// Iniciar realtime após mount
 iniciarRealtime()
-
-
-
