@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "npm install && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "deploy": "vercel --prod --force"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.47.10",
