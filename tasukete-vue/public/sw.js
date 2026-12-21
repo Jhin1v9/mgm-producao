@@ -1,7 +1,7 @@
 // Service Worker do Tasukete
 // Estratégia: Network First (tenta rede, cai pro cache)
 
-const CACHE_NAME = 'tasukete-v1'
+const CACHE_NAME = 'tasukete-v2-' + Date.now()
 const urlsToCache = [
   '/',
   '/index.html',
@@ -32,23 +32,42 @@ self.addEventListener('fetch', (event) => {
   // Não interceptar Supabase nem WebSocket
   if (url.hostname.includes('supabase.co') || url.protocol === 'wss:') return
 
-  event.respondWith(
-    fetch(event.request)
-      .then((response) => {
-        if (response && response.status === 200) {
-          const clone = response.clone()
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone))
-        }
-        return response
-      })
-      .catch(() => {
-        return caches.match(event.request).then((cached) => {
-          if (cached) return cached
-          if (event.request.mode === 'navigate') return caches.match('/index.html')
-          return new Response('Offline', { status: 503 })
+  // Estratégia: Network First para HTML e JS (sempre fresco)
+  // Cache First para assets estáticos (imagens, CSS)
+  if (event.request.mode === 'navigate' || url.pathname.endsWith('.js')) {
+    // Network First para HTML e JS
+    event.respondWith(
+      fetch(event.request)
+        .then((response) => {
+          if (response && response.status === 200) {
+            const clone = response.clone()
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone))
+          }
+          return response
+        })
+        .catch(() => {
+          return caches.match(event.request).then((cached) => {
+            if (cached) return cached
+            if (event.request.mode === 'navigate') return caches.match('/index.html')
+            return new Response('Offline', { status: 503 })
+          })
+        })
+    )
+  } else {
+    // Cache First para outros assets
+    event.respondWith(
+      caches.match(event.request).then((cached) => {
+        if (cached) return cached
+        return fetch(event.request).then((response) => {
+          if (response && response.status === 200) {
+            const clone = response.clone()
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone))
+          }
+          return response
         })
       })
-  )
+    )
+  }
 })
 
 self.addEventListener('push', (event) => {
