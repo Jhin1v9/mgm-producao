@@ -254,6 +254,144 @@ GET /problem-reasons?factoryId=uuid&search=solda
 
 ---
 
+## POST /create-piece
+
+**Request:**
+```json
+{
+  "syncId": "uuid",
+  "name": "ALSINA",
+  "photo": "base64",
+  "projectFile": "base64 (opcional)",
+  "targetQuantity": 8000,
+  "details": "texto opcional"
+}
+```
+
+**Response 200:**
+```json
+{
+  "id": "uuid",
+  "syncId": "uuid",
+  "status": "created",
+  "name": "ALSINA"
+}
+```
+
+---
+
+## POST /create-utillaje
+
+**Request:**
+```json
+{
+  "syncId": "uuid",
+  "pieceId": "uuid",
+  "status": "criando",
+  "photo": "base64 (se pronto)",
+  "projectFile": "base64 (opcional)"
+}
+```
+
+**Response 200:**
+```json
+{
+  "id": "uuid",
+  "syncId": "uuid",
+  "status": "created",
+  "feedEvent": "Marciel está criando utillaje pra ALSINA"
+}
+```
+
+---
+
+## POST /manual-production
+
+**Request:**
+```json
+{
+  "syncId": "uuid",
+  "pieceId": "uuid",
+  "quantity": 5,
+  "status": "boa",
+  "photo": "base64 (opcional)"
+}
+```
+
+---
+
+## POST /analyze-doubt
+
+**Request:**
+```json
+{
+  "productionDefectId": "uuid",
+  "decision": "boa",
+  "analystId": "uuid-do-soldador"
+}
+```
+
+**Response 200:**
+```json
+{
+  "status": "analyzed",
+  "feedEvent": "Marciel marcou peça como BOA"
+}
+```
+
+---
+
+## POST /create-action
+
+**Request:**
+```json
+{
+  "syncId": "uuid",
+  "type": "utillaje_quebrou",
+  "description": "Gato quebrou",
+  "tableId": "uuid",
+  "needHelp": true
+}
+```
+
+**Response 200:**
+```json
+{
+  "id": "uuid",
+  "status": "created",
+  "notified": ["soldador", "encarregado"],
+  "feedEvent": "Utillaje quebrou · Mesa 03 · Léo"
+}
+```
+
+---
+
+## POST /time-estimate
+
+**Request:**
+```json
+{
+  "pieceId": "uuid",
+  "tableId": "uuid",
+  "totalTimeSec": 272,
+  "steps": [
+    {"step": "montar", "durationSec": 45},
+    {"step": "soldar", "durationSec": 180},
+    {"step": "guardar", "durationSec": 47}
+  ]
+}
+```
+
+**Response 200:**
+```json
+{
+  "estimatedPerDay": 92,
+  "calculation": "420 min úteis / 4:32 = 92 peças/dia"
+}
+```
+
+---
+
 ## Realtime Channels
 
 ### Canal: production
