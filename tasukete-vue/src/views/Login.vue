@@ -278,8 +278,8 @@ const fazerLogin = async () => {
 
   try {
     // 1) Validar matrícula
-    console.log('[LOGIN] auth.login OK, usuário:', user?.nome)
     const user = await auth.login(matricula.value)
+    console.log('[LOGIN] auth.login OK, usuário:', user?.nome)
 
     // 1.5) Verificar se usuário está pendente
     if (user.status === 'pendente') {
