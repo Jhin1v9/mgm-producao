@@ -13,19 +13,22 @@
 | **ADMIN** | Gerente delegado pelo owner | Admin | v1 |
 | **OPERARIO** | Trabalhador de chão de fábrica | Operator | v1 |
 | **PARCEIRO** | Terceiro autorizado, modo especial | Operator (modo parceiro) | v1 |
-| **ENCARREGADO** | Líder de equipe | Operator + Admin (limitado) | Phase 2 |
+| **ENCARREGADO** | Braço direito do owner, administra tudo | Admin (tudo) | v1 |
 | **SUPERVISOR** | Gerente de turno | Admin (turno atual) | Phase 2 |
 | **SOLDADOR** | Solda manual, sem máquina | Operator (futuro) | Phase 2+ |
 
-## Hierarquia (fase 2)
+## Hierarquia
 
 ```
-OWNER
-  └── SUPERVISOR (gerente de turno)
-        └── ENCARREGADO (líder de equipe)
-              └── OPERARIO (trabalhador)
-              └── SOLDADOR (solda manual — futuro)
+OWNER (dono)
+  └── ENCARREGADO (braço direito, administra tudo)
+        ├── SUPERVISOR (gerente de turno — fase 2)
+        ├── SOLDADOR (solda manual + análise)
+        └── OPERARIO (trabalhador da máquina)
+              └── PARCEIRO (terceiro — modo especial)
 ```
+
+**Nota:** ENCARREGADO é v1 (essencial). SUPERVISOR e SOLDADOR podem ser fase 2.
 
 ## Matriz de permissões (v1 + fase 2)
 
