@@ -38,6 +38,22 @@ export const useAuthStore = defineStore('auth', {
 
   actions: {
     async login(matricula) {
+      console.log('[AUTH] Login iniciado, matrícula:', matricula)
+
+      // Log no Supabase pra debug remoto
+      try {
+        await supabase.from('logs_atividade').insert({
+          id: 'log_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+          user_id: 'sistema',
+          user_nome: 'DEBUG',
+          acao: 'login_tentativa',
+          detalhe: 'Matrícula: ' + matricula,
+          categoria: 'sistema',
+          ts: Date.now(),
+          dia: new Date().toISOString().slice(0, 10)
+        })
+      } catch(e) {}
+
       // Normalizar matrícula
       const mat = String(matricula).replace(/^0+/, '').trim()
       const matRaw = String(matricula).trim()
@@ -51,6 +67,22 @@ export const useAuthStore = defineStore('auth', {
       if (useSupabase) {
         try {
           const user = await signInWithMatricula(matRaw)
+          console.log('[AUTH] Usuário encontrado:', user?.nome, 'status:', user?.status)
+
+          // Log no Supabase
+          try {
+            await supabase.from('logs_atividade').insert({
+              id: 'log_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+              user_id: user?.id || 'unknown',
+              user_nome: user?.nome || 'Unknown',
+              acao: 'login_usuario_encontrado',
+              detalhe: 'Status: ' + (user?.status || 'N/A'),
+              categoria: 'sistema',
+              ts: Date.now(),
+              dia: new Date().toISOString().slice(0, 10)
+            })
+          } catch(e) {}
+
           if (user) {
 
             this.user = user
