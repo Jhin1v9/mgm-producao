@@ -89,9 +89,7 @@
         </div>
 
         <div class="topbar-actions">
-          <button @click="toggleDarkMode" class="icon-btn" :title="darkMode ? 'Modo claro' : 'Modo escuro'">
-            {{ darkMode ? '☀️' : '🌙' }}
-          </button>
+
           <button class="icon-btn" @click="mostrarNotificacoes = true" title="Notificações">
             <Bell :size="22" /><span v-if="notificacoesNaoLidas" class="dot"></span>
           </button>
@@ -1482,6 +1480,7 @@ import RobotSVG from '../components/RobotSVG.vue'
 import TeachPendantSVG from '../components/TeachPendantSVG.vue'
 import { supabase } from '../lib/supabase'
 import { useLogsStore } from '../stores/logs'
+import { useBugsStore } from '../stores/bugs'
 import { useHorasStore } from '../stores/horas'
 import { useSetupStore } from '../stores/setup'
 import DeviceIcon from '../components/DeviceIcon.vue'
@@ -1489,7 +1488,7 @@ import ThemeToggle from '../components/ThemeToggle.vue'
 import { 
   LayoutDashboard, Factory, Users, Package, ClipboardList, MessageSquare, 
   Calendar, Smartphone, ScrollText, ShieldCheck, Bot, BarChart3, Database, 
-  Settings, LogOut, Bell, Menu, Plus, Edit2, Trash2, Check, X, Download, Upload, Eye, UserCog
+  Settings, LogOut, Bell, Menu, Plus, Edit2, Trash2, Check, X, Download, Upload, Eye, UserCog, Bug
 } from 'lucide-vue-next'
 
 const router = useRouter()
@@ -1500,28 +1499,11 @@ const chatStore = useChatStore()
 const dispositivosStore = useDispositivosStore()
 const turnosStore = useTurnosStore()
 const logsStore = useLogsStore()
+const bugsStore = useBugsStore()
 const horasStore = useHorasStore()
 const setupStore = useSetupStore()
 
-// ===== DARK MODE =====
-const darkMode = ref(localStorage.getItem('tasukete_dark') === '1')
 
-const toggleDarkMode = () => {
-  darkMode.value = !darkMode.value
-  localStorage.setItem('tasukete_dark', darkMode.value ? '1' : '0')
-  aplicarDarkMode()
-}
-
-const aplicarDarkMode = () => {
-  if (darkMode.value) {
-    document.body.classList.add('dark-mode')
-  } else {
-    document.body.classList.remove('dark-mode')
-  }
-}
-
-// Aplicar ao carregar
-aplicarDarkMode()
 
 // ===== MAPA EM TEMPO REAL =====
 const mapaMesas = computed(() => {
@@ -2167,6 +2149,7 @@ const navProducao = [
 
 const navSistema = [
   { id: 'dispositivos', icon: Smartphone, label: 'Dispositivos', badge: computed(() => dispositivosStore.totalPendentes || '') },
+  { id: 'bugs', icon: Bug, label: 'Bugs & Sugestões', badge: computed(() => bugsStore.totalAbertos || '') },
   { id: 'logs', icon: ScrollText, label: 'Logs' },
   { id: 'seguranca', icon: ShieldCheck, label: 'Segurança' },
   { id: 'fanuc', icon: Bot, label: 'FANUC Programas' },
