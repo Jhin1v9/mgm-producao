@@ -174,6 +174,11 @@
             <span class="peca-total">{{ peca.total }} peças</span>
           </div>
 
+          <!-- FOTO DA PEÇA (se tiver) -->
+          <div v-if="peca.foto" class="peca-foto-container">
+            <img :src="peca.foto" class="peca-foto" @click="ampliarFoto(peca.foto)">
+          </div>
+
           <div class="peca-contadores">
             <div class="peca-contador boas">
               <span class="peca-num">{{ peca.boas }}</span>
@@ -297,6 +302,11 @@
       </div>
     </div>
   </section>
+  <!-- MODAL FOTO AMPLIADA -->
+  <div v-if="fotoAmpliada" class="modal-foto" @click="fotoAmpliada = null">
+    <img :src="fotoAmpliada" class="modal-foto-img">
+    <button class="modal-foto-close">×</button>
+  </div>
 </template>
 
 <script setup>
@@ -403,6 +413,9 @@ const resumoGeral = computed(() => {
   const paradas = regs.filter(r => r.tipo === 'parada').length
   return { total, boas, defeitos, retrabalhos, paradas, qualidade: total > 0 ? Math.round((boas / total) * 100) : 100 }
 })
+
+const fotoAmpliada = ref(null)
+const ampliarFoto = (url) => { fotoAmpliada.value = url }
 
 const formatarHora = (ts) => new Date(ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
 </script>
