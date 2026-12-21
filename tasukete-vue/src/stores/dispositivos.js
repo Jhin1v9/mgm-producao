@@ -3,6 +3,16 @@ import { supabase, isSupabaseConfigured } from '../lib/supabase'
 
 const useSupabase = isSupabaseConfigured()
 
+// ===== TIMEOUT GLOBAL PRA QUERIES — rede ruim não pode pendurar o login =====
+const withTimeout = (promise, ms = 8000, label = 'query') => {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) =>
+      setTimeout(() => reject(new Error('Timeout: ' + label + ' demorou mais de ' + ms / 1000 + 's')), ms)
+    )
+  ])
+}
+
 export const useDispositivosStore = defineStore('dispositivos', {
   state: () => ({
     dispositivos: [],
@@ -318,23 +328,23 @@ export const useDispositivosStore = defineStore('dispositivos', {
 
       try {
         // Primeiro tenta com fingerprint exato
-        let { data, error } = await supabase
+        let { data, error } = await withTimeout(supabase
           .from('dispositivos')
           .select('*')
           .eq('user_id', userId)
           .eq('fingerprint', fingerprint)
           .eq('status', 'autorizado')
-          .single()
+          .single(), 8000, 'verificar fingerprint')
 
         if (data) return { autorizado: true, dispositivo: data }
 
         // Se não achou, tenta qualquer dispositivo autorizado do usuário
-        const { data: anyDisp } = await supabase
+        const { data: anyDisp } = await withTimeout(supabase
           .from('dispositivos')
           .select('*')
           .eq('user_id', userId)
           .eq('status', 'autorizado')
-          .limit(1)
+          .limit(1), 8000, 'verificar disp autorizado')
 
         if (anyDisp && anyDisp.length > 0) {
           return { autorizado: true, dispositivo: anyDisp[0] }
@@ -362,7 +372,7 @@ export const useDispositivosStore = defineStore('dispositivos', {
           autorizado_em: Date.now()
         }
 
-        const { error } = await supabase.from('dispositivos').insert(disp)
+        const { error } = await withTimeout(supabase.from('dispositivos').insert(disp), 8000, 'autorizar dispositivo')
         if (error) throw error
 
         this.dispositivos.unshift(disp)
@@ -376,10 +386,10 @@ export const useDispositivosStore = defineStore('dispositivos', {
       if (!useSupabase) return
 
       try {
-        await supabase
+        await withTimeout(supabase
           .from('dispositivos')
           .update({ ultimo_acesso: Date.now() })
-          .eq('id', dispositivoId)
+          .eq('id', dispositivoId), 5000, 'registrar acesso').catch(() => {})
       } catch (e) {
         console.log('[DISP] Erro ao registrar acesso:', e.message)
       }
