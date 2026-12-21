@@ -2,7 +2,7 @@
   "project": "tasukete-robots",
   "version": "1.0.0",
   "generated_at": "2026-12-21",
-  "total_documents": 53,
+  "total_documents": 54,
   "folders": {
     "00-foundation": {
       "description": "Fundação do projeto — visão, decisões, glossário",
@@ -318,6 +318,12 @@
           "status": "reference",
           "owner": "backend-dev",
           "note": "seed data completo"
+        },
+        {
+          "file": "08-INITIAL-SETUP.md",
+          "status": "mandatory",
+          "owner": "backend-dev",
+          "note": "setup inicial com owner pré-criado"
         }
       ]
     }
