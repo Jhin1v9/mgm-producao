@@ -2,7 +2,7 @@
   "project": "tasukete-robots",
   "version": "1.0.0",
   "generated_at": "2026-12-21",
-  "total_documents": 51,
+  "total_documents": 52,
   "folders": {
     "00-foundation": {
       "description": "Fundação do projeto — visão, decisões, glossário",
@@ -93,6 +93,12 @@
           "status": "draft",
           "owner": "operator-dev",
           "note": "interface por mesa + defeitos — aprovado pelo owner 2026-12-21"
+        },
+        {
+          "file": "06-SOLDADOR-APP.md",
+          "status": "draft",
+          "owner": "operator-dev",
+          "note": "app completo do soldador — brainstorm owner 2026-12-21"
         }
       ]
     },
