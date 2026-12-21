@@ -234,18 +234,21 @@
         </section>
 
         <!-- LOGS -->
-        <section v-if="secaoAtiva === 'logs'" class="section">
+        <section v-if="secaoAtiva === 'logs'">
           <div class="card">
             <div class="card-header">
               <h3>Logs do Sistema</h3>
-              <button @click="exportarLogs" class="btn-sm"><Download :size="14" /> CSV</button>
+              <span class="logs-count">{{ logsStore.logs?.length || 0 }} registros</span>
             </div>
             <div class="logs-lista">
-              <div v-for="log in logs" :key="log.id" class="log-item" :class="log.tipo">
-                <span class="log-tipo">{{ log.tipo }}</span>
-                <span class="log-desc">{{ log.descricao }}</span>
-                <span class="log-user">{{ log.userNome }}</span>
-                <span class="log-hora">{{ formatarHora(log.created_at) }}</span>
+              <div v-if="!logsStore.logs || logsStore.logs.length === 0" class="logs-empty">
+                Nenhum log registrado
+              </div>
+              <div v-for="log in logsStore.logs.slice(0, 50)" :key="log.id" class="log-item" :class="log.categoria">
+                <span class="log-cat">{{ log.categoria }}</span>
+                <span class="log-acao">{{ log.acao }}</span>
+                <span class="log-user">{{ log.user_nome }}</span>
+                <span class="log-hora">{{ formatarHora(log.ts) }}</span>
               </div>
             </div>
           </div>
@@ -3619,5 +3622,18 @@ body.dark-mode .chat-status.lido {
 .nav-item.nav-action .nav-icon {
   color: var(--orange);
 }
+
+
+/* LOGS */
+.logs-count { font-size: 12px; color: var(--mut); background: var(--bg); padding: 4px 12px; border-radius: 12px; }
+.logs-lista { display: flex; flex-direction: column; gap: 6px; max-height: 500px; overflow-y: auto; }
+.logs-empty { text-align: center; color: var(--mut); padding: 40px; font-size: 14px; }
+.log-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--bg); border-radius: 8px; font-size: 13px; }
+.log-item.trabalho { border-left: 3px solid var(--green); }
+.log-item.sistema { border-left: 3px solid var(--mut); }
+.log-cat { font-size: 10px; padding: 2px 8px; border-radius: 8px; background: var(--card); color: var(--mut); text-transform: uppercase; font-weight: 600; }
+.log-acao { flex: 1; }
+.log-user { color: var(--mut); font-size: 12px; }
+.log-hora { color: var(--mut); font-size: 11px; }
 
 </style>
