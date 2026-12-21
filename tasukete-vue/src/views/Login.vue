@@ -173,6 +173,7 @@ import FanucLogo from '../components/FanucLogo.vue'
 import { useDispositivosStore } from '../stores/dispositivos'
 import DeviceIcon from '../components/DeviceIcon.vue'
 import { Battery, Check, RefreshCw, Zap } from 'lucide-vue-next'
+import { autenticarBiometria } from '../lib/webauthn'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -275,7 +276,7 @@ const fazerLogin = async () => {
 
     // 3) OWNER entra livre (bootstrap - senao ninguem aprova ninguem)
     if (user.role === 'owner') {
-      const r = await dispositivos.verificarAutorizacao(user.id)
+      const r = await dispositivos.verificarAutorizacao(user.id, info.fingerprint)
       if (!r.autorizado) {
         await dispositivos.autorizarDispositivo(user.id, info, 'Owner (auto)')
       }
@@ -285,10 +286,10 @@ const fazerLogin = async () => {
     }
 
     // 4) Elias/operarios: dispositivo TEM que estar autorizado
-    let resultado = await dispositivos.verificarAutorizacao(user.id)
+    let resultado = await dispositivos.verificarAutorizacao(user.id, info.fingerprint)
     if (!resultado.autorizado && resultado.motivo === 'primeiro_acesso') {
       // compat: dispositivos antigos salvos pela matricula
-      const r2 = await dispositivos.verificarAutorizacao(String(user.matricula))
+      const r2 = await dispositivos.verificarAutorizacao(String(user.matricula), info.fingerprint)
       if (r2.autorizado) resultado = r2
     }
 
