@@ -213,7 +213,7 @@ const voltarLogin = () => {
 const finalizarCadastro = async () => {
   try {
     // 1. Criar usuário
-    const userId = 'user_' + Date.now()
+    const userId = crypto.randomUUID()
     const { error: userError } = await supabase.from('usuarios').insert({
       id: userId,
       nome: form.value.nome,
@@ -227,7 +227,7 @@ const finalizarCadastro = async () => {
     if (userError) throw userError
 
     // 2. Criar solicitação de dispositivo
-    const dispId = 'disp_' + Date.now()
+    const dispId = crypto.randomUUID()
     const { error: dispError } = await supabase.from('dispositivos').insert({
       id: dispId,
       user_id: userId,
