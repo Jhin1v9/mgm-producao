@@ -85,6 +85,25 @@
 | OP-17 | Pedir ajuda | Botão "pedir ajuda" ou "consertar eu mesmo" | ✅ |
 | OP-18 | Modo estimativa | Cronometrar peça do início ao fim, calcular/dia | ✅ |
 
+## Encarregado (novo 2026-12-21)
+
+| # | Feature | Descrição | Prioridade |
+|---|---|---|---|
+| EN-01 | Ver tudo | Dashboards, feed, biblioteca (igual owner) | ✅ |
+| EN-02 | Ações diretas | Parar mesa, trocar peça, trocar utillaje | ✅ |
+| EN-03 | Pedidos abertos | Criar pedido pra funcionário, acompanhar status | ✅ |
+| EN-04 | Prioridade de peças | Definir ordem, badge pro operário | ✅ |
+| EN-05 | Agendamento semanal | Qual mesa, qual peça, quem | 🔶 |
+| EN-06 | Checklist qualidade | Customizável, fim de turno | 🔶 |
+| EN-07 | Assinatura turno | Resumo automático + PDF | 🔶 |
+| EN-08 | Previsão demanda | Meta vs velocidade vs prazo | ✅ |
+| EN-09 | Comparativo turnos | Manhã vs Tarde vs Noite | 🔶 |
+| EN-10 | Sugestões automáticas | Troca de mesa, prioridade, realocação | 🔵 |
+| EN-11 | Modo visita | Tela limpa pra apresentação | 🔵 |
+| EN-12 | WhatsApp alertas | Alertas importantes no WhatsApp | 🔵 |
+| EN-13 | Notas de voz | Áudio nas mensagens | 🔵 |
+| EN-14 | Histórico decisões | Log de tudo que ele fez | ✅ |
+
 ## Backend (Supabase)
 
 | # | Feature | Descrição | Prioridade |
@@ -110,6 +129,13 @@
 | BE-19 | doubt_analyses | Análises de dúvida pelo soldador | ✅ |
 | BE-20 | actions | Ações (máquina parada, consertando...) | ✅ |
 | BE-21 | time_estimates | Estimativas de tempo por peça | ✅ |
+| BE-22 | requests | Pedidos abertos do encarregado | ✅ |
+| BE-23 | piece_priorities | Prioridades de peças | ✅ |
+| BE-24 | production_schedule | Agendamento semanal | 🔶 |
+| BE-25 | checklists | Checklists customizáveis | 🔶 |
+| BE-26 | shift_signatures | Assinaturas de turno | 🔶 |
+| BE-27 | suggestions | Sugestões automáticas | 🔵 |
+| BE-28 | decision_log | Histórico de decisões | ✅ |
 
 ## Métricas de aceite por feature
 
