@@ -363,7 +363,7 @@ const fazerLogin = async () => {
       if (!r.autorizado) {
         await dispositivos.autorizarDispositivo(user.id, info, 'Owner (auto)')
       }
-      await dispositivos.registrarAcesso(resultado?.dispositivo?.id || resultado2?.dispositivo?.id || info.deviceId || '')
+      await dispositivos.registrarAcesso(resultado?.dispositivo?.id || r2?.dispositivo?.id || r?.dispositivo?.id || '')
       await decidirEntrada(user)
       return
     }
@@ -389,7 +389,7 @@ const fazerLogin = async () => {
     }
 
     // 5) Dispositivo aprovado: registra e decide entrada (biometria como senha)
-    await dispositivos.registrarAcesso(resultado?.dispositivo?.id || resultado2?.dispositivo?.id || info.deviceId || '')
+    await dispositivos.registrarAcesso(resultado?.dispositivo?.id || r2?.dispositivo?.id || r?.dispositivo?.id || '')
     await decidirEntrada(user)
   } catch (e) {
     console.error('[LOGIN ERRO]', e)
