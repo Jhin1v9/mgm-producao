@@ -60,6 +60,31 @@
 | MM-09 | Notificação defeito | Realtime pro Admin/Supervisor | ✅ |
 | MM-10 | Análise de defeito | Admin marca válido/falso positivo | 🔶 |
 
+## Soldador (novo 2026-12-21)
+
+| # | Feature | Descrição | Prioridade |
+|---|---|---|---|
+| SO-01 | Criar peça | Foto + nome + projeto (PDF) + meta total | ✅ |
+| SO-02 | Criar utillaje | Foto + vincular peça + status (criando/pronto) | ✅ |
+| SO-03 | Produzir manual | Solda sem máquina, sem timer, quantidade + status | ✅ |
+| SO-04 | Analisar dúvida | Ver foto do operário, decidir: boa/ruim/reparada | ✅ |
+| SO-05 | Reparar | Marcar como reparada (sem foto, confiança) | ✅ |
+| SO-06 | Ver biblioteca | Histórico completo: quem criou, quando, quantas | ✅ |
+| SO-07 | Ver feed | Atividade recente em tempo real | ✅ |
+| SO-08 | Ver dashboards | Tudo que Admin vê (braço direito do encarregado) | ✅ |
+| SO-09 | Criar ação | Máquina parada, consertando, etc | ✅ |
+
+## Operário — Melhorias (2026-12-21)
+
+| # | Feature | Descrição | Prioridade |
+|---|---|---|---|
+| OP-13 | Escolher peça da biblioteca | Ver todas as peças criadas, escolher qual produzir | ✅ |
+| OP-14 | Ver meta da peça | "3.247/8000 (40%)" ao escolher | ✅ |
+| OP-15 | Mesa automática | Robô definido pela mesa (1,2=fixa/3,4=giratória) | ✅ |
+| OP-16 | Criar ação | Máquina parada, consertando, utillaje quebrou... | ✅ |
+| OP-17 | Pedir ajuda | Botão "pedir ajuda" ou "consertar eu mesmo" | ✅ |
+| OP-18 | Modo estimativa | Cronometrar peça do início ao fim, calcular/dia | ✅ |
+
 ## Backend (Supabase)
 
 | # | Feature | Descrição | Prioridade |
@@ -79,6 +104,12 @@
 | BE-13 | problem-reasons | CRUD de motivos com foto de exemplo | ✅ |
 | BE-14 | tables | Tabela de mesas (1..N por operário) | ✅ |
 | BE-15 | production_defects | Tabela de defeitos com análise | ✅ |
+| BE-16 | pieces | Tabela de peças criadas pelo soldador | ✅ |
+| BE-17 | utillajes | Tabela de utillajes vinculados às peças | ✅ |
+| BE-18 | manual_productions | Produção manual do soldador | ✅ |
+| BE-19 | doubt_analyses | Análises de dúvida pelo soldador | ✅ |
+| BE-20 | actions | Ações (máquina parada, consertando...) | ✅ |
+| BE-21 | time_estimates | Estimativas de tempo por peça | ✅ |
 
 ## Métricas de aceite por feature
 
