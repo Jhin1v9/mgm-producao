@@ -180,7 +180,7 @@ import { useTurnosStore } from '../stores/turnos'
 import FanucLogo from '../components/FanucLogo.vue'
 import { useDispositivosStore } from '../stores/dispositivos'
 import DeviceIcon from '../components/DeviceIcon.vue'
-import { Battery, Check, RefreshCw, Zap, Fingerprint } from 'lucide-vue-next'
+import { Battery, Check, RefreshCw, Zap, Fingerprint, Clock } from 'lucide-vue-next'
 import { autenticarBiometria } from '../lib/webauthn'
 
 const router = useRouter()
@@ -190,6 +190,8 @@ const dispositivos = useDispositivosStore()
 
 const matricula = ref('')
 const erro = ref('')
+const aguardandoPermissao = ref(false)
+const usuarioPendente = ref({})
 const loading = ref(false)
 const verificandoDispositivo = ref(false)
 const dispositivoBloqueado = ref(false)
@@ -278,6 +280,19 @@ const fazerLogin = async () => {
     // 1) Validar matrícula
     console.log('[LOGIN] auth.login OK, usuário:', user?.nome)
     const user = await auth.login(matricula.value)
+
+    // 1.5) Verificar se usuário está pendente
+    if (user.status === 'pendente') {
+      console.log('[LOGIN] Usuário pendente:', user.nome)
+      usuarioPendente.value = {
+        nome: user.nome,
+        matricula: user.matricula,
+        role: user.role
+      }
+      aguardandoPermissao.value = true
+      loading.value = false
+      return
+    }
 
     // 2) Coletar info do dispositivo
     console.log('[LOGIN] Coletando info do dispositivo...')
@@ -683,6 +698,87 @@ onMounted(async () => {
 @keyframes bioPulse {
   0%, 100% { transform: scale(1); opacity: 1; }
   50% { transform: scale(1.1); opacity: 0.7; }
+}
+
+
+/* AGUARDANDO PERMISSÃO */
+.aguardando-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.9);
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.aguardando-card {
+  background: var(--card);
+  border-radius: 20px;
+  padding: 32px 24px;
+  max-width: 400px;
+  width: 100%;
+  text-align: center;
+  animation: slideUp 0.3s ease;
+}
+
+.aguardando-icon {
+  color: var(--yellow);
+  margin-bottom: 16px;
+}
+
+.aguardando-card h2 {
+  margin: 0 0 12px;
+  font-size: 22px;
+}
+
+.aguardando-saudacao {
+  font-size: 16px;
+  color: var(--txt);
+  margin: 8px 0;
+}
+
+.aguardando-texto {
+  color: var(--mut);
+  margin: 8px 0 16px;
+}
+
+.aguardando-info {
+  background: var(--bg);
+  padding: 12px;
+  border-radius: 10px;
+  margin: 16px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.aguardando-info span {
+  font-size: 14px;
+  color: var(--mut);
+}
+
+.aguardando-info strong {
+  color: var(--txt);
+}
+
+.aguardando-aviso {
+  font-size: 13px;
+  color: var(--mut);
+  font-style: italic;
+  margin: 16px 0 20px;
+}
+
+.aguardando-btn {
+  width: 100%;
+  padding: 14px;
+  font-size: 16px;
+}
+
+@keyframes slideUp {
+  from { transform: translateY(20px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
 }
 
 </style>
