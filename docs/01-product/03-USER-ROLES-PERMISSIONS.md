@@ -9,39 +9,40 @@
 
 | Papel | Descrição | Onde atua | Fase |
 |---|---|---|---|
-| **OWNER** | Dono da fábrica, acesso total | Admin | v1 |
-| **ADMIN** | Gerente delegado pelo owner | Admin | v1 |
+| **OWNER** | Dono da fábrica, acesso total | Supervisor (tudo) | v1 |
+| **SUPERVISOR** | Gerente delegado pelo owner, braço direito | Supervisor (tudo) | v1 |
+| **CHEFE_SOLDADURA** | Chefe de Soldadura — técnico, palavra final na qualidade | Supervisor (tudo) | v1 |
 | **OPERARIO** | Trabalhador de chão de fábrica | Operator | v1 |
 | **PARCEIRO** | Terceiro autorizado, modo especial | Operator (modo parceiro) | v1 |
-| **ENCARREGADO** | Braço direito do owner, administra tudo | Admin (tudo) | v1 |
-| **SUPERVISOR** | Gerente de turno | Admin (turno atual) | Phase 2 |
-| **SOLDADOR** | Solda manual, sem máquina | Operator (futuro) | Phase 2+ |
+| **SOLDADOR** | Solda manual, sem máquina | Operator (Soldador app) | v1 |
+| **GERENTE_TURNO** | Gerente de turno (futuro) | Supervisor (turno) | Phase 2 |
 
 ## Hierarquia
 
 ```
 OWNER (dono)
-  └── ENCARREGADO (braço direito, administra tudo)
-        ├── SUPERVISOR (gerente de turno — fase 2)
-        ├── SOLDADOR (solda manual + análise)
-        └── OPERARIO (trabalhador da máquina)
-              └── PARCEIRO (terceiro — modo especial)
+  └── SUPERVISOR (gerente delegado, braço direito)
+        └── CHEFE_SOLDADURA (chefe de soldadura, técnico)
+              ├── GERENTE_TURNO (gerente de turno — fase 2)
+              ├── SOLDADOR (solda manual + análise)
+              └── OPERARIO (trabalhador da máquina)
+                    └── PARCEIRO (terceiro — modo especial)
 ```
 
-**Nota:** ENCARREGADO é v1 (essencial). SUPERVISOR e SOLDADOR podem ser fase 2.
+**Nota:** SUPERVISOR, CHEFE_SOLDADURA e SOLDADOR são v1 (essenciais). GERENTE_TURNO é fase 2.
 
 ## Matriz de permissões (v1 + fase 2)
 
-| Ação | OWNER | ADMIN | SUPERVISOR | ENCARREGADO | OPERARIO | PARCEIRO |
+| Ação | OWNER | SUPERVISOR | CHEFE_SOLDADURA | GERENTE_TURNO | OPERARIO | PARCEIRO |
 |---|---|---|---|---|---|---|
-| Ver dashboards globais | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Ver dashboards globais | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
 | Ver dashboard do turno | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |
-| Gerir operários | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
-| Gerir dispositivos | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
-| Gerir turnos | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Gerir operários | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
+| Gerir dispositivos | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
+| Gerir turnos | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
 | Ver relatórios | ✅ | ✅ | ✅ | ✅ (equipe) | ❌ | ❌ |
 | Ver fotos de defeitos | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |
-| Analisar defeitos | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |
+| Analisar defeitos | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
 | Marcar falso positivo | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
 | Registrar produção | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
 | Registrar parada | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
@@ -50,7 +51,7 @@ OWNER (dono)
 | Modo parceiro | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ |
 | Configurar sistema | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 
-**Nota:** SOLDADOR não está na matriz porque sua função ainda não foi definida (fase 2+).
+**Nota:** SOLDADOR tem permissões específicas no app dele (criar peças, analisar dúvidas, produzir manual). Ver `06-SOLDADOR-APP.md`.
 
 ## Regras de acesso (RLS)
 
@@ -67,7 +68,7 @@ CREATE POLICY "op_own_records" ON production_records
 -- Admin vê tudo da factory
 CREATE POLICY "admin_all" ON production_records
   FOR ALL USING (
-    get_user_role() IN ('OWNER','ADMIN')
+    get_user_role() IN ('OWNER','SUPERVISOR','CHEFE_SOLDADURA')
     AND factory_id = get_user_factory()
   );
 ```
@@ -89,8 +90,9 @@ $$;
 
 ## Hierarquia de herança
 
-- OWNER herda todas as permissões de ADMIN
-- ADMIN herda visualização de OPERARIO (pode ver o que o operário vê, pra suporte)
+- OWNER herda todas as permissões de SUPERVISOR e CHEFE_SOLDADURA
+- SUPERVISOR herda visualização de OPERARIO (pode ver o que o operário vê, pra suporte)
+- CHEFE_SOLDADURA tem palavra final na qualidade (junto com SOLDADOR)
 - PARCEIRO é isolado: só produção própria, sem vínculo de turno, sem acesso a dados de outros
 
 ## Sessão e token
