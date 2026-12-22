@@ -57,12 +57,18 @@
 | Interfaces possíveis | Socket Messaging, EtherNet/IP, FTP, I/O |
 | Status | ⏳ Confirmar controlador e opções instaladas |
 
-### 2.2 Robô 2: R-2000iA/165F
+### 2.2 Robô 2: R-2000iA/165F — ✅ Controlador R-J3iB CONFIRMADO
 
-| Controlador provável | R-J3iB |
+| Controlador | **R-J3iB** |
 |---|---|
-| Interfaces possíveis | [Mais limitadas que R-30iB] |
-| Status | ⏳ Confirmar controlador e opções instaladas |
+| Confirmação | ✅ Owner confirmou 2026-12-22 |
+| Interfaces possíveis | [Limitadas — verificar opções específicas do R-J3iB] |
+| Status | ⏳ Verificar opções de comunicação instaladas |
+
+**Nota técnica:** R-J3iB é geração anterior ao R-30iB. Opções de comunicação podem incluir:
+- HSSB (High Speed Serial Bus)
+- Ethernet (se opção instalada)
+- I/O físico (mais provável como fallback)
 
 ### 2.3 Opções possíveis (não confirmadas)
 
