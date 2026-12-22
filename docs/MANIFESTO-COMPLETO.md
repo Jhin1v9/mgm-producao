@@ -516,14 +516,18 @@
 
 # 👥 PAPÉIS E PERMISSÕES
 
-| Papel | Ver tudo | Administrar | Produzir | Analisar |
-|---|---|---|---|---|
-| OWNER | ✅ | ✅ | ❌ | ✅ |
-| CHEFE_SOLDADURA | ✅ | ✅ | ❌ | ✅ |
-| SUPERVISOR | ✅ (turno) | ❌ | ❌ | ✅ |
-| SOLDADOR | ✅ | ❌ | ✅ (manual) | ✅ |
-| OPERARIO | ❌ (só seu) | ❌ | ✅ (máquina) | ❌ |
-| PARCEIRO | ❌ (só seu) | ❌ | ✅ (especial) | ❌ |
+**AUTORIDADE ADMINISTRATIVA:** OWNER (máximo — controla a plataforma)
+**HIERARQUIA OPERACIONAL:** CHEFE_SOLDADURA > SUPERVISOR > SOLDADOR/OPERARIO
+**RELACIONAL:** PARCEIRO (relação entre operários, não cargo)
+
+| Papel | Dimensão | Ver tudo | Administrar | Produzir | Analisar |
+|---|---|---|---|---|---|
+| OWNER | Administrativa | ✅ | ✅ | ❌ | ✅ |
+| CHEFE_SOLDADURA | Operacional | ✅ | ❌ (operação) | ❌ | ✅ |
+| SUPERVISOR | Operacional | ✅ (turno) | ❌ | ❌ | ✅ |
+| SOLDADOR | Operacional | ✅ | ❌ | ✅ (manual) | ✅ |
+| OPERARIO | Operacional | ❌ (só seu) | ❌ | ✅ (máquina) | ❌ |
+| PARCEIRO | Relacional | ❌ (só seu) | ❌ | ✅ (máquina) | ❌ |
 
 ---
 
