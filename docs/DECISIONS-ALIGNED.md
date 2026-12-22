@@ -1,6 +1,6 @@
 # DECISIONS-ALIGNED.md — Alinhamento Pré-Fase 0: Confirmações Críticas
 
-> **Status:** AGUARDANDO CONFIRMAÇÃO DO OWNER
+> **Status:** ✅ CONFIRMADO PELO OWNER — 2026-12-22
 > **Última atualização:** 2026-12-22
 > **Objetivo:** Resolver 4 pontos de alinhamento antes do Setup do Monorepo
 
@@ -22,9 +22,13 @@ A contagem automática deve ocorrer pela **conclusão validada do ciclo FANUC**,
 | **Manual (fallback)** | Operário clica +1 | Sem integração ou modo contingência |
 | **Anti-duplicação** | Sistema detecta se peça já foi contada pelo robô | Sempre |
 
-**Regra:** Não contar novamente uma peça já contabilizada pelo robô.
+**Regras confirmadas:**
+- FANUC contabiliza automaticamente **apenas após evento validado de conclusão de peça**
+- Sem integração disponível → registro manual controlado
+- Retomadas **não podem duplicar** a produção
+- **RESSALVA CRÍTICA:** Integração FANUC começa em **modo de leitura**. Não assumir que PROGRAM END = peça concluída sem validar o programa e o sinal disponível em cada robô
 
-**Status:** ☐ Confirmado ☐ Ajustar
+**Status:** ✅ Confirmado
 
 ---
 
@@ -45,9 +49,13 @@ A fotografia da ocorrência tinha sido definida como **opcional ou configurável
 | Falta de soldadura | Configurável | Default: obrigatória |
 | Outros | Configurável | Por política do OWNER |
 
-**Regra:** Não obrigar fotografia indiscriminada — prejudica ritmo de produção.
+**Regras confirmadas:**
+- Configurável por tipo de defeito
+- Motivo e localização são **obrigatórios quando aplicáveis**
+- Foto obrigatória apenas nos casos definidos pela configuração de qualidade
+- Não obrigar fotografia indiscriminada — prejudica ritmo de produção
 
-**Status:** ☐ Confirmado ☐ Ajustar
+**Status:** ✅ Confirmado
 
 ---
 
@@ -77,7 +85,14 @@ Precisamos distinguir **peça reprovada** de **peça que necessita de retrabalho
 | Tempo de retrabalho | N/A | Contabilizado separadamente |
 | Associação à peça original | Mantida | Mantida (não gera nova unidade) |
 
-**Status:** ☐ Confirmado ☐ Ajustar
+**Regras confirmadas:**
+- RETRABALHO e REPROVADA são **fluxos distintos**
+- Retrabalho: exige motivo + encaminhamento ao Soldador e Chefe de Soldadura
+- Reprovada: descartada, com motivo e histórico
+- Classificação inicial e resultado final ficam **registrados**
+- **Nenhuma classificação pode duplicar a contagem de produção**
+
+**Status:** ✅ Confirmado
 
 ---
 
@@ -114,7 +129,14 @@ tasukete-monorepo/
 
 **Regra:** Não responsivo — cada app tem experiência otimizada para seu contexto de uso.
 
-**Status:** ☐ Confirmado ☐ Ajustar
+**Regras confirmadas:**
+- RETRABALHO e REPROVADA são **fluxos distintos**
+- Retrabalho: exige motivo + encaminhamento ao Soldador e Chefe de Soldadura
+- Reprovada: descartada, com motivo e histórico
+- Classificação inicial e resultado final ficam **registrados**
+- **Nenhuma classificação pode duplicar a contagem de produção**
+
+**Status:** ✅ Confirmado
 
 ---
 
@@ -185,3 +207,19 @@ ALINHAMENTO PRÉ-FASE 0 — 2026-12-22
 
 Observações: [se houver]
 ```
+
+
+---
+
+## ✅ Confirmações registradas — 2026-12-22
+
+| # | Tema | Status | Detalhe crítico |
+|---|---|---|---|
+| 1 | Contagem de produção | ✅ Confirmado | FANUC modo leitura, PROGRAM END requer validação |
+| 2 | Fotografia de defeito | ✅ Confirmado | Configurável por tipo, motivo/localização obrigatórios |
+| 3 | Peça ruim | ✅ Confirmado | Retrabalho ≠ Reprovada, sem duplicação de contagem |
+| 4 | Três aplicações | ✅ Confirmado | Separadas, OWNER/Chefe usam Supervisor |
+
+**Ressalva técnica:** A integração FANUC deve começar em modo de leitura. Não podemos assumir que PROGRAM END representa uma peça concluída sem validar o programa e o sinal disponível em cada robô.
+
+**Próxima fase:** Setup do Monorepo (Fase 0) — preparar fundação para os 316+ requisitos documentados, sem os reduzir nem antecipar funcionalidades industriais que dependem de validação de hardware.
