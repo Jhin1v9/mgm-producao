@@ -1,0 +1,3236 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TASUKETE ROBOTS — Industrial Production Management</title>
+    <style>
+        :root {
+            --bg-primary: #0a0e1a;
+            --bg-secondary: #111827;
+            --bg-tertiary: #1f2937;
+            --bg-card: #1e293b;
+            --border: #334155;
+            --border-light: #475569;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --info: #06b6d4;
+            --robot-active: #22c55e;
+            --robot-idle: #eab308;
+            --robot-offline: #6b7280;
+            --robot-error: #ef4444;
+            --sidebar-width: 260px;
+            --header-height: 64px;
+            --radius: 8px;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+            --transition: all 0.2s ease;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            overflow-x: hidden;
+        }
+
+        /* ===== LOGIN SCREEN ===== */
+        .login-screen {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, var(--bg-primary) 0%, #1e1b4b 100%);
+            z-index: 1000;
+        }
+
+        .login-container {
+            width: 400px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 40px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .login-logo {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .login-logo svg {
+            width: 64px;
+            height: 64px;
+            margin-bottom: 16px;
+        }
+
+        .login-logo h1 {
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .login-logo p {
+            color: var(--text-secondary);
+            font-size: 14px;
+            margin-top: 4px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 12px 16px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            color: var(--text-primary);
+            font-size: 14px;
+            transition: var(--transition);
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 12px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: var(--radius);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-hover);
+            transform: translateY(-1px);
+        }
+
+        .login-footer {
+            text-align: center;
+            margin-top: 24px;
+            color: var(--text-muted);
+            font-size: 12px;
+        }
+
+        .language-selector {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            margin-top: 16px;
+        }
+
+        .lang-btn {
+            padding: 6px 12px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text-secondary);
+            font-size: 12px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .lang-btn.active, .lang-btn:hover {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+        }
+
+        /* ===== APP LAYOUT ===== */
+        .app-container {
+            display: none;
+            min-height: 100vh;
+        }
+
+        .app-container.active {
+            display: flex;
+        }
+
+        /* ===== SIDEBAR ===== */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            height: 100vh;
+            position: fixed;
+            left: 0;
+            top: 0;
+            display: flex;
+            flex-direction: column;
+            z-index: 100;
+        }
+
+        .sidebar-header {
+            height: var(--header-height);
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .sidebar-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .sidebar-logo svg {
+            width: 32px;
+            height: 32px;
+        }
+
+        .sidebar-logo span {
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .sidebar-nav {
+            flex: 1;
+            padding: 20px 0;
+            overflow-y: auto;
+        }
+
+        .nav-section {
+            margin-bottom: 24px;
+        }
+
+        .nav-section-title {
+            padding: 0 20px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 20px;
+            color: var(--text-secondary);
+            font-size: 14px;
+            cursor: pointer;
+            transition: var(--transition);
+            border-left: 3px solid transparent;
+        }
+
+        .nav-item:hover {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+
+        .nav-item.active {
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--accent);
+            border-left-color: var(--accent);
+        }
+
+        .nav-item svg {
+            width: 20px;
+            height: 20px;
+            flex-shrink: 0;
+        }
+
+        .sidebar-footer {
+            padding: 20px;
+            border-top: 1px solid var(--border);
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            background: var(--accent);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .user-details h4 {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .user-details p {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        /* ===== MAIN CONTENT ===== */
+        .main-content {
+            flex: 1;
+            margin-left: var(--sidebar-width);
+            min-height: 100vh;
+        }
+
+        .top-header {
+            height: var(--header-height);
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 32px;
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+
+        .header-left h2 {
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .header-left p {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .header-btn {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: var(--transition);
+            position: relative;
+        }
+
+        .header-btn:hover {
+            background: var(--border);
+            color: var(--text-primary);
+        }
+
+        .header-btn .badge {
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            width: 18px;
+            height: 18px;
+            background: var(--danger);
+            border-radius: 50%;
+            font-size: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+        }
+
+        .header-btn svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            border-radius: 20px;
+            font-size: 13px;
+            color: var(--success);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--success);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* ===== CONTENT AREA ===== */
+        .content-area {
+            padding: 32px;
+        }
+
+        /* ===== PAGES ===== */
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        /* ===== DASHBOARD ===== */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 32px;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px;
+            transition: var(--transition);
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
+        .stat-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .stat-icon svg {
+            width: 24px;
+            height: 24px;
+        }
+
+        .stat-icon.blue { background: rgba(59, 130, 246, 0.1); color: var(--accent); }
+        .stat-icon.green { background: rgba(16, 185, 129, 0.1); color: var(--success); }
+        .stat-icon.orange { background: rgba(245, 158, 11, 0.1); color: var(--warning); }
+        .stat-icon.red { background: rgba(239, 68, 68, 0.1); color: var(--danger); }
+
+        .stat-trend {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .stat-trend.up { color: var(--success); }
+        .stat-trend.down { color: var(--danger); }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+            letter-spacing: -1px;
+        }
+
+        .stat-label {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow: hidden;
+        }
+
+        .card-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .card-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .card-body {
+            padding: 24px;
+        }
+
+        /* ===== ROBOTS GRID ===== */
+        .robots-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 32px;
+        }
+
+        .robot-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow: hidden;
+            transition: var(--transition);
+        }
+
+        .robot-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
+        .robot-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .robot-name {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .robot-model {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .robot-status {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .robot-status.active {
+            background: rgba(34, 197, 94, 0.1);
+            color: var(--robot-active);
+        }
+
+        .robot-status.idle {
+            background: rgba(234, 179, 8, 0.1);
+            color: var(--robot-idle);
+        }
+
+        .robot-status.offline {
+            background: rgba(107, 114, 128, 0.1);
+            color: var(--robot-offline);
+        }
+
+        .robot-status.error {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--robot-error);
+        }
+
+        .status-dot-small {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .robot-body {
+            padding: 20px;
+        }
+
+        .robot-info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            font-size: 13px;
+        }
+
+        .robot-info-row:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            color: var(--text-secondary);
+        }
+
+        .info-value {
+            font-weight: 500;
+        }
+
+        .robot-metrics {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .metric-box {
+            text-align: center;
+            padding: 12px;
+            background: var(--bg-tertiary);
+            border-radius: 6px;
+        }
+
+        .metric-value {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .metric-label {
+            font-size: 10px;
+            color: var(--text-muted);
+            margin-top: 2px;
+            text-transform: uppercase;
+        }
+
+        .robot-chart {
+            height: 60px;
+            display: flex;
+            align-items: flex-end;
+            gap: 2px;
+            margin-top: 16px;
+            padding: 8px;
+            background: var(--bg-tertiary);
+            border-radius: 6px;
+        }
+
+        .chart-bar {
+            flex: 1;
+            background: var(--accent);
+            border-radius: 2px 2px 0 0;
+            transition: height 0.5s ease;
+            min-height: 4px;
+        }
+
+        /* ===== TEACH PENDANT MINI ===== */
+        .tp-mini {
+            background: #1a2f1a;
+            border: 2px solid #333;
+            border-radius: 6px;
+            padding: 12px;
+            margin-top: 16px;
+            font-family: 'Courier New', monospace;
+            font-size: 11px;
+            color: #00ff00;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .tp-mini::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 2px,
+                rgba(0,0,0,0.1) 2px,
+                rgba(0,0,0,0.1) 4px
+            );
+            pointer-events: none;
+        }
+
+        .tp-line {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 4px;
+        }
+
+        .tp-program {
+            font-weight: bold;
+            font-size: 13px;
+        }
+
+        .tp-status {
+            color: #ffff00;
+        }
+
+        .tp-alarms {
+            color: #ff6b6b;
+            font-size: 10px;
+            margin-bottom: 6px;
+        }
+
+        /* ===== TABLES ===== */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .data-table th {
+            text-align: left;
+            padding: 12px 16px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .data-table td {
+            padding: 14px 16px;
+            font-size: 14px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .data-table tr:hover td {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .badge-success { background: rgba(16, 185, 129, 0.1); color: var(--success); }
+        .badge-warning { background: rgba(245, 158, 11, 0.1); color: var(--warning); }
+        .badge-danger { background: rgba(239, 68, 68, 0.1); color: var(--danger); }
+        .badge-info { background: rgba(6, 182, 212, 0.1); color: var(--info); }
+        .badge-neutral { background: rgba(100, 116, 139, 0.1); color: var(--text-secondary); }
+
+        /* ===== BUTTONS ===== */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            border-radius: var(--radius);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+            border: none;
+        }
+
+        .btn svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-hover);
+        }
+
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: var(--border);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        /* ===== FORMS ===== */
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 0;
+        }
+
+        .form-group.full {
+            grid-column: 1 / -1;
+        }
+
+        /* ===== MODAL ===== */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .modal-close {
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg-tertiary);
+            border: none;
+            border-radius: 8px;
+            color: var(--text-secondary);
+            cursor: pointer;
+        }
+
+        .modal-body {
+            padding: 24px;
+        }
+
+        .modal-footer {
+            padding: 20px 24px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+
+        /* ===== TOASTS ===== */
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 300;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .toast {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 16px 20px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            min-width: 300px;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .toast.success { border-left: 4px solid var(--success); }
+        .toast.error { border-left: 4px solid var(--danger); }
+        .toast.warning { border-left: 4px solid var(--warning); }
+        .toast.info { border-left: 4px solid var(--info); }
+
+        .toast-icon {
+            width: 24px;
+            height: 24px;
+            flex-shrink: 0;
+        }
+
+        .toast-content h4 {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .toast-content p {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        /* ===== EMPTY STATE ===== */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+        }
+
+        .empty-state svg {
+            width: 80px;
+            height: 80px;
+            color: var(--text-muted);
+            margin-bottom: 20px;
+        }
+
+        .empty-state h3 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .empty-state p {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 1200px) {
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .robots-grid { grid-template-columns: repeat(2, 1fr); }
+            .dashboard-grid { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar { transform: translateX(-100%); }
+            .main-content { margin-left: 0; }
+            .stats-grid { grid-template-columns: 1fr; }
+            .robots-grid { grid-template-columns: 1fr; }
+            .form-row { grid-template-columns: 1fr; }
+        }
+
+        /* ===== SCROLLBAR ===== */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-secondary); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--border-light); }
+
+        /* ===== SVG ICONS ===== */
+        .icon { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+        /* ===== LOADING ===== */
+        .loading-overlay {
+            position: fixed;
+            inset: 0;
+            background: var(--bg-primary);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 999;
+            transition: opacity 0.5s;
+        }
+
+        .loading-overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .spinner {
+            width: 48px;
+            height: 48px;
+            border: 3px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            margin-top: 20px;
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        /* ===== ACTIVITY FEED ===== */
+        .activity-item {
+            display: flex;
+            gap: 16px;
+            padding: 16px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .activity-item:last-child {
+            border-bottom: none;
+        }
+
+        .activity-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .activity-icon.success { background: rgba(16, 185, 129, 0.1); color: var(--success); }
+        .activity-icon.warning { background: rgba(245, 158, 11, 0.1); color: var(--warning); }
+        .activity-icon.danger { background: rgba(239, 68, 68, 0.1); color: var(--danger); }
+        .activity-icon.info { background: rgba(6, 182, 212, 0.1); color: var(--info); }
+
+        .activity-content {
+            flex: 1;
+        }
+
+        .activity-title {
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .activity-desc {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        .activity-time {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        /* ===== PIECE CARD ===== */
+        .piece-card {
+            display: flex;
+            gap: 16px;
+            padding: 16px;
+            background: var(--bg-tertiary);
+            border-radius: var(--radius);
+            margin-bottom: 12px;
+        }
+
+        .piece-image {
+            width: 80px;
+            height: 80px;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .piece-image svg {
+            width: 40px;
+            height: 40px;
+            color: var(--text-muted);
+        }
+
+        .piece-info {
+            flex: 1;
+        }
+
+        .piece-name {
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .piece-meta {
+            display: flex;
+            gap: 16px;
+            margin-top: 8px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .piece-progress {
+            margin-top: 12px;
+        }
+
+        .progress-bar {
+            height: 6px;
+            background: var(--bg-secondary);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--accent);
+            border-radius: 3px;
+            transition: width 0.5s ease;
+        }
+
+        .progress-text {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        /* ===== PRIORITY BADGES ===== */
+        .priority-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .priority-urgent { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
+        .priority-normal { background: rgba(245, 158, 11, 0.15); color: var(--warning); }
+        .priority-low { background: rgba(16, 185, 129, 0.15); color: var(--success); }
+
+        /* ===== OEE GAUGE ===== */
+        .oee-gauge {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .gauge-circle {
+            width: 150px;
+            height: 150px;
+            position: relative;
+        }
+
+        .gauge-svg {
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg);
+        }
+
+        .gauge-bg {
+            fill: none;
+            stroke: var(--bg-tertiary);
+            stroke-width: 12;
+        }
+
+        .gauge-fill {
+            fill: none;
+            stroke: var(--success);
+            stroke-width: 12;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 1s ease;
+        }
+
+        .gauge-text {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .gauge-value {
+            font-size: 36px;
+            font-weight: 700;
+        }
+
+        .gauge-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .oee-breakdown {
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        .oee-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            font-size: 13px;
+        }
+
+        .oee-item-label {
+            color: var(--text-secondary);
+        }
+
+        .oee-item-value {
+            font-weight: 600;
+        }
+
+        /* ===== TABS ===== */
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 24px;
+        }
+
+        .tab {
+            padding: 12px 20px;
+            font-size: 14px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: var(--transition);
+        }
+
+        .tab:hover {
+            color: var(--text-primary);
+        }
+
+        .tab.active {
+            color: var(--accent);
+            border-bottom-color: var(--accent);
+        }
+
+        /* ===== FILTER BAR ===== */
+        .filter-bar {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .filter-input {
+            padding: 10px 16px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            color: var(--text-primary);
+            font-size: 14px;
+            min-width: 200px;
+        }
+
+        .filter-select {
+            padding: 10px 16px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            color: var(--text-primary);
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        /* ===== CALENDAR ===== */
+        .calendar {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+        }
+
+        .calendar-header {
+            text-align: center;
+            padding: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .calendar-day {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: var(--transition);
+            position: relative;
+        }
+
+        .calendar-day:hover {
+            background: var(--border);
+        }
+
+        .calendar-day.selected {
+            background: var(--accent);
+            color: white;
+        }
+
+        .calendar-day.has-event::after {
+            content: '';
+            position: absolute;
+            bottom: 8px;
+            width: 4px;
+            height: 4px;
+            background: var(--accent);
+            border-radius: 50%;
+        }
+
+        .calendar-day.other-month {
+            opacity: 0.3;
+        }
+
+        /* ===== SHIFT SIGNATURE ===== */
+        .signature-pad {
+            border: 2px dashed var(--border);
+            border-radius: var(--radius);
+            height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .signature-pad:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        /* ===== PRINT STYLES ===== */
+        @media print {
+            .sidebar, .top-header, .btn, .header-btn { display: none !important; }
+            .main-content { margin-left: 0 !important; }
+            body { background: white !important; color: black !important; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner"></div>
+        <div class="loading-text">INICIANDO SISTEMA...</div>
+    </div>
+
+    <!-- Login Screen -->
+    <div class="login-screen" id="loginScreen">
+        <div class="login-container">
+            <div class="login-logo">
+                <svg viewBox="0 0 64 64" fill="none">
+                    <rect x="8" y="8" width="48" height="48" rx="8" stroke="#3b82f6" stroke-width="3"/>
+                    <path d="M20 40 L32 20 L44 40" stroke="#3b82f6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="32" cy="44" r="4" fill="#3b82f6"/>
+                </svg>
+                <h1>TASUKETE ROBOTS</h1>
+                <p>Industrial Production Management</p>
+            </div>
+
+            <form id="loginForm">
+                <div class="form-group">
+                    <label class="form-label">Matrícula</label>
+                    <input type="text" class="form-input" placeholder="0000" maxlength="4" id="loginMatricula">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">PIN</label>
+                    <input type="password" class="form-input" placeholder="••••" maxlength="4" id="loginPin">
+                </div>
+                <button type="submit" class="btn-primary">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>
+                    Iniciar Sessão
+                </button>
+            </form>
+
+            <div class="language-selector">
+                <button class="lang-btn active">ES</button>
+                <button class="lang-btn">PT</button>
+                <button class="lang-btn">CA</button>
+            </div>
+
+            <div class="login-footer">
+                <p>v0.1.0 — MOCK DEMO</p>
+                <p style="margin-top: 4px;">Dados simulados para demonstração</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div class="app-container" id="appContainer">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">
+                    <svg viewBox="0 0 32 32" fill="none">
+                        <rect x="4" y="4" width="24" height="24" rx="4" stroke="#3b82f6" stroke-width="2"/>
+                        <path d="M10 20 L16 10 L22 20" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <span>TASUKETE</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <div class="nav-section-title">Principal</div>
+                    <div class="nav-item active" data-page="dashboard">
+                        <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+                        Dashboard
+                    </div>
+                    <div class="nav-item" data-page="produccion">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg>
+                        Produção
+                    </div>
+                    <div class="nav-item" data-page="piezas">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.27 6.96L12 12.01l8.73-5.05M12 22.08V12"/></svg>
+                        Peças
+                    </div>
+                    <div class="nav-item" data-page="defectos">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                        Defeitos
+                    </div>
+                </div>
+
+                <div class="nav-section">
+                    <div class="nav-section-title">Operação</div>
+                    <div class="nav-item" data-page="mesas">
+                        <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="9" y1="4" x2="9" y2="22"/></svg>
+                        Mesas
+                    </div>
+                    <div class="nav-item" data-page="robots">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="M12 2v4M8 6h8M6 6v6a6 6 0 0 0 12 0V6M12 18v4"/></svg>
+                        Robôs FANUC
+                    </div>
+                    <div class="nav-item" data-page="acciones">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+                        Ações
+                    </div>
+                </div>
+
+                <div class="nav-section">
+                    <div class="nav-section-title">Gestão</div>
+                    <div class="nav-item" data-page="personal">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        Pessoal
+                    </div>
+                    <div class="nav-item" data-page="reportes">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="M3 3v18h18M18 17V9M13 17V5M8 17v-3"/></svg>
+                        Relatórios
+                    </div>
+                    <div class="nav-item" data-page="configuracion">
+                        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                        Configurações
+                    </div>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="user-info">
+                    <div class="user-avatar">AG</div>
+                    <div class="user-details">
+                        <h4>Abner Gabriel</h4>
+                        <p>Chefe de Fábrica</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="top-header">
+                <div class="header-left">
+                    <h2 id="pageTitle">Dashboard</h2>
+                    <p id="pageSubtitle">Visão geral da produção</p>
+                </div>
+                <div class="header-right">
+                    <div class="status-indicator">
+                        <div class="status-dot"></div>
+                        <span>GATEWAY ONLINE</span>
+                    </div>
+                    <button class="header-btn" onclick="showToast('Notificações', '3 novas notificações', 'info')">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                        <span class="badge">3</span>
+                    </button>
+                    <button class="header-btn" onclick="showToast('Sync', 'Dados sincronizados', 'success')">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M16 3h5v5"/></svg>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Content -->
+            <div class="content-area">
+                <!-- DASHBOARD PAGE -->
+                <div class="page active" id="page-dashboard">
+                    <!-- Stats Grid -->
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-header">
+                                <div class="stat-icon blue">
+                                    <svg class="icon" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg>
+                                </div>
+                                <div class="stat-trend up">
+                                    <svg class="icon" style="width:14px;height:14px" viewBox="0 0 24 24"><path d="M7 17L17 7M7 7h10v10"/></svg>
+                                    +12%
+                                </div>
+                            </div>
+                            <div class="stat-value">1,247</div>
+                            <div class="stat-label">Peças Produzidas Hoje</div>
+                        </div>
+
+                        <div class="stat-card">
+                            <div class="stat-header">
+                                <div class="stat-icon green">
+                                    <svg class="icon" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>
+                                </div>
+                                <div class="stat-trend up">
+                                    <svg class="icon" style="width:14px;height:14px" viewBox="0 0 24 24"><path d="M7 17L17 7M7 7h10v10"/></svg>
+                                    +5%
+                                </div>
+                            </div>
+                            <div class="stat-value">87.3%</div>
+                            <div class="stat-label">OEE Geral</div>
+                        </div>
+
+                        <div class="stat-card">
+                            <div class="stat-header">
+                                <div class="stat-icon orange">
+                                    <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                                </div>
+                                <div class="stat-trend down">
+                                    <svg class="icon" style="width:14px;height:14px" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7v10H7"/></svg>
+                                    -2%
+                                </div>
+                            </div>
+                            <div class="stat-value">94.2%</div>
+                            <div class="stat-label">Disponibilidade</div>
+                        </div>
+
+                        <div class="stat-card">
+                            <div class="stat-header">
+                                <div class="stat-icon red">
+                                    <svg class="icon" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                                </div>
+                                <div class="stat-trend up">
+                                    <svg class="icon" style="width:14px;height:14px" viewBox="0 0 24 24"><path d="M7 17L17 7M7 7h10v10"/></svg>
+                                    +8%
+                                </div>
+                            </div>
+                            <div class="stat-value">3.2%</div>
+                            <div class="stat-label">Taxa de Defeitos</div>
+                        </div>
+                    </div>
+
+                    <!-- Robots Status -->
+                    <div class="robots-grid">
+                        <!-- Robô 1 -->
+                        <div class="robot-card">
+                            <div class="robot-header">
+                                <div>
+                                    <div class="robot-name">Robô 1</div>
+                                    <div class="robot-model">R-2000iA/165F — R-J3iB</div>
+                                </div>
+                                <div class="robot-status active">
+                                    <div class="status-dot-small"></div>
+                                    PRODUZINDO
+                                </div>
+                            </div>
+                            <div class="robot-body">
+                                <div class="robot-info-row">
+                                    <span class="info-label">Programa</span>
+                                    <span class="info-value" id="r1-program">IND_K_M2</span>
+                                </div>
+                                <div class="robot-info-row">
+                                    <span class="info-label">Mesa</span>
+                                    <span class="info-value">Mesa 1/2 (Fixas)</span>
+                                </div>
+                                <div class="robot-info-row">
+                                    <span class="info-label">Ciclo</span>
+                                    <span class="info-value" id="r1-cycle">45 / 100</span>
+                                </div>
+
+                                <div class="robot-metrics">
+                                    <div class="metric-box">
+                                        <div class="metric-value" id="r1-pieces">128</div>
+                                        <div class="metric-label">Peças</div>
+                                    </div>
+                                    <div class="metric-box">
+                                        <div class="metric-value" id="r1-current">180A</div>
+                                        <div class="metric-label">Corrente</div>
+                                    </div>
+                                    <div class="metric-box">
+                                        <div class="metric-value" id="r1-oee">87%</div>
+                                        <div class="metric-label">OEE</div>
+                                    </div>
+                                </div>
+
+                                <div class="tp-mini">
+                                    <div class="tp-alarms">SYST-011 Failed to run task</div>
+                                    <div class="tp-line">
+                                        <span class="tp-program">IND_K_M2</span>
+                                        <span>LINE: <span id="r1-line">106</span></span>
+                                    </div>
+                                    <div class="tp-line">
+                                        <span class="tp-status">RUNNING</span>
+                                        <span>ArcTool 7D80/A1</span>
+                                    </div>
+                                </div>
+
+                                <div class="robot-chart" id="r1-chart"></div>
+                            </div>
+                        </div>
+
+                        <!-- Robô 2 -->
+                        <div class="robot-card">
+                            <div class="robot-header">
+                                <div>
+                                    <div class="robot-name">Robô 2</div>
+                                    <div class="robot-model">M-20iA/20M — R-30iB</div>
+                                </div>
+                                <div class="robot-status idle">
+                                    <div class="status-dot-small"></div>
+                                    EM ESPERA
+                                </div>
+                            </div>
+                            <div class="robot-body">
+                                <div class="robot-info-row">
+                                    <span class="info-label">Programa</span>
+                                    <span class="info-value">--</span>
+                                </div>
+                                <div class="robot-info-row">
+                                    <span class="info-label">Mesa</span>
+                                    <span class="info-value">Mesa 3/4 (Giratórias)</span>
+                                </div>
+                                <div class="robot-info-row">
+                                    <span class="info-label">Ciclo</span>
+                                    <span class="info-value">0 / 0</span>
+                                </div>
+
+                                <div class="robot-metrics">
+                                    <div class="metric-box">
+                                        <div class="metric-value">0</div>
+                                        <div class="metric-label">Peças</div>
+                                    </div>
+                                    <div class="metric-box">
+                                        <div class="metric-value">0A</div>
+                                        <div class="metric-label">Corrente</div>
+                                    </div>
+                                    <div class="metric-box">
+                                        <div class="metric-value">--%</div>
+                                        <div class="metric-label">OEE</div>
+                                    </div>
+                                </div>
+
+                                <div class="tp-mini" style="opacity: 0.5;">
+                                    <div class="tp-line">
+                                        <span class="tp-program">--</span>
+                                        <span>LINE: 0</span>
+                                    </div>
+                                    <div class="tp-line">
+                                        <span style="color: #888;">IDLE</span>
+                                        <span>ArcTool V8.23P/A3</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Robô 3 -->
+                        <div class="robot-card">
+                            <div class="robot-header">
+                                <div>
+                                    <div class="robot-name">Robô 3</div>
+                                    <div class="robot-model">R-1000iA/80F — R-30iB</div>
+                                </div>
+                                <div class="robot-status offline">
+                                    <div class="status-dot-small"></div>
+                                    OFFLINE
+                                </div>
+                            </div>
+                            <div class="robot-body">
+                                <div class="robot-info-row">
+                                    <span class="info-label">Programa</span>
+                                    <span class="info-value">--</span>
+                                </div>
+                                <div class="robot-info-row">
+                                    <span class="info-label">Mesa</span>
+                                    <span class="info-value" style="color: var(--warning);">Em instalação</span>
+                                </div>
+                                <div class="robot-info-row">
+                                    <span class="info-label">Ciclo</span>
+                                    <span class="info-value">-- / --</span>
+                                </div>
+
+                                <div class="robot-metrics">
+                                    <div class="metric-box">
+                                        <div class="metric-value">--</div>
+                                        <div class="metric-label">Peças</div>
+                                    </div>
+                                    <div class="metric-box">
+                                        <div class="metric-value">--</div>
+                                        <div class="metric-label">Corrente</div>
+                                    </div>
+                                    <div class="metric-box">
+                                        <div class="metric-value">--%</div>
+                                        <div class="metric-label">OEE</div>
+                                    </div>
+                                </div>
+
+                                <div class="tp-mini" style="opacity: 0.3;">
+                                    <div class="tp-line">
+                                        <span class="tp-program">--</span>
+                                        <span>LINE: --</span>
+                                    </div>
+                                    <div class="tp-line">
+                                        <span style="color: #666;">OFFLINE</span>
+                                        <span>--</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Dashboard Bottom -->
+                    <div class="dashboard-grid">
+                        <!-- OEE Chart -->
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title">Produção por Hora</div>
+                                <div class="card-actions">
+                                    <button class="btn btn-secondary" style="padding: 6px 12px; font-size: 12px;">Hoje</button>
+                                    <button class="btn btn-secondary" style="padding: 6px 12px; font-size: 12px;">Semana</button>
+                                    <button class="btn btn-secondary" style="padding: 6px 12px; font-size: 12px;">Mês</button>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div style="display: flex; align-items: flex-end; gap: 8px; height: 200px; padding: 20px 0;">
+                                    <div style="flex: 1; text-align: center;">
+                                        <div style="background: var(--accent); height: 120px; border-radius: 4px 4px 0 0;"></div>
+                                        <div style="font-size: 10px; color: var(--text-muted); margin-top: 8px;">06h</div>
+                                    </div>
+                                    <div style="flex: 1; text-align: center;">
+                                        <div style="background: var(--accent); height: 150px; border-radius: 4px 4px 0 0;"></div>
+                                        <div style="font-size: 10px; color: var(--text-muted); margin-top: 8px;">07h</div>
+                                    </div>
+                                    <div style="flex: 1; text-align: center;">
+                                        <div style="background: var(--accent); height: 180px; border-radius: 4px 4px 0 0;"></div>
+                                        <div style="font-size: 10px; color: var(--text-muted); margin-top: 8px;">08h</div>
+                                    </div>
+                                    <div style="flex: 1; text-align: center;">
+                                        <div style="background: var(--success); height: 200px; border-radius: 4px 4px 0 0;"></div>
+                                        <div style="font-size: 10px; color: var(--text-muted); margin-top: 8px;">09h</div>
+                                    </div>
+                                    <div style="flex: 1; text-align: center;">
+                                        <div style="background: var(--accent); height: 160px; border-radius: 4px 4px 0 0;"></div>
+                                        <div style="font-size: 10px; color: var(--text-muted); margin-top: 8px;">10h</div>
+                                    </div>
+                                    <div style="flex: 1; text-align: center;">
+                                        <div style="background: var(--warning); height: 100px; border-radius: 4px 4px 0 0;"></div>
+                                        <div style="font-size: 10px; color: var(--text-muted); margin-top: 8px;">11h</div>
+                                    </div>
+                                    <div style="flex: 1; text-align: center;">
+                                        <div style="background: var(--accent); height: 140px; border-radius: 4px 4px 0 0;"></div>
+                                        <div style="font-size: 10px; color: var(--text-muted); margin-top: 8px;">12h</div>
+                                    </div>
+                                    <div style="flex: 1; text-align: center;">
+                                        <div style="background: var(--accent); height: 170px; border-radius: 4px 4px 0 0;"></div>
+                                        <div style="font-size: 10px; color: var(--text-muted); margin-top: 8px;">13h</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Activity Feed -->
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title">Atividade Recente</div>
+                                <button class="btn btn-secondary" style="padding: 6px 12px; font-size: 12px;">Ver todas</button>
+                            </div>
+                            <div class="card-body" style="padding: 0 24px;">
+                                <div class="activity-item">
+                                    <div class="activity-icon success">
+                                        <svg class="icon" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>
+                                    </div>
+                                    <div class="activity-content">
+                                        <div class="activity-title">Ciclo completado — Robô 1</div>
+                                        <div class="activity-desc">Peça #128 finalizada com sucesso</div>
+                                        <div class="activity-time">Há 2 minutos</div>
+                                    </div>
+                                </div>
+
+                                <div class="activity-item">
+                                    <div class="activity-icon warning">
+                                        <svg class="icon" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                                    </div>
+                                    <div class="activity-content">
+                                        <div class="activity-title">Defeito registrado — Mesa 3</div>
+                                        <div class="activity-desc">Porosidade detectada na peça</div>
+                                        <div class="activity-time">Há 15 minutos</div>
+                                    </div>
+                                </div>
+
+                                <div class="activity-item">
+                                    <div class="activity-icon info">
+                                        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+                                    </div>
+                                    <div class="activity-content">
+                                        <div class="activity-title">Parada finalizada — Robô 2</div>
+                                        <div class="activity-desc">Manutenção preventiva concluída</div>
+                                        <div class="activity-time">Há 32 minutos</div>
+                                    </div>
+                                </div>
+
+                                <div class="activity-item">
+                                    <div class="activity-icon success">
+                                        <svg class="icon" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                                    </div>
+                                    <div class="activity-content">
+                                        <div class="activity-title">Novo operário registrado</div>
+                                        <div class="activity-desc">João Silva — Matrícula 0042</div>
+                                        <div class="activity-time">Há 1 hora</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PRODUÇÃO PAGE -->
+                <div class="page" id="page-produccion">
+                    <div class="card" style="margin-bottom: 20px;">
+                        <div class="card-header">
+                            <div class="card-title">Controle de Produção</div>
+                            <div class="card-actions">
+                                <button class="btn btn-primary" onclick="showToast('Produção', 'Iniciando novo ciclo...', 'success')">
+                                    <svg class="icon" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                                    Iniciar Produção
+                                </button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="filter-bar">
+                                <select class="filter-select">
+                                    <option>Todos os turnos</option>
+                                    <option>Manhã (06:00-14:00)</option>
+                                    <option>Tarde (14:00-22:00)</option>
+                                    <option>Noite (22:00-06:00)</option>
+                                </select>
+                                <select class="filter-select">
+                                    <option>Todas as mesas</option>
+                                    <option>Mesa 1</option>
+                                    <option>Mesa 2</option>
+                                    <option>Mesa 3</option>
+                                    <option>Mesa 4</option>
+                                </select>
+                                <input type="date" class="filter-input" value="2026-12-22">
+                                <button class="btn btn-secondary">
+                                    <svg class="icon" viewBox="0 0 24 24"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                                    Filtrar
+                                </button>
+                            </div>
+
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Hora</th>
+                                        <th>Mesa</th>
+                                        <th>Peça</th>
+                                        <th>Operário</th>
+                                        <th>Quantidade</th>
+                                        <th>Status</th>
+                                        <th>Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>14:32</td>
+                                        <td>Mesa 1</td>
+                                        <td>Suporte Motor V2</td>
+                                        <td>João Silva</td>
+                                        <td>45</td>
+                                        <td><span class="badge badge-success">Concluído</span></td>
+                                        <td>
+                                            <button class="btn btn-secondary" style="padding: 4px 8px; font-size: 12px;">Ver</button>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>14:15</td>
+                                        <td>Mesa 2</td>
+                                        <td>Base Estrutural X1</td>
+                                        <td>Maria Santos</td>
+                                        <td>32</td>
+                                        <td><span class="badge badge-warning">Em andamento</span></td>
+                                        <td>
+                                            <button class="btn btn-secondary" style="padding: 4px 8px; font-size: 12px;">Ver</button>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>13:58</td>
+                                        <td>Mesa 3</td>
+                                        <td>Painel Controle P3</td>
+                                        <td>Pedro Costa</td>
+                                        <td>18</td>
+                                        <td><span class="badge badge-danger">Parado</span></td>
+                                        <td>
+                                            <button class="btn btn-secondary" style="padding: 4px 8px; font-size: 12px;">Ver</button>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>13:45</td>
+                                        <td>Mesa 4</td>
+                                        <td>Suporte Motor V2</td>
+                                        <td>Ana Oliveira</td>
+                                        <td>56</td>
+                                        <td><span class="badge badge-success">Concluído</span></td>
+                                        <td>
+                                            <button class="btn btn-secondary" style="padding: 4px 8px; font-size: 12px;">Ver</button>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>13:22</td>
+                                        <td>Mesa 1</td>
+                                        <td>Base Estrutural X1</td>
+                                        <td>João Silva</td>
+                                        <td>28</td>
+                                        <td><span class="badge badge-success">Concluído</span></td>
+                                        <td>
+                                            <button class="btn btn-secondary" style="padding: 4px 8px; font-size: 12px;">Ver</button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- OEE Breakdown -->
+                    <div class="dashboard-grid">
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title">Análise OEE Detalhada</div>
+                            </div>
+                            <div class="card-body">
+                                <div class="oee-gauge">
+                                    <div class="gauge-circle">
+                                        <svg class="gauge-svg" viewBox="0 0 100 100">
+                                            <circle class="gauge-bg" cx="50" cy="50" r="45"/>
+                                            <circle class="gauge-fill" cx="50" cy="50" r="45" 
+                                                stroke-dasharray="283" 
+                                                stroke-dashoffset="36"
+                                                style="stroke: var(--success);"/>
+                                        </svg>
+                                        <div class="gauge-text">
+                                            <div class="gauge-value" style="color: var(--success);">87.3%</div>
+                                            <div class="gauge-label">OEE Geral</div>
+                                        </div>
+                                    </div>
+
+                                    <div class="oee-breakdown">
+                                        <div class="oee-item">
+                                            <span class="oee-item-label">Disponibilidade</span>
+                                            <span class="oee-item-value" style="color: var(--success);">94.2%</span>
+                                        </div>
+                                        <div class="oee-item">
+                                            <span class="oee-item-label">Performance</span>
+                                            <span class="oee-item-value" style="color: var(--warning);">89.5%</span>
+                                        </div>
+                                        <div class="oee-item">
+                                            <span class="oee-item-label">Qualidade</span>
+                                            <span class="oee-item-value" style="color: var(--success);">96.8%</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title">Paradas Ativas</div>
+                            </div>
+                            <div class="card-body" style="padding: 0 24px;">
+                                <div class="activity-item">
+                                    <div class="activity-icon danger">
+                                        <svg class="icon" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 9h6v6H9z"/></svg>
+                                    </div>
+                                    <div class="activity-content">
+                                        <div class="activity-title">Mesa 3 — Parada</div>
+                                        <div class="activity-desc">Falta de material — Aguardando reposição</div>
+                                        <div class="activity-time">Iniciado há 25 minutos</div>
+                                    </div>
+                                </div>
+
+                                <div class="activity-item">
+                                    <div class="activity-icon warning">
+                                        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                                    </div>
+                                    <div class="activity-content">
+                                        <div class="activity-title">Robô 2 — Manutenção</div>
+                                        <div class="activity-desc">Troca de tocha de solda programada</div>
+                                        <div class="activity-time">Iniciado há 10 minutos</div>
+                                    </div>
+                                </div>
+
+                                <div style="padding: 20px 0; text-align: center;">
+                                    <button class="btn btn-success" onclick="showToast('Parada', 'Finalizando parada...', 'success')">
+                                        <svg class="icon" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                                        Retomar Tudo
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PEÇAS PAGE -->
+                <div class="page" id="page-piezas">
+                    <div class="card" style="margin-bottom: 20px;">
+                        <div class="card-header">
+                            <div class="card-title">Biblioteca de Peças</div>
+                            <div class="card-actions">
+                                <button class="btn btn-primary" onclick="openModal('modalNovaPeca')">
+                                    <svg class="icon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                                    Nova Peça
+                                </button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="filter-bar">
+                                <input type="text" class="filter-input" placeholder="Buscar peça...">
+                                <select class="filter-select">
+                                    <option>Todas as prioridades</option>
+                                    <option>Urgente</option>
+                                    <option>Normal</option>
+                                    <option>Baixa</option>
+                                </select>
+                                <select class="filter-select">
+                                    <option>Todos os status</option>
+                                    <option>Em produção</option>
+                                    <option>Concluído</option>
+                                    <option>Pendente</option>
+                                </select>
+                            </div>
+
+                            <!-- Piece Cards -->
+                            <div class="piece-card">
+                                <div class="piece-image">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                                </div>
+                                <div class="piece-info">
+                                    <div style="display: flex; justify-content: space-between; align-items: start;">
+                                        <div class="piece-name">Suporte Motor V2</div>
+                                        <span class="priority-badge priority-urgent">URGENTE</span>
+                                    </div>
+                                    <div class="piece-meta">
+                                        <span>Meta: 8.000 unidades</span>
+                                        <span>Prazo: 15/01/2027</span>
+                                        <span>Robô: R-2000iA</span>
+                                    </div>
+                                    <div class="piece-progress">
+                                        <div class="progress-bar">
+                                            <div class="progress-fill" style="width: 65%;"></div>
+                                        </div>
+                                        <div class="progress-text">
+                                            <span>5.247 / 8.000</span>
+                                            <span>65%</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="piece-card">
+                                <div class="piece-image">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 3v18"/></svg>
+                                </div>
+                                <div class="piece-info">
+                                    <div style="display: flex; justify-content: space-between; align-items: start;">
+                                        <div class="piece-name">Base Estrutural X1</div>
+                                        <span class="priority-badge priority-normal">NORMAL</span>
+                                    </div>
+                                    <div class="piece-meta">
+                                        <span>Meta: 5.000 unidades</span>
+                                        <span>Prazo: 28/02/2027</span>
+                                        <span>Robô: M-20iA</span>
+                                    </div>
+                                    <div class="piece-progress">
+                                        <div class="progress-bar">
+                                            <div class="progress-fill" style="width: 32%;"></div>
+                                        </div>
+                                        <div class="progress-text">
+                                            <span>1.598 / 5.000</span>
+                                            <span>32%</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="piece-card">
+                                <div class="piece-image">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2v20M2 12h20"/></svg>
+                                </div>
+                                <div class="piece-info">
+                                    <div style="display: flex; justify-content: space-between; align-items: start;">
+                                        <div class="piece-name">Painel Controle P3</div>
+                                        <span class="priority-badge priority-low">BAIXA</span>
+                                    </div>
+                                    <div class="piece-meta">
+                                        <span>Meta: 2.000 unidades</span>
+                                        <span>Prazo: 30/03/2027</span>
+                                        <span>Robô: R-1000iA</span>
+                                    </div>
+                                    <div class="piece-progress">
+                                        <div class="progress-bar">
+                                            <div class="progress-fill" style="width: 8%;"></div>
+                                        </div>
+                                        <div class="progress-text">
+                                            <span>164 / 2.000</span>
+                                            <span>8%</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- DEFEITOS PAGE -->
+                <div class="page" id="page-defectos">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Registro de Defeitos</div>
+                            <div class="card-actions">
+                                <button class="btn btn-primary" onclick="showToast('Defeito', 'Novo defeito registrado', 'warning')">
+                                    <svg class="icon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                                    Registrar Defeito
+                                </button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="filter-bar">
+                                <select class="filter-select">
+                                    <option>Todos os motivos</option>
+                                    <option>Porosidade</option>
+                                    <option>Escorrimento</option>
+                                    <option>Falta de fusão</option>
+                                    <option>Sobreposição</option>
+                                </select>
+                                <select class="filter-select">
+                                    <option>Todas as mesas</option>
+                                    <option>Mesa 1</option>
+                                    <option>Mesa 2</option>
+                                    <option>Mesa 3</option>
+                                    <option>Mesa 4</option>
+                                </select>
+                                <input type="date" class="filter-input" value="2026-12-22">
+                            </div>
+
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Data/Hora</th>
+                                        <th>Peça</th>
+                                        <th>Motivo</th>
+                                        <th>Mesa</th>
+                                        <th>Operário</th>
+                                        <th>Status</th>
+                                        <th>Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>22/12 14:15</td>
+                                        <td>Base Estrutural X1</td>
+                                        <td>Porosidade</td>
+                                        <td>Mesa 3</td>
+                                        <td>Pedro Costa</td>
+                                        <td><span class="badge badge-warning">Em análise</span></td>
+                                        <td><button class="btn btn-secondary" style="padding: 4px 8px; font-size: 12px;">Ver</button></td>
+                                    </tr>
+                                    <tr>
+                                        <td>22/12 13:48</td>
+                                        <td>Suporte Motor V2</td>
+                                        <td>Escorrimento</td>
+                                        <td>Mesa 1</td>
+                                        <td>João Silva</td>
+                                        <td><span class="badge badge-danger">Reprovado</span></td>
+                                        <td><button class="btn btn-secondary" style="padding: 4px 8px; font-size: 12px;">Ver</button></td>
+                                    </tr>
+                                    <tr>
+                                        <td>22/12 11:22</td>
+                                        <td>Painel Controle P3</td>
+                                        <td>Falta de fusão</td>
+                                        <td>Mesa 4</td>
+                                        <td>Ana Oliveira</td>
+                                        <td><span class="badge badge-success">Reparado</span></td>
+                                        <td><button class="btn btn-secondary" style="padding: 4px 8px; font-size: 12px;">Ver</button></td>
+                                    </tr>
+                                    <tr>
+                                        <td>22/12 10:05</td>
+                                        <td>Base Estrutural X1</td>
+                                        <td>Sobreposição</td>
+                                        <td>Mesa 2</td>
+                                        <td>Maria Santos</td>
+                                        <td><span class="badge badge-success">Aprovado</span></td>
+                                        <td><button class="btn btn-secondary" style="padding: 4px 8px; font-size: 12px;">Ver</button></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MESAS PAGE -->
+                <div class="page" id="page-mesas">
+                    <div class="robots-grid">
+                        <div class="robot-card">
+                            <div class="robot-header">
+                                <div>
+                                    <div class="robot-name">Mesa 1</div>
+                                    <div class="robot-model">Tipo: Fixa</div>
+                                </div>
+                                <div class="robot-status active">
+                                    <div class="status-dot-small"></div>
+                                    OCUPADA
+                                </div>
+                            </div>
+                            <div class="robot-body">
+                                <div class="robot-info-row">
+                                    <span class="info-label">Robô</span>
+                                    <span class="info-value">R-2000iA/165F</span>
+                                </div>
+                                <div class="robot-info-row">
+                                    <span class="info-label">Operário</span>
+                                    <span class="info-value">João Silva</span>
+                                </div>
+                                <div class="robot-info-row">
+                                    <span class="info-label">Peça atual</span>
+                                    <span class="info-value">Suporte Motor V2</span>
+                                </div>
+                                <div class="robot-info-row">
+                                    <span class="info-label">Início</span>
+                                    <span class="info-value">06:00</span>
+                                </div>
+
+                                <div style="display: flex; gap: 8px; margin-top: 16px;">
+                                    <button class="btn btn-secondary" style="flex: 1;">Pausar</button>
+                                    <button class="btn btn-primary" style="flex: 1;">Trocar Peça</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="robot-card">
+                            <div class="robot-header">
+                                <div>
+                                    <div class="robot-name">Mesa 2</div>
+                                    <div class="robot-model">Tipo: Fixa</div>
+                                </div>
+                                <div class="robot-status active">
+                                    <div class="status-dot-small"></div>
+                                    OCUPADA
+                                </div>
+                            </div>
+                            <div class="robot-body">
+                                <div class="robot-info-row">
+                                    <span class="info-label">Robô</span>
+                                    <span class="info-value">R-2000iA/165F</span>
+                                </div>
+                                <div class="robot-info-row">
+                                    <span class="info-label">Operário</span>
+                                    <span class="info-value">Maria Santos</span>
+                                </div>
+                                <div class="robot-info-row">
+                                    <span class="info-label">Peça atual</span>
+                                    <span class="info-value">Base Estrutural X1</span>
+                                </div>
+                                <div class="robot-info-row">
+                                    <span class="info-label">Início</span>
+                                    <span class="info-value">06:00</span>
+                                </div>
+
+                                <div style="display: flex; gap: 8px; margin-top: 16px;">
+                                    <button class="btn btn-secondary" style="flex: 1;">Pausar</button>
+                                    <button class="btn btn-primary" style="flex: 1;">Trocar Peça</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="robot-card">
+                            <div class="robot-header">
+                                <div>
+                                    <div class="robot-name">Mesa 3</div>
+                                    <div class="robot-model">Tipo: Giratória</div>
+                                </div>
+                                <div class="robot-status error">
+                                    <div class="status-dot-small"></div>
+                                    PARADA
+                                </div>
+                            </div>
+                            <div class="robot-body">
+                                <div class="robot-info-row">
+                                    <span class="info-label">Robô</span>
+                                    <span class="info-value">M-20iA/20M</span>
+                                </div>
+                                <div class="robot-info-row">
+                                    <span class="info-label">Operário</span>
+                                    <span class="info-value">Pedro Costa</span>
+                                </div>
+                                <div class="robot-info-row">
+                                    <span class="info-label">Peça atual</span>
+                                    <span class="info-value">Painel Controle P3</span>
+                                </div>
+                                <div class="robot-info-row">
+                                    <span class="info-label">Motivo</span>
+                                    <span class="info-value" style="color: var(--danger);">Falta de material</span>
+                                </div>
+
+                                <div style="display: flex; gap: 8px; margin-top: 16px;">
+                                    <button class="btn btn-success" style="flex: 1;">Retomar</button>
+                                    <button class="btn btn-secondary" style="flex: 1;">Detalhes</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="robot-card">
+                            <div class="robot-header">
+                                <div>
+                                    <div class="robot-name">Mesa 4</div>
+                                    <div class="robot-model">Tipo: Giratória</div>
+                                </div>
+                                <div class="robot-status active">
+                                    <div class="status-dot-small"></div>
+                                    OCUPADA
+                                </div>
+                            </div>
+                            <div class="robot-body">
+                                <div class="robot-info-row">
+                                    <span class="info-label">Robô</span>
+                                    <span class="info-value">M-20iA/20M</span>
+                                </div>
+                                <div class="robot-info-row">
+                                    <span class="info-label">Operário</span>
+                                    <span class="info-value">Ana Oliveira</span>
+                                </div>
+                                <div class="robot-info-row">
+                                    <span class="info-label">Peça atual</span>
+                                    <span class="info-value">Suporte Motor V2</span>
+                                </div>
+                                <div class="robot-info-row">
+                                    <span class="info-label">Início</span>
+                                    <span class="info-value">06:00</span>
+                                </div>
+
+                                <div style="display: flex; gap: 8px; margin-top: 16px;">
+                                    <button class="btn btn-secondary" style="flex: 1;">Pausar</button>
+                                    <button class="btn btn-primary" style="flex: 1;">Trocar Peça</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ROBÔS FANUC PAGE -->
+                <div class="page" id="page-robots">
+                    <div class="robots-grid">
+                        <!-- Robô 1 - R-2000iA/165F -->
+                        <div class="robot-card">
+                            <div class="robot-header">
+                                <div>
+                                    <div class="robot-name">Robô 1</div>
+                                    <div class="robot-model">R-2000iA/165F — R-J3iB</div>
+                                </div>
+                                <div class="robot-status active">
+                                    <div class="status-dot-small"></div>
+                                    ONLINE
+                                </div>
+                            </div>
+                            <div class="robot-body">
+                                <div class="robot-info-row">
+                                    <span class="info-label">Posição</span>
+                                    <span class="info-value">Mesa 1/2 (Fixas)</span>
+                                </div>
+                                <div class="robot-info-row">
+                                    <span class="info-label">Software</span>
+                                    <span class="info-value">ArcTool 7D80/A1</span>
+                                </div>
+                                <div class="robot-info-row">
+                                    <span class="info-label">S/N</span>
+                                    <span class="info-value">007003</span>
+                                </div>
+                                <div class="robot-info-row">
+                                    <span class="info-label">IP</span>
+                                    <span class="info-value">192.168.1.10</span>
+                                </div>
+
+                                <div class="tp-mini">
+                                    <div class="tp-alarms">SYST-011 Failed to run task</div>
+                                    <div class="tp-line">
+                                        <span class="tp-program">IND_K_M2</span>
+                                        <span>LINE: <span class="r1-line">106</span></span>
+                                    </div>
+                                    <div class="tp-line">
+                                        <span class="tp-status">RUNNING</span>
+                                        <span>GRP[1]</span>
+                                    </div>
+                                </div>
+
+                                <div class="robot-metrics">
+                                    <div class="metric-box">
+                                        <div class="metric-value r1-current">180A</div>
+                                        <div class="metric-label">Corrente</div>
+                                    </div>
+                                    <div class="metric-box">
+                                        <div class="metric-value r1-voltage">22V</div>
+                                        <div class="metric-label">Tensão</div>
+                                    </div>
+                                    <div class="metric-box">
+                                        <div class="metric-value r1-cycle">45</div>
+                                        <div class="metric-label">Ciclo</div>
+                                    </div>
+                                </div>
+
+                                <div class="robot-chart r1-chart"></div>
+
+                                <div style="display: flex; gap: 8px; margin-top: 16px;">
+                                    <button class="btn btn-secondary" style="flex: 1;" onclick="showToast('Robô 1', 'Abrindo Teach Pendant...', 'info')">
+                                        <svg class="icon" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
+                                        Teach Pendant
+                                    </button>
+                                    <button class="btn btn-secondary" style="flex: 1;" onclick="showToast('Robô 1', 'Abrindo programa...', 'info')">
+                                        <svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+                                        Programa
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Robô 2 - M-20iA/20M -->
+                        <div class="robot-card">
+                            <div class="robot-header">
+                                <div>
+                                    <div class="robot-name">Robô 2</div>
+                                    <div class="robot-model">M-20iA/20M — R-30iB</div>
+                                </div>
+                                <div class="robot-status idle">
+                                    <div class="status-dot-small"></div>
+                                    EM ESPERA
+                                </div>
+                            </div>
+                            <div class="robot-body">
+                                <div class="robot-info-row">
+                                    <span class="info-label">Posição</span>
+                                    <span class="info-value">Mesa 3/4 (Giratórias)</span>
+                                </div>
+                                <div class="robot-info-row">
+                                    <span class="info-label">Software</span>
+                                    <span class="info-value">ArcTool V8.23P/A3</span>
+                                </div>
+                                <div class="robot-info-row">
+                                    <span class="info-label">S/N</span>
+                                    <span class="info-value">88150</span>
+                                </div>
+                                <div class="robot-info-row">
+                                    <span class="info-label">IP</span>
+                                    <span class="info-value">192.168.1.11</span>
+                                </div>
+
+                                <div class="tp-mini" style="opacity: 0.5;">
+                                    <div class="tp-line">
+                                        <span class="tp-program">--</span>
+                                        <span>LINE: 0</span>
+                                    </div>
+                                    <div class="tp-line">
+                                        <span style="color: #888;">IDLE</span>
+                                        <span>ArcTool</span>
+                                    </div>
+                                </div>
+
+                                <div class="robot-metrics">
+                                    <div class="metric-box">
+                                        <div class="metric-value">0A</div>
+                                        <div class="metric-label">Corrente</div>
+                                    </div>
+                                    <div class="metric-box">
+                                        <div class="metric-value">0V</div>
+                                        <div class="metric-label">Tensão</div>
+                                    </div>
+                                    <div class="metric-box">
+                                        <div class="metric-value">0</div>
+                                        <div class="metric-label">Ciclo</div>
+                                    </div>
+                                </div>
+
+                                <div style="display: flex; gap: 8px; margin-top: 16px;">
+                                    <button class="btn btn-secondary" style="flex: 1;" onclick="showToast('Robô 2', 'Abrindo Teach Pendant...', 'info')">
+                                        <svg class="icon" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
+                                        Teach Pendant
+                                    </button>
+                                    <button class="btn btn-secondary" style="flex: 1;" onclick="showToast('Robô 2', 'Abrindo programa...', 'info')">
+                                        <svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+                                        Programa
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Robô 3 - R-1000iA/80F -->
+                        <div class="robot-card">
+                            <div class="robot-header">
+                                <div>
+                                    <div class="robot-name">Robô 3</div>
+                                    <div class="robot-model">R-1000iA/80F — R-30iB</div>
+                                </div>
+                                <div class="robot-status offline">
+                                    <div class="status-dot-small"></div>
+                                    OFFLINE
+                                </div>
+                            </div>
+                            <div class="robot-body">
+                                <div class="robot-info-row">
+                                    <span class="info-label">Posição</span>
+                                    <span class="info-value" style="color: var(--warning);">Em instalação</span>
+                                </div>
+                                <div class="robot-info-row">
+                                    <span class="info-label">Software</span>
+                                    <span class="info-value">--</span>
+                                </div>
+                                <div class="robot-info-row">
+                                    <span class="info-label">S/N</span>
+                                    <span class="info-value">--</span>
+                                </div>
+                                <div class="robot-info-row">
+                                    <span class="info-label">IP</span>
+                                    <span class="info-value">192.168.1.12</span>
+                                </div>
+
+                                <div class="tp-mini" style="opacity: 0.3;">
+                                    <div class="tp-line">
+                                        <span class="tp-program">--</span>
+                                        <span>LINE: --</span>
+                                    </div>
+                                    <div class="tp-line">
+                                        <span style="color: #666;">OFFLINE</span>
+                                        <span>--</span>
+                                    </div>
+                                </div>
+
+                                <div class="robot-metrics">
+                                    <div class="metric-box">
+                                        <div class="metric-value">--</div>
+                                        <div class="metric-label">Corrente</div>
+                                    </div>
+                                    <div class="metric-box">
+                                        <div class="metric-value">--</div>
+                                        <div class="metric-label">Tensão</div>
+                                    </div>
+                                    <div class="metric-box">
+                                        <div class="metric-value">--</div>
+                                        <div class="metric-label">Ciclo</div>
+                                    </div>
+                                </div>
+
+                                <div style="display: flex; gap: 8px; margin-top: 16px;">
+                                    <button class="btn btn-secondary" style="flex: 1;" disabled>
+                                        <svg class="icon" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
+                                        Teach Pendant
+                                    </button>
+                                    <button class="btn btn-secondary" style="flex: 1;" disabled>
+                                        <svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+                                        Programa
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AÇÕES PAGE -->
+                <div class="page" id="page-acciones">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Ações e Manutenção</div>
+                            <div class="card-actions">
+                                <button class="btn btn-primary" onclick="showToast('Ação', 'Nova ação criada', 'success')">
+                                    <svg class="icon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                                    Nova Ação
+                                </button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="tabs">
+                                <div class="tab active">Todas</div>
+                                <div class="tab">Abertas</div>
+                                <div class="tab">Em andamento</div>
+                                <div class="tab">Concluídas</div>
+                            </div>
+
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Tipo</th>
+                                        <th>Descrição</th>
+                                        <th>Responsável</th>
+                                        <th>Prioridade</th>
+                                        <th>Status</th>
+                                        <th>Criado</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>#001</td>
+                                        <td>Manutenção</td>
+                                        <td>Troca de tocha Robô 2</td>
+                                        <td>Carlos Mec</td>
+                                        <td><span class="priority-badge priority-urgent">URGENTE</span></td>
+                                        <td><span class="badge badge-warning">Em andamento</span></td>
+                                        <td>22/12 10:30</td>
+                                    </tr>
+                                    <tr>
+                                        <td>#002</td>
+                                        <td>Reparo</td>
+                                        <td>Fixação solta Mesa 3</td>
+                                        <td>Equipe Manut.</td>
+                                        <td><span class="priority-badge priority-normal">NORMAL</span></td>
+                                        <td><span class="badge badge-info">Aberta</span></td>
+                                        <td>22/12 09:15</td>
+                                    </tr>
+                                    <tr>
+                                        <td>#003</td>
+                                        <td>Limpeza</td>
+                                        <td>Limpeza estação de solda</td>
+                                        <td>Equipe Limpeza</td>
+                                        <td><span class="priority-badge priority-low">BAIXA</span></td>
+                                        <td><span class="badge badge-success">Concluída</span></td>
+                                        <td>21/12 16:00</td>
+                                    </tr>
+                                    <tr>
+                                        <td>#004</td>
+                                        <td>Inspeção</td>
+                                        <td>Verificação gases de proteção</td>
+                                        <td>Técnico Qual.</td>
+                                        <td><span class="priority-badge priority-normal">NORMAL</span></td>
+                                        <td><span class="badge badge-success">Concluída</span></td>
+                                        <td>21/12 14:30</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PESSOAL PAGE -->
+                <div class="page" id="page-personal">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Gestão de Pessoal</div>
+                            <div class="card-actions">
+                                <button class="btn btn-primary" onclick="showToast('Pessoal', 'Novo funcionário registrado', 'success')">
+                                    <svg class="icon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                                    Novo Funcionário
+                                </button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="filter-bar">
+                                <input type="text" class="filter-input" placeholder="Buscar por nome...">
+                                <select class="filter-select">
+                                    <option>Todos os cargos</option>
+                                    <option>Chefe de Fábrica</option>
+                                    <option>Supervisor</option>
+                                    <option>Soldador</option>
+                                    <option>Operário</option>
+                                </select>
+                                <select class="filter-select">
+                                    <option>Todos os turnos</option>
+                                    <option>Manhã</option>
+                                    <option>Tarde</option>
+                                    <option>Noite</option>
+                                </select>
+                            </div>
+
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Matrícula</th>
+                                        <th>Nome</th>
+                                        <th>Cargo</th>
+                                        <th>Turno</th>
+                                        <th>Mesa</th>
+                                        <th>Status</th>
+                                        <th>Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>0001</td>
+                                        <td>Abner Gabriel</td>
+                                        <td>Chefe de Fábrica</td>
+                                        <td>--</td>
+                                        <td>--</td>
+                                        <td><span class="badge badge-success">Ativo</span></td>
+                                        <td><button class="btn btn-secondary" style="padding: 4px 8px; font-size: 12px;">Editar</button></td>
+                                    </tr>
+                                    <tr>
+                                        <td>0002</td>
+                                        <td>Carlos Mendes</td>
+                                        <td>Supervisor</td>
+                                        <td>Tarde</td>
+                                        <td>--</td>
+                                        <td><span class="badge badge-success">Ativo</span></td>
+                                        <td><button class="btn btn-secondary" style="padding: 4px 8px; font-size: 12px;">Editar</button></td>
+                                    </tr>
+                                    <tr>
+                                        <td>0042</td>
+                                        <td>João Silva</td>
+                                        <td>Operário</td>
+                                        <td>Manhã</td>
+                                        <td>Mesa 1</td>
+                                        <td><span class="badge badge-success">Ativo</span></td>
+                                        <td><button class="btn btn-secondary" style="padding: 4px 8px; font-size: 12px;">Editar</button></td>
+                                    </tr>
+                                    <tr>
+                                        <td>0043</td>
+                                        <td>Maria Santos</td>
+                                        <td>Operário</td>
+                                        <td>Manhã</td>
+                                        <td>Mesa 2</td>
+                                        <td><span class="badge badge-success">Ativo</span></td>
+                                        <td><button class="btn btn-secondary" style="padding: 4px 8px; font-size: 12px;">Editar</button></td>
+                                    </tr>
+                                    <tr>
+                                        <td>0044</td>
+                                        <td>Pedro Costa</td>
+                                        <td>Soldador</td>
+                                        <td>Tarde</td>
+                                        <td>Mesa 3</td>
+                                        <td><span class="badge badge-warning">Férias</span></td>
+                                        <td><button class="btn btn-secondary" style="padding: 4px 8px; font-size: 12px;">Editar</button></td>
+                                    </tr>
+                                    <tr>
+                                        <td>0045</td>
+                                        <td>Ana Oliveira</td>
+                                        <td>Operário</td>
+                                        <td>Manhã</td>
+                                        <td>Mesa 4</td>
+                                        <td><span class="badge badge-success">Ativo</span></td>
+                                        <td><button class="btn btn-secondary" style="padding: 4px 8px; font-size: 12px;">Editar</button></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RELATÓRIOS PAGE -->
+                <div class="page" id="page-reportes">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Relatórios e Análises</div>
+                            <div class="card-actions">
+                                <button class="btn btn-secondary" onclick="showToast('Relatório', 'Exportando CSV...', 'info')">
+                                    <svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+                                    Exportar CSV
+                                </button>
+                                <button class="btn btn-secondary" onclick="showToast('Relatório', 'Gerando PDF...', 'info')">
+                                    <svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+                                    Exportar PDF
+                                </button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="tabs">
+                                <div class="tab active">Produção</div>
+                                <div class="tab">OEE</div>
+                                <div class="tab">Defeitos</div>
+                                <div class="tab">Comparativo</div>
+                            </div>
+
+                            <div class="filter-bar">
+                                <input type="date" class="filter-input" value="2026-12-01">
+                                <span style="color: var(--text-secondary); align-self: center;">até</span>
+                                <input type="date" class="filter-input" value="2026-12-22">
+                                <select class="filter-select">
+                                    <option>Todos os robôs</option>
+                                    <option>Robô 1</option>
+                                    <option>Robô 2</option>
+                                    <option>Robô 3</option>
+                                </select>
+                                <button class="btn btn-primary">
+                                    <svg class="icon" viewBox="0 0 24 24"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                                    Gerar
+                                </button>
+                            </div>
+
+                            <!-- Report Summary -->
+                            <div class="stats-grid" style="grid-template-columns: repeat(4, 1fr);">
+                                <div class="stat-card">
+                                    <div class="stat-value">24,580</div>
+                                    <div class="stat-label">Total de Peças</div>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="stat-value" style="color: var(--success);">96.8%</div>
+                                    <div class="stat-label">Qualidade</div>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="stat-value" style="color: var(--warning);">4.2h</div>
+                                    <div class="stat-label">Tempo de Parada</div>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="stat-value" style="color: var(--info);">1,247</div>
+                                    <div class="stat-label">Média/Dia</div>
+                                </div>
+                            </div>
+
+                            <!-- Chart Placeholder -->
+                            <div style="background: var(--bg-tertiary); border-radius: 8px; padding: 40px; text-align: center; margin-top: 20px;">
+                                <svg style="width: 64px; height: 64px; color: var(--text-muted); margin-bottom: 16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18M18 17V9M13 17V5M8 17v-3"/></svg>
+                                <h3 style="color: var(--text-secondary); margin-bottom: 8px;">Gráfico de Produção</h3>
+                                <p style="color: var(--text-muted); font-size: 14px;">Selecione os filtros e clique em "Gerar" para visualizar</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CONFIGURAÇÕES PAGE -->
+                <div class="page" id="page-configuracion">
+                    <div class="dashboard-grid">
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title">Configurações da Fábrica</div>
+                            </div>
+                            <div class="card-body">
+                                <form>
+                                    <div class="form-row">
+                                        <div class="form-group">
+                                            <label class="form-label">Nome da Fábrica</label>
+                                            <input type="text" class="form-input" value="Ferros Planes - Sabadell">
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label">Fuso Horário</label>
+                                            <select class="form-input">
+                                                <option>Europe/Madrid (GMT+1)</option>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <div class="form-row">
+                                        <div class="form-group">
+                                            <label class="form-label">Turno Manhã - Início</label>
+                                            <input type="time" class="form-input" value="06:00">
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label">Turno Manhã - Fim</label>
+                                            <input type="time" class="form-input" value="14:00">
+                                        </div>
+                                    </div>
+
+                                    <div class="form-row">
+                                        <div class="form-group">
+                                            <label class="form-label">Turno Tarde - Início</label>
+                                            <input type="time" class="form-input" value="14:00">
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label">Turno Tarde - Fim</label>
+                                            <input type="time" class="form-input" value="22:00">
+                                        </div>
+                                    </div>
+
+                                    <div style="margin-top: 24px;">
+                                        <button type="button" class="btn btn-primary" onclick="showToast('Configurações', 'Configurações salvas', 'success')">
+                                            <svg class="icon" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
+                                            Salvar Configurações
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title">Gateway e Integração FANUC</div>
+                            </div>
+                            <div class="card-body">
+                                <div class="robot-info-row">
+                                    <span class="info-label">Status do Gateway</span>
+                                    <span class="info-value" style="color: var(--success);">Online</span>
+                                </div>
+                                <div class="robot-info-row">
+                                    <span class="info-label">Último Sync</span>
+                                    <span class="info-value" id="lastSyncTime">14:32:15</span>
+                                </div>
+                                <div class="robot-info-row">
+                                    <span class="info-label">IP do Gateway</span>
+                                    <span class="info-value">192.168.1.100</span>
+                                </div>
+                                <div class="robot-info-row">
+                                    <span class="info-label">Robôs Conectados</span>
+                                    <span class="info-value">1 / 3</span>
+                                </div>
+                                <div class="robot-info-row">
+                                    <span class="info-label">Versão do Firmware</span>
+                                    <span class="info-value">v0.1.0-mock</span>
+                                </div>
+
+                                <div style="margin-top: 24px; display: flex; gap: 12px;">
+                                    <button class="btn btn-secondary" onclick="showToast('Gateway', 'Testando conexão...', 'info')">
+                                        <svg class="icon" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>
+                                        Testar Conexão
+                                    </button>
+                                    <button class="btn btn-danger" onclick="showToast('Gateway', 'Reiniciando gateway...', 'warning')">
+                                        <svg class="icon" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M16 3h5v5"/></svg>
+                                        Reiniciar
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal Nova Peça -->
+    <div class="modal-overlay" id="modalNovaPeca">
+        <div class="modal">
+            <div class="modal-header">
+                <div class="modal-title">Nova Peça</div>
+                <button class="modal-close" onclick="closeModal('modalNovaPeca')">
+                    <svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form>
+                    <div class="form-group" style="margin-bottom: 16px;">
+                        <label class="form-label">Nome da Peça</label>
+                        <input type="text" class="form-input" placeholder="Ex: Suporte Motor V2">
+                    </div>
+                    <div class="form-row" style="margin-bottom: 16px;">
+                        <div class="form-group">
+                            <label class="form-label">Meta Total</label>
+                            <input type="number" class="form-input" placeholder="8000">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Prazo</label>
+                            <input type="date" class="form-input">
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 16px;">
+                        <label class="form-label">Prioridade</label>
+                        <select class="form-input">
+                            <option>Baixa</option>
+                            <option selected>Normal</option>
+                            <option>Urgente</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Foto da Peça</label>
+                        <div class="signature-pad">
+                            <svg style="width: 32px; height: 32px; margin-bottom: 8px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                            <div>Clique para adicionar foto</div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('modalNovaPeca')">Cancelar</button>
+                <button class="btn btn-primary" onclick="closeModal('modalNovaPeca'); showToast('Peça', 'Peça criada com sucesso', 'success')">Criar Peça</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        // ===== STATE =====
+        let currentPage = 'dashboard';
+        let robot1Data = {
+            line: 106,
+            cycle: 45,
+            pieces: 128,
+            current: 180,
+            voltage: 22,
+            chartData: []
+        };
+
+        // ===== INITIALIZATION =====
+        document.addEventListener('DOMContentLoaded', () => {
+            // Hide loading after 1.5s
+            setTimeout(() => {
+                document.getElementById('loadingOverlay').classList.add('hidden');
+            }, 1500);
+
+            // Initialize charts
+            initCharts();
+
+            // Start real-time updates
+            startRealtimeUpdates();
+
+            // Setup navigation
+            setupNavigation();
+
+            // Setup login
+            setupLogin();
+        });
+
+        // ===== LOGIN =====
+        function setupLogin() {
+            document.getElementById('loginForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const matricula = document.getElementById('loginMatricula').value;
+                const pin = document.getElementById('loginPin').value;
+
+                if (matricula.length === 4 && pin.length === 4) {
+                    document.getElementById('loginScreen').style.display = 'none';
+                    document.getElementById('appContainer').classList.add('active');
+                    showToast('Login', 'Bem-vindo, Abner Gabriel', 'success');
+                } else {
+                    showToast('Erro', 'Matrícula e PIN devem ter 4 dígitos', 'error');
+                }
+            });
+
+            // Language selector
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                });
+            });
+        }
+
+        // ===== NAVIGATION =====
+        function setupNavigation() {
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    const page = this.dataset.page;
+                    navigateToPage(page);
+                });
+            });
+        }
+
+        function navigateToPage(page) {
+            // Update nav
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+                if (item.dataset.page === page) {
+                    item.classList.add('active');
+                }
+            });
+
+            // Update pages
+            document.querySelectorAll('.page').forEach(p => {
+                p.classList.remove('active');
+            });
+            document.getElementById('page-' + page).classList.add('active');
+
+            // Update header
+            const titles = {
+                dashboard: ['Dashboard', 'Visão geral da produção'],
+                produccion: ['Produção', 'Controle de produção em tempo real'],
+                piezas: ['Peças', 'Biblioteca de peças e metas'],
+                defectos: ['Defeitos', 'Registro e análise de defeitos'],
+                mesas: ['Mesas', 'Status das mesas de trabalho'],
+                robots: ['Robôs FANUC', 'Monitoramento dos robôs industriais'],
+                acciones: ['Ações', 'Gestão de ações e manutenção'],
+                personal: ['Pessoal', 'Gestão de funcionários'],
+                reportes: ['Relatórios', 'Análises e exportações'],
+                configuracion: ['Configurações', 'Configurações do sistema']
+            };
+
+            document.getElementById('pageTitle').textContent = titles[page][0];
+            document.getElementById('pageSubtitle').textContent = titles[page][1];
+
+            currentPage = page;
+        }
+
+        // ===== CHARTS =====
+        function initCharts() {
+            // Initialize robot 1 chart
+            const chart = document.querySelector('.r1-chart');
+            if (chart) {
+                chart.innerHTML = '';
+                for (let i = 0; i < 20; i++) {
+                    const bar = document.createElement('div');
+                    bar.className = 'chart-bar';
+                    bar.style.height = '10%';
+                    chart.appendChild(bar);
+                }
+            }
+        }
+
+        // ===== REAL-TIME UPDATES =====
+        function startRealtimeUpdates() {
+            setInterval(() => {
+                updateRobot1();
+                updateTimestamp();
+            }, 1000);
+        }
+
+        function updateRobot1() {
+            // Update line
+            robot1Data.line += 1;
+            if (robot1Data.line > 200) robot1Data.line = 1;
+
+            document.querySelectorAll('.r1-line').forEach(el => {
+                el.textContent = robot1Data.line;
+            });
+
+            // Update current
+            robot1Data.current = 175 + Math.random() * 15;
+            document.querySelectorAll('.r1-current').forEach(el => {
+                el.textContent = Math.round(robot1Data.current) + 'A';
+            });
+
+            // Update voltage
+            robot1Data.voltage = 21 + Math.random() * 3;
+            document.querySelectorAll('.r1-voltage').forEach(el => {
+                el.textContent = robot1Data.voltage.toFixed(1) + 'V';
+            });
+
+            // Update chart
+            robot1Data.chartData.push(robot1Data.current);
+            if (robot1Data.chartData.length > 20) {
+                robot1Data.chartData.shift();
+            }
+            updateChart('.r1-chart', robot1Data.chartData);
+
+            // Random cycle increment
+            if (Math.random() > 0.98) {
+                robot1Data.cycle += 1;
+                robot1Data.pieces += 1;
+                document.querySelectorAll('.r1-cycle').forEach(el => {
+                    el.textContent = robot1Data.cycle;
+                });
+                document.getElementById('r1-pieces').textContent = robot1Data.pieces;
+                document.getElementById('r1-cycle').textContent = robot1Data.cycle + ' / 100';
+
+                showToast('Ciclo Completo', 'Robô 1 completou ciclo #' + robot1Data.cycle, 'success');
+            }
+        }
+
+        function updateChart(selector, data) {
+            const chart = document.querySelector(selector);
+            if (!chart) return;
+
+            const bars = chart.getElementsByClassName('chart-bar');
+            const max = Math.max(...data, 200);
+
+            for (let i = 0; i < bars.length; i++) {
+                if (i < data.length) {
+                    const height = (data[i] / max) * 100;
+                    bars[i].style.height = Math.max(height, 5) + '%';
+                }
+            }
+        }
+
+        function updateTimestamp() {
+            const now = new Date();
+            const time = now.toLocaleTimeString('pt-BR');
+            const el = document.getElementById('lastSyncTime');
+            if (el) el.textContent = time;
+        }
+
+        // ===== TOASTS =====
+        function showToast(title, message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = 'toast ' + type;
+
+            const icons = {
+                success: '<svg class="icon toast-icon" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>',
+                error: '<svg class="icon toast-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
+                warning: '<svg class="icon toast-icon" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+                info: '<svg class="icon toast-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>'
+            };
+
+            toast.innerHTML = `
+                ${icons[type] || icons.info}
+                <div class="toast-content">
+                    <h4>${title}</h4>
+                    <p>${message}</p>
+                </div>
+            `;
+
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(100%)';
+                setTimeout(() => toast.remove(), 300);
+            }, 5000);
+        }
+
+        // ===== MODALS =====
+        function openModal(id) {
+            document.getElementById(id).classList.add('active');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('active');
+        }
+
+        // Close modal on overlay click
+        document.querySelectorAll('.modal-overlay').forEach(overlay => {
+            overlay.addEventListener('click', (e) => {
+                if (e.target === overlay) {
+                    overlay.classList.remove('active');
+                }
+            });
+        });
+
+        // ===== TABS =====
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                const parent = this.closest('.tabs');
+                parent.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+            });
+        });
+    </script>
+</body>
+</html>
