@@ -167,6 +167,17 @@
 
 | Arquivo | Descrição |
 |---|---|
+| [mock/app.html](./mock/app.html) | **App completo** — Todas as telas, enterprise, SVGs |
 | [mock/index.html](./mock/index.html) | Teach Pendant Virtual — 3 robôs FANUC com animações |
 
-**Acesso:** Abrir `docs/mock/index.html` no navegador ou via GitHub Pages
+**Acesso:** Abrir `docs/mock/app.html` no navegador ou via GitHub Pages
+
+**Funcionalidades do App:**
+- Login com matrícula + PIN
+- Dashboard com métricas em tempo real
+- Monitoramento de 3 robôs FANUC
+- Gestão de produção, peças, defeitos
+- Controle de mesas e pessoal
+- Relatórios e configurações
+- Design enterprise dark mode
+- SVGs personalizados (sem emojis)
