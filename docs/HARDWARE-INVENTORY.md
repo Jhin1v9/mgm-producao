@@ -14,6 +14,10 @@
 | 2 | KIMI_75356BC9 | Controlador Robô 3 — FANUC SYSTEM R-30iB, etiqueta R-1000iA | 2026-12-22 |
 | 3 | KIMI_8C350E64 | Controlador Robô 1 — etiqueta ARC Mate 120iC, R-30iB visível | 2026-12-22 |
 | 4 | KIMI_DC64B3E1 | Braço Robô 1 — etiqueta "FANUC Robot M-20iA 20M" | 2026-12-22 |
+| 5 | KIMI_A6EF79BA | Teach Pendant R-J3iB — Robô 2 rodando programa IND_K_M2, LEDs WELD ENBL + ARC ESTAB | 2026-12-22 |
+| 6 | KIMI_F994F19A | R-J3iB — Menu SYSTEM, Clock Display | 2026-12-22 |
+| 7 | KIMI_52FC35FD | R-J3iB — Version ID página 1/11 (software, servo, boot) | 2026-12-22 |
+| 8 | KIMI_7B57D661 | R-J3iB — Version ID FANUC ARC Tool 7D80/A1 | 2026-12-22 |
 
 **Nota:** Fotos originais armazenadas pelo owner. Este documento registra o conteúdo analisado.
 
@@ -35,11 +39,11 @@
 
 ### 1.1 Robôs FANUC — configuração confirmada pelo owner (2026-12-22)
 
-| Robô | Modelo | Controlador | Aplicação | Status |
-|---|---|---|---|---|
-| **Robô 1** | **M-20iA/20M** | **R-30iB** | [A confirmar] | ✅✅✅ Completo |
-| **Robô 2** | R-2000iA/165F | **R-J3iB** | [A confirmar] | ✅✅ Modelo + controlador |
-| **Robô 3** | **R-1000iA/80F** | **R-30iB** | **Solda** ✅ | ✅✅✅ Completo |
+| Robô | Modelo | Controlador | Aplicação | Software | Status |
+|---|---|---|---|---|---|
+| **Robô 1** | **M-20iA/20M** | **R-30iB** | [A confirmar] | [Pendente] | ✅✅✅ Completo |
+| **Robô 2** | R-2000iA/165F | **R-J3iB** | **Solda** ✅ | **ArcTool** | ✅✅✅ Completo |
+| **Robô 3** | **R-1000iA/80F** | **R-30iB** | **Solda** ✅ | [Pendente] | ✅✅✅ Completo |
 
 **Total: 3 robôs confirmados.** Todos os controladores identificados.
 
@@ -70,7 +74,7 @@
 - EN55011 Group 1 Class A
 - Short circuit rating: 230V/5000A, 380V/2500A, 500V/1500A
 
-### 1.1.2 Robô 2 — R-2000iA/165F (CONFIRMADO)
+### 1.1.2 Robô 2 — R-2000iA/165F (✅✅✅ COMPLETO 2026-12-22)
 
 | Atributo | Valor |
 |---|---|
@@ -79,7 +83,28 @@
 | **Carga útil** | 165 kg |
 | **Alcance** | ~2.65m |
 | **Controlador** | **R-J3iB** ✅ Confirmado pelo owner |
-| **Aplicação** | [A confirmar com owner] |
+| **Aplicação** | **Solda** ✅ Confirmado por ArcTool + LEDs WELD/ARC |
+| **Software** | **FANUC ArcTool** ✅ Confirmado no Version ID |
+
+**Version ID (2026-12-22):**
+| Item | Valor |
+|---|---|
+| Software | FANUC ARC Tool |
+| Software Edition | 7D80/A1 |
+| S/W Serial No. | 007003 |
+| Controller ID | F00000 |
+| Robô | R-2000i/165F/STND-SF |
+| Servo Code | V17.00S |
+| Cart. Mot. Parameter | V3.02 |
+| Joint Mot. Parameter | V3.03 |
+| Software Edition No. | V6.10P/A1 |
+| Boot MONITOR | V6.4000 |
+| Teach Pendant | 7D01/05I |
+
+**Evidência de solda ativa:**
+- LEDs WELD ENBL + ARC ESTAB acesos no Teach Pendant
+- Programa `IND_K_M2` rodando em modo automático
+- Software ArcTool instalado
 
 **Nota:** R-J3iB é controlador mais antigo. Interfaces de comunicação podem ser mais limitadas que R-30iB.
 
@@ -192,6 +217,7 @@
 | 1a | ✅ Identificar modelo do Robô 3 | Owner | ✅ **R-1000iA/80F + R-30iB** |
 | 1b | ✅ Identificar controlador do Robô 1 | Owner | ✅ **R-30iB confirmado** |
 | 1c | ✅ Confirmar modelo real do Robô 1 | Owner | ✅ **M-20iA/20M confirmado** |
+| 1d | ✅ Confirmar aplicação do Robô 2 | Owner | ✅ **Solda confirmada (ArcTool)** |
 | 2 | Fotografar etiquetas de todos os controladores | Owner | ✅ (2 de 3 completos, Robô 2 pendente) |
 | 3 | Fotografar etiquetas das fontes Fronius | Owner | ⏳ |
 | 4 | Ler etiquetas dos cilindros de gás | Owner | ⏳ |
