@@ -96,7 +96,7 @@ CREATE TABLE factories (
 -- 2. Profiles (estende auth.users)
 CREATE TABLE profiles (
   id UUID PRIMARY KEY REFERENCES auth.users(id),
-  role TEXT CHECK (role IN ('OWNER','CHEFE_SOLDADURA','SUPERVISOR','SOLDADOR','OPERARIO','PARCEIRO')),
+  role TEXT CHECK (role IN ('OWNER','CHEFE_FABRICA','SUPERVISOR','SOLDADOR','OPERARIO','PARCEIRO')),
   full_name TEXT,
   factory_id UUID REFERENCES factories(id),
   created_at TIMESTAMPTZ DEFAULT now()
