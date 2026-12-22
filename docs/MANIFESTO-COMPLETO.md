@@ -345,7 +345,7 @@
 
 ---
 
-# ⭐ APP CHEFE_SOLDADURA (Desktop — permissão fixa)
+# ⭐ APP CHEFE_FABRICA (Desktop — permissão fixa)
 
 ## 📊 Visualização (tudo)
 - [ ] Dashboards completos (igual owner)
@@ -517,13 +517,13 @@
 # 👥 PAPÉIS E PERMISSÕES
 
 **AUTORIDADE ADMINISTRATIVA:** OWNER (máximo — controla a plataforma)
-**HIERARQUIA OPERACIONAL:** CHEFE_SOLDADURA > SUPERVISOR > SOLDADOR/OPERARIO
+**HIERARQUIA OPERACIONAL:** CHEFE_FABRICA > SUPERVISOR > SOLDADOR/OPERARIO
 **RELACIONAL:** PARCEIRO (relação entre operários, não cargo)
 
 | Papel | Dimensão | Ver tudo | Administrar | Produzir | Analisar |
 |---|---|---|---|---|---|
 | OWNER | Administrativa | ✅ | ✅ | ❌ | ✅ |
-| CHEFE_SOLDADURA | Operacional | ✅ | ❌ (operação) | ❌ | ✅ |
+| CHEFE_FABRICA | Operacional | ✅ | ❌ (operação) | ❌ | ✅ |
 | SUPERVISOR | Operacional | ✅ (turno) | ❌ | ❌ | ✅ |
 | SOLDADOR | Operacional | ✅ | ❌ | ✅ (manual) | ✅ |
 | OPERARIO | Operacional | ❌ (só seu) | ❌ | ✅ (máquina) | ❌ |
@@ -589,7 +589,7 @@
 
 ### Notificações de erro
 - [ ] Push pro owner quando erro
-- [ ] Push pro chefe de soldadura quando erro
+- [ ] Push pro chefe de fábrica quando erro
 - [ ] Detalhes do erro na notificação
 
 ## Outras fase 2
@@ -711,7 +711,7 @@
 | PI-39 | Operador: registro problema+localização | Sem ver linhas FANUC |
 | PI-40 | Soldador: consultar ocorrências | Acompanhar retrabalhos |
 | PI-41 | Supervisor: consultar dados | Acompanhar produção |
-| PI-42 | Chefe de Soldadura: consultar análises | Contexto técnico |
+| PI-42 | Chefe de Fábrica: consultar análises | Contexto técnico |
 | PI-43 | OWNER: acesso global + edição técnica | Identificações de programas |
 
 ### Editor de Programas — Funcionalidades Avançadas
