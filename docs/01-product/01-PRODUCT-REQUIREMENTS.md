@@ -50,20 +50,20 @@ Sistema completo de gestão de produção para solda robotizada FANUC, com rastr
 | FR-OP-008 | Produção em modo parceiro (sem turno vinculado) | Should |
 | FR-OP-009 | Trocar de turno manualmente (se esqueceu de registrar) | Should |
 
-### FR-ADMIN — Administração
+### FR-SUPERVISOR — Administração
 
 | ID | Requisito | Prioridade |
 |---|---|---|
-| FR-ADMIN-001 | Dashboard em tempo real: produção atual por célula | Must |
-| FR-ADMIN-002 | Dashboard OEE (disponibilidade × performance × qualidade) | Must |
-| FR-ADMIN-003 | Gestão de operários: CRUD, ativar/desativar, reset de PIN | Must |
-| FR-ADMIN-004 | Gestão de dispositivos: CRUD, imprimir QRs | Must |
-| FR-ADMIN-005 | Gestão de turnos: definir horários, atribuir operários | Must |
-| FR-ADMIN-006 | Relatórios: produção por operário/célula/período (export CSV) | Must |
-| FR-ADMIN-007 | Alertas de parada longa (>30 min) em tempo real | Should |
-| FR-ADMIN-008 | Visualização de fotos de produção | Must |
-| FR-ADMIN-009 | Configuração de motivos de parada customizados | Should |
-| FR-ADMIN-010 | Gestão de múltiplas factories (trocar contexto) | Could |
+| FR-SUPERVISOR-001 | Dashboard em tempo real: produção atual por célula | Must |
+| FR-SUPERVISOR-002 | Dashboard OEE (disponibilidade × performance × qualidade) | Must |
+| FR-SUPERVISOR-003 | Gestão de operários: CRUD, ativar/desativar, reset de PIN | Must |
+| FR-SUPERVISOR-004 | Gestão de dispositivos: CRUD, imprimir QRs | Must |
+| FR-SUPERVISOR-005 | Gestão de turnos: definir horários, atribuir operários | Must |
+| FR-SUPERVISOR-006 | Relatórios: produção por operário/célula/período (export CSV) | Must |
+| FR-SUPERVISOR-007 | Alertas de parada longa (>30 min) em tempo real | Should |
+| FR-SUPERVISOR-008 | Visualização de fotos de produção | Must |
+| FR-SUPERVISOR-009 | Configuração de motivos de parada customizados | Should |
+| FR-SUPERVISOR-010 | Gestão de múltiplas factories (trocar contexto) | Could |
 
 ### FR-DS — Design System
 
@@ -160,7 +160,7 @@ Sistema completo de gestão de produção para solda robotizada FANUC, com rastr
 | FR-SOLD-009 | Peça reparada vai pras boas com badge "reparada" | Must |
 | FR-SOLD-010 | Ver biblioteca compartilhada (histórico completo) | Must |
 | FR-SOLD-011 | Ver atividade recente (feed em tempo real) | Must |
-| FR-SOLD-012 | Ver dashboards (igual Admin — braço direito do encarregado) | Must |
+| FR-SOLD-012 | Ver dashboards (igual Admin — braço direito do chefe de soldadura) | Must |
 | FR-SOLD-013 | Criar ações (máquina parada, consertando, etc) | Must |
 
 ### FR-EST — Modo Estimativa
@@ -178,7 +178,7 @@ Sistema completo de gestão de produção para solda robotizada FANUC, com rastr
 |---|---|---|
 | FR-META-001 | Meta por peça (não geral) — cada tipo tem sua meta | Must |
 | FR-META-002 | Meta é TOTAL do pedido, não por dia | Must |
-| FR-META-003 | Encarregado define prazo no dashboard | Must |
+| FR-META-003 | chefe de soldadura define prazo no dashboard | Must |
 | FR-META-004 | Alerta quando prazo se aproxima | Should |
 | FR-META-005 | Mostrar progresso: "3.247/8000 (40%) — faltam ~11 dias" | Must |
 
@@ -193,7 +193,7 @@ Sistema completo de gestão de produção para solda robotizada FANUC, com rastr
 | FR-ACAO-005 | Ação vai pro feed de atividade em tempo real | Must |
 | FR-ACAO-006 | Peça não fica indisponível, mas fica marcada que teve problema | Must |
 
-### FR-ENC — App do Encarregado
+### FR-ENC — App do chefe de soldadura
 
 | ID | Requisito | Prioridade |
 |---|---|---|
@@ -218,10 +218,10 @@ Sistema completo de gestão de produção para solda robotizada FANUC, com rastr
 | ID | Requisito | Prioridade |
 |---|---|---|
 | FR-ROLE-001 | Papel SOLDADOR: solda manual sem máquina | Phase 2 |
-| FR-ROLE-002 | Papel ENCARREGADO: vê produção da equipe, aprova defeitos | Phase 2 |
+| FR-ROLE-002 | Papel CHEFE_SOLDADURA: vê produção da equipe, aprova defeitos | Phase 2 |
 | FR-ROLE-003 | Papel SUPERVISOR: vê tudo do turno, analisa defeitos tempo real | Phase 2 |
 
-**Nota do owner:** SOLDADOR é futuro ("nem adicionei nos documentos ainda"). Apenas ENCARREGADO e SUPERVISOR entram na documentação agora.
+**Nota do owner:** SOLDADOR é futuro ("nem adicionei nos documentos ainda"). Apenas CHEFE_SOLDADURA e SUPERVISOR entram na documentação agora.
 
 ## 6. Fora de escopo v1
 
