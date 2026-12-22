@@ -223,3 +223,89 @@ Observações: [se houver]
 **Ressalva técnica:** A integração FANUC deve começar em modo de leitura. Não podemos assumir que PROGRAM END representa uma peça concluída sem validar o programa e o sinal disponível em cada robô.
 
 **Próxima fase:** Setup do Monorepo (Fase 0) — preparar fundação para os 316+ requisitos documentados, sem os reduzir nem antecipar funcionalidades industriais que dependem de validação de hardware.
+
+---
+
+## 5. Operação manual na primeira versão (decisão 2026-12-22)
+
+### Contexto
+
+Os controladores FANUC (R-J3iB e R-30iB) **não possuem Ethernet nativa instalada**. As portas visíveis são RS-232C e USB. A integração automática requer placa de rede adicional ou adaptador serial.
+
+### Decisão
+
+**A primeira versão do TASUKETE opera 100% manual**, mas constrói toda a estrutura para futura integração automática.
+
+| Módulo | Primeira versão | Futuro |
+|---|---|---|
+| Produção | Registro manual | Eventos automáticos FANUC |
+| Ciclos | Operador registra | FANUC registra |
+| Qualidade | Operador classifica | Dados + análise automática |
+| Programas FANUC | Importação e mapeamento | Sincronização controlada |
+| Pontos de solda | Identificação OWNER | Associação a eventos |
+| Fronius | Registro manual | Telemetria (se disponível) |
+| Luna AI | Análise de dados existentes | Análise industrial ampliada |
+
+### O que o operador pode fazer (v1)
+
+- [ ] Iniciar turno e selecionar uma ou várias peças
+- [ ] Selecionar mesa e robô
+- [ ] Registrar peças concluídas
+- [ ] Classificar: Boa, Retrabalho, Reprovada, Em dúvida
+- [ ] Registrar defeitos, localização e fotos
+- [ ] Interromper e retomar sessão
+- [ ] Registrar ocorrências e paradas
+
+### Programa FANUC no aplicativo (v1)
+
+Esta funcionalidade **não depende de Ethernet** — é importação de arquivo:
+
+| Recurso | Status |
+|---|---|
+| Visualizador de programas FANUC | ✅ Incluído v1 |
+| Lista de instruções e estrutura | ✅ Incluído v1 |
+| Identificação de pontos de solda | ✅ Incluído v1 |
+| Mapeamento ponto → nome físico | ✅ Incluído v1 |
+| Comentários técnicos e fotos | ✅ Incluído v1 |
+| Associação a localizações da peça | ✅ Incluído v1 |
+| Histórico de versões | ✅ Incluído v1 |
+| Comparação entre versões | ✅ Incluído v1 |
+
+### Formatos de arquivo suportados
+
+| Formato | Tipo | Legibilidade |
+|---|---|---|
+| `.LS` | Texto FANUC | ✅ Legível, parseável |
+| `.TP` | Binário FANUC | ⚠️ Requer ferramenta de conversão |
+
+### Regra inegociável
+
+> **O TASUKETE poderá visualizar e anotar programas, mas NUNCA alterar ou enviar programas ao robô sem processo técnico separado, validado e autorizado.**
+
+### Arquitetura preparada para o futuro
+
+```
+┌─────────────────────────────────────────┐
+│         TASUKETE (v1 — Manual)          │
+│                                         │
+│  ┌─────────┐  ┌─────────┐  ┌─────────┐ │
+│  │Operator │  │Supervisor│  │Soldador │ │
+│  │  (PWA)  │  │(Desktop)│  │  (PWA)  │ │
+│  └────┬────┘  └────┬────┘  └────┬────┘ │
+│       │            │            │      │
+│       └────────────┼────────────┘      │
+│                    │                   │
+│              ┌─────┴─────┐              │
+│              │  Supabase │              │
+│              │  (PostgreSQL)           │
+│              └─────┬─────┘              │
+│                    │                   │
+│              ┌─────┴─────┐              │
+│              │  Gateway  │ ← FUTURO    │
+│              │  FANUC    │   (placa    │
+│              │  Adapter  │   Ethernet) │
+│              └───────────┘              │
+└─────────────────────────────────────────┘
+```
+
+**Status:** ✅ Confirmado — 2026-12-22
