@@ -1,7 +1,7 @@
 # DECISIONS-PENDING.md — Decisões Pendentes do Owner
 
-> **Status:** AGUARDANDO OWNER
-> **Última atualização:** 2026-12-21
+> **Status:** ✅ APROVADAS PELO OWNER
+> **Última atualização:** 2026-12-22
 
 ---
 
@@ -27,7 +27,7 @@ Cada decisão pendente bloqueia tarefas específicas do plano de implementação
 
 **Recomendação:** Opção A — já está documentada em `03-architecture/02-MONOREPO-STRUCTURE.md`.
 
-**Decisão do owner:** ☐ A ☐ B ☐ C ☐ Outra: _______
+**Decisão do owner:** ✅ **A** — pnpm + Turborepo (aprovado 2026-12-22)
 
 ---
 
@@ -46,7 +46,7 @@ Cada decisão pendente bloqueia tarefas específicas do plano de implementação
 
 **Recomendação:** Opção A — Vue 3 já definido no ADR-002, PWA cobre offline-first.
 
-**Decisão do owner:** ☐ A ☐ B ☐ C ☐ D ☐ Outra: _______
+**Decisão do owner:** ✅ **A** — Vue 3 + TypeScript + Vite, PWA (aprovado 2026-12-22)
 
 ---
 
@@ -64,7 +64,7 @@ Cada decisão pendente bloqueia tarefas específicas do plano de implementação
 
 **Recomendação:** Opção A — ES é o idioma do chão de fábrica. Owner usa PT no dia a dia mas o Admin é mais pra dados do que pra texto.
 
-**Decisão do owner:** ☐ A ☐ B ☐ C ☐ Outra: _______
+**Decisão do owner:** ✅ **A** — Espanhol (ES) como idioma padrão (aprovado 2026-12-22)
 
 ---
 
@@ -83,7 +83,9 @@ Cada decisão pendente bloqueia tarefas específicas do plano de implementação
 
 **Recomendação:** Opção A — PWA desde o dia 1. O custo extra de setup é menor que o refactor.
 
-**Decisão do owner:** ☐ A ☐ B ☐ Outra: _______
+**Decisão do owner:** ✅ **A** — PWA desde a primeira versão, offline-first (aprovado 2026-12-22)
+
+**Nota sobre Capacitor:** Começar com PWA puro. Se posteriormente precisar de funcionalidades nativas específicas, avaliar Capacitor sem comprometer a arquitetura.
 
 ---
 
@@ -101,3 +103,33 @@ DECISÕES DO OWNER — 2026-12-XX
 
 Observações: [se houver]
 ```
+
+
+---
+
+## ✅ Decisões aprovadas — Resumo executivo
+
+| # | Decisão | Veredito | Data |
+|---|---|---|---|
+| 1 | Monorepo | **A** — pnpm + Turborepo | 2026-12-22 |
+| 2 | Mobile | **A** — Vue 3 + TS + Vite, PWA | 2026-12-22 |
+| 3 | Idioma desktop | **A** — Espanhol (ES) | 2026-12-22 |
+| 4 | PWA | **A** — Desde v1, offline-first | 2026-12-22 |
+
+**Capacitor:** PWA puro primeiro. Avaliar depois se precisar de nativo.
+
+---
+
+## ⚠️ Correção de modelo (2026-12-22)
+
+**Não é uma decisão pendente — é uma correção de documentação.**
+
+A hierarquia correta tem 2 dimensões:
+
+```
+AUTORIDADE ADMINISTRATIVA:  OWNER (máximo)
+HIERARQUIA OPERACIONAL:     CHEFE_SOLDADURA > SUPERVISOR > SOLDADOR/OPERARIO
+RELACIONAL:                 PARCEIRO (relação entre operários, não cargo)
+```
+
+Ver `01-product/03-USER-ROLES-PERMISSIONS.md` para o modelo completo.
