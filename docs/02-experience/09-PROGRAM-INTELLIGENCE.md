@@ -218,7 +218,7 @@ Todas usam o problema global "Solda escorrendo", mas cada uma tem suas localiza�
 |---|---|
 | Supervisor | ✅ Notificado |
 | Soldador | ✅ Notificado |
-| Chefe de Soldadura | ✅ Notificado |
+| Chefe de Fábrica | ✅ Notificado |
 | OWNER | ✅ Acesso ao registo |
 | Luna | ✅ Acesso pra análise de padrões |
 
@@ -326,7 +326,7 @@ Cruzamento de dados
 | Quem | O que faz |
 |---|---|
 | **Operário** | Identifica o defeito (problema + localização) |
-| **Soldador + Chefe de Soldadura** | Acompanham a ocorrência |
+| **Soldador + Chefe de Fábrica** | Acompanham a ocorrência |
 | **OWNER** | Constrói o mapa técnico (editor de programas) |
 | **Luna** | Cruza informações pra encontrar padrões e possíveis causas |
 
@@ -422,7 +422,7 @@ CREATE TABLE program_sync_log (
 | **Operador** | Registar problema e localização |
 | **Soldador** | Consultar ocorrências e acompanhar retrabalhos |
 | **Supervisor** | Consultar dados e acompanhar produção |
-| **Chefe de Soldadura** | Consultar análises e contexto técnico |
+| **Chefe de Fábrica** | Consultar análises e contexto técnico |
 | **OWNER** | Acesso global + edição das identificações técnicas dos programas |
 
 **Nota:** O OWNER mantém acesso às funcionalidades dos restantes níveis, sem confundir sua autoridade administrativa com a hierarquia operacional da fábrica.
