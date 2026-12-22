@@ -50,7 +50,21 @@
 
 ## 2. Interfaces FANUC — status de validação
 
-### 2.1 Opções possíveis (não confirmadas)
+### 2.1 Robô 1: M-20iA/20M
+
+| Controlador provável | R-30iA ou R-30iB |
+|---|---|
+| Interfaces possíveis | Socket Messaging, EtherNet/IP, FTP, I/O |
+| Status | ⏳ Confirmar controlador e opções instaladas |
+
+### 2.2 Robô 2: R-2000iA/165F
+
+| Controlador provável | R-J3iB |
+|---|---|
+| Interfaces possíveis | [Mais limitadas que R-30iB] |
+| Status | ⏳ Confirmar controlador e opções instaladas |
+
+### 2.3 Opções possíveis (não confirmadas)
 
 | Interface | Protocolo | Uso | Status |
 |---|---|---|---|
@@ -142,11 +156,12 @@ Se nenhuma interface de comunicação estiver disponível, usar sinais físicos 
 
 ## 6. Adaptadores a desenvolver (após validação)
 
-| Adaptador | Interface | Linguagem | Status |
-|---|---|---|---|
-| `fanuc-r30ib-adapter` | A definir | Python/Node | ⏳ Bloqueado por validação |
-| `fronius-tps4000-adapter` | A definir | Python/Node | ⏳ Bloqueado por validação |
-| `io-fallback-adapter` | I/O físico | Python/Node | ⏳ Requer mapeamento de I/O |
+| Adaptador | Robô/Equipamento | Interface | Linguagem | Status |
+|---|---|---|---|---|
+| `fanuc-robot1-adapter` | M-20iA/20M | A definir | Python/Node | ⏳ Bloqueado por validação |
+| `fanuc-robot2-adapter` | R-2000iA/165F | A definir | Python/Node | ⏳ Bloqueado por validação |
+| `fronius-tps4000-adapter` | TPS 4000 + VR 7000 | A definir | Python/Node | ⏳ Bloqueado por validação |
+| `io-fallback-adapter` | Ambos robôs | I/O físico | Python/Node | ⏳ Requer mapeamento de I/O |
 
 ---
 
