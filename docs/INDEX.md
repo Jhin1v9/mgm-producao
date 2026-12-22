@@ -1,7 +1,7 @@
 # INDEX.md — Índice da Documentação Tasukete Robots
 
 > **Ponto de entrada.** Toda a documentação linka daqui.
-> **Última atualização:** 2026-12-22
+> **Última atualização:** 2026-12-22 (2)
 
 ---
 
@@ -67,6 +67,7 @@
 | [05-OPERATOR-MESAS](02-experience/05-OPERATOR-MESAS.md) | Interface por mesa + defeitos | Multi-mesa, peça boa/ruim |
 | [06-SOLDADOR-APP](02-experience/06-SOLDADOR-APP.md) | App completo do soldador | Soldador, utillajes, biblioteca |
 | [07-CHEFE-DE-SOLDADURA-APP](02-experience/07-CHEFE-DE-SOLDADURA-APP.md) | App completo do chefe de soldadura | chefe de soldadura, pedidos, prioridades |
+| [09-PROGRAM-INTELLIGENCE](02-experience/09-PROGRAM-INTELLIGENCE.md) | Editor FANUC + identificação de pontos + fotos | Program Intelligence, VS Code + Teach Pendant |
 
 ## 03-architecture — Arquitetura
 
