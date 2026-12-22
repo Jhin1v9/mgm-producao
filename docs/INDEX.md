@@ -1,7 +1,7 @@
 # INDEX.md — Índice da Documentação Tasukete Robots
 
 > **Ponto de entrada.** Toda a documentação linka daqui.
-> **Última atualização:** 2026-12-21
+> **Última atualização:** 2026-12-22
 
 ---
 
@@ -27,6 +27,8 @@
 | [GLOSSARY-ES](GLOSSARY-ES.md) | Glossário em espanhol pra fábrica |
 | [manifest](manifest.json) | Índice estruturado com status de cada doc |
 | [MANIFESTO-COMPLETO](MANIFESTO-COMPLETO.md) | **MANIFESTO — tudo que terá no app** | REVISÃO DO OWNER |
+| [PLANO](PLANO.md) | Plano original (2026-12-19) — visão inicial | Referência histórica |
+| [PLANO-COPIA-NEXO](PLANO-COPIA-NEXO.md) | Componentes a copiar do Nexo Workspace | Implementar UI |
 
 ## ⭐ MANIFESTO-COMPLETO
 
@@ -64,7 +66,7 @@
 | [04-I18N-ACCESSIBILITY](02-experience/04-I18N-ACCESSIBILITY.md) | i18n + a11y | Strings novas |
 | [05-OPERATOR-MESAS](02-experience/05-OPERATOR-MESAS.md) | Interface por mesa + defeitos | Multi-mesa, peça boa/ruim |
 | [06-SOLDADOR-APP](02-experience/06-SOLDADOR-APP.md) | App completo do soldador | Soldador, utillajes, biblioteca |
-| [07-CHEFE_SOLDADURA-APP](02-experience/07-CHEFE_SOLDADURA-APP.md) | App completo do chefe de soldadura | chefe de soldadura, pedidos, prioridades |
+| [07-CHEFE-DE-SOLDADURA-APP](02-experience/07-CHEFE-DE-SOLDADURA-APP.md) | App completo do chefe de soldadura | chefe de soldadura, pedidos, prioridades |
 
 ## 03-architecture — Arquitetura
 
