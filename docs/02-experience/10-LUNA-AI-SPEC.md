@@ -298,7 +298,7 @@ Problema global: Solda escorrendo
 | Perfil | Visibilidade |
 |---|---|
 | Soldador | ✅ Obrigatória |
-| Chefe de Soldadura | ✅ Obrigatória |
+| Chefe de Fábrica | ✅ Obrigatória |
 | Supervisor | ✅ Conforme regras de notificação |
 | OWNER | ✅ Acesso global |
 
@@ -552,7 +552,7 @@ O TASUKETE não se limita a registrar que uma peça teve retrabalho. Ele compree
 **Papéis:**
 - OWNER constrói a inteligência técnica dos programas
 - Operador fornece registros rápidos e objetivos
-- Soldador e Chefe de Soldadura acompanham ocorrências e intervenções
+- Soldador e Chefe de Fábrica acompanham ocorrências e intervenções
 - Supervisor acompanha produção e qualidade
 - Luna transforma informação em conhecimento técnico, diagnóstico e oportunidades de melhoria
 
