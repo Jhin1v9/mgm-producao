@@ -619,3 +619,88 @@
 **TOTAL ESTIMADO: 250+ funcionalidades**
 
 **Próximo passo:** Owner revisa e aprova → swarm começa a implementar
+
+---
+
+## PROGRAM INTELLIGENCE (Editor FANUC + Identificação de Pontos)
+
+### Editor de Programas (VS Code + Teach Pendant virtual)
+
+| # | Funcionalidade | Descrição |
+|---|---|---|
+| PI-01 | Importação de programas FANUC | Upload de programa .TP, parsing automático |
+| PI-02 | Versionamento de programas | Detecção automática de nova versão |
+| PI-03 | Visualização com sintaxe FANUC | Linhas numeradas, highlight de instruções |
+| PI-04 | Navegação por instruções | Arc Start, Arc End, movimentos, posições |
+| PI-05 | Pesquisa de instruções | Busca por tipo, linha, conteúdo |
+| PI-06 | Editor de texto livre | Estilo VS Code para notas gerais |
+
+### Identificação de Pontos de Solda
+
+| # | Funcionalidade | Descrição |
+|---|---|---|
+| PI-07 | Identificação estruturada | Tipo, localização, descrição, foto |
+| PI-08 | Identidade permanente | Nome semântico (ex: "pezinho esquerdo") |
+| PI-09 | Não depende de nº de linha | Linhas mudam, identidade não |
+| PI-10 | Detecção de mudança semântica | Se Arc Start mudar → sinaliza OWNER |
+| PI-11 | Sincronização FANUC → TASUKETE | Compara versões, valida anotações |
+| PI-12 | Histórico de alterações | Autor, data, versão de cada mudança |
+
+### Fotografias Técnicas (OWNER)
+
+| # | Funcionalidade | Descrição |
+|---|---|---|
+| PI-13 | Foto principal obrigatória | Identificação inicial do ponto |
+| PI-14 | Fotos adicionais opcionais | Diferentes ângulos |
+| PI-15 | Imagem geral da peça | Com indicação da região |
+| PI-16 | Imagem aproximada | Close da união/soldadura |
+| PI-17 | Galeria por ponto | Todas as fotos de um arco |
+
+### Anotações em 2 Níveis
+
+| # | Funcionalidade | Descrição |
+|---|---|---|
+| PI-18 | Nível estruturado | YAML com tipo, localização, instrução |
+| PI-19 | Nível livre | Comentário técnico em texto |
+| PI-20 | Combinação | Luna recebe ambos os níveis |
+
+### Program Intelligence pra Luna
+
+| # | Funcionalidade | Descrição |
+|---|---|---|
+| PI-21 | Consulta de correspondência | Ocorrência → instrução identificada |
+| PI-22 | Cruzamento de dados | Ocorrências + schedule + histórico |
+| PI-23 | Análise de padrões | Retrabalhos na mesma região |
+| PI-24 | Contexto técnico | Parâmetros, feedback, versão |
+
+### Separação de Fotografias
+
+| # | Funcionalidade | Descrição |
+|---|---|---|
+| PI-25 | Foto técnica (OWNER) | Referência interna, operário nunca vê |
+| PI-26 | Foto de ocorrência (operário) | Vai pro time técnico |
+| PI-27 | Política por tipo de problema | Foto opcional ou obrigatória |
+
+### Fluxo do Operário (Registro Rápido)
+
+| # | Funcionalidade | Descrição |
+|---|---|---|
+| PI-28 | Seleção de problema | Biblioteca global |
+| PI-29 | Seleção de localização | Biblioteca da peça |
+| PI-30 | Foto de ocorrência | Opcional/obrigatória por política |
+| PI-31 | Registro em poucos cliques | Sem análise visual, sem fricção |
+
+### Regras do Operário (NÃO fazer)
+
+| # | Regra |
+|---|---|
+| PI-32 | Não analisar fotos de referência |
+| PI-33 | Não conhecer instruções FANUC |
+| PI-34 | Não identificar linhas de programa |
+| PI-35 | Não interpretar schedules |
+| PI-36 | Não diagnosticar tecnicamente |
+| PI-37 | Não procurar em menus complexos |
+
+---
+
+**Total Program Intelligence: 37 funcionalidades**
