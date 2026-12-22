@@ -287,14 +287,14 @@ async function registerDefect(defect: DefectInput) {
 
 ## Novos papéis (FASE 2 — documentar, não implementar)
 
-> **Nota do owner (2026-12-21):** "Quero criar outros níveis de permissão... login para soldador (manual, sem máquinas), encarregado e supervisor. Cada um vê coisas diferentes. O do soldador é futuramente — por enquanto nem adicionei isso nos documentos. Apenas supervisor e encarregado."
+> **Nota do owner (2026-12-21):** "Quero criar outros níveis de permissão... login para soldador (manual, sem máquinas), chefe de soldadura e supervisor. Cada um vê coisas diferentes. O do soldador é futuramente — por enquanto nem adicionei isso nos documentos. Apenas supervisor e chefe de soldadura."
 
 ### Papéis planejados
 
 | Papel | Descrição | Permissões (fase 2) |
 |---|---|---|
 | **SOLDADOR** | Solda manual, sem máquina FANUC | Futuro — registrar produção manual sem vínculo de mesa/célula |
-| **ENCARREGADO** | Líder de equipe, nível médio | Ver produção da equipe, aprovar/rejeitar defeitos, não vê OEE global |
+| **CHEFE_SOLDADURA** | Líder de equipe, nível médio | Ver produção da equipe, aprovar/rejeitar defeitos, não vê OEE global |
 | **SUPERVISOR** | Gerente de turno, nível alto | Ver tudo do turno, analisar defeitos em tempo real, relatórios |
 
 ### Hierarquia de permissões (fase 2)
@@ -302,7 +302,7 @@ async function registerDefect(defect: DefectInput) {
 ```
 OWNER (dono)
   └── SUPERVISOR (gerente de turno)
-        └── ENCARREGADO (líder de equipe)
+        └── CHEFE_SOLDADURA (líder de equipe)
               └── OPERARIO (trabalhador)
               └── SOLDADOR (solda manual — futuro)
 ```
@@ -386,7 +386,7 @@ CREATE TABLE problem_reasons (
 | `02-OPERATOR-PWA.md` | Substituir tela T3/T5 por interface de mesas |
 | `04-BACKEND-ARCHITECTURE.md` | Adicionar tabelas `tables`, `production_defects`, `problem_reasons` |
 | `05-API-CONTRACTS.md` | Adicionar POST /register-defect, GET /smart-shortcuts |
-| `03-USER-ROLES-PERMISSIONS.md` | Adicionar SOLDADOR, ENCARREGADO, SUPERVISOR (fase 2) |
+| `03-USER-ROLES-PERMISSIONS.md` | Adicionar SOLDADOR, CHEFE_SOLDADURA, SUPERVISOR (fase 2) |
 | `04-USER-FLOWS.md` | Adicionar fluxo de seleção de mesas e registro de defeito |
 
 ---
