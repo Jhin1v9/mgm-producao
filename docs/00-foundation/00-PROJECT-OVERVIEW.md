@@ -1,6 +1,6 @@
 # 00-PROJECT-OVERVIEW.md — Visão Geral do Projeto
 
-> **Status:** DRAFT
+> **Status:** ✅ APROVADO
 > **Última atualização:** 2026-12-22
 > **Dono do documento:** Coordenador (Agent Swarm)
 
@@ -14,7 +14,7 @@ Sistema de gestão de produção para células de solda robotizada FANUC. **TRÊ
 |---|---|---|---|
 | **Operator** | Mobile PWA | Operários de chão de fábrica (~10-20) | Vue 3 + TS + Pinia + Supabase + IndexedDB (offline-first) |
 | **Soldador** | Mobile PWA | Soldador (1-2 pessoas) | Vue 3 + TS + Pinia + Supabase |
-| **Admin** | Desktop Web | Owner + Chefe de Fábrica | Vue 3 + TS + Pinia + Supabase (dashboards densos) |
+| **Supervisor** | Desktop Web | Owner + Chefe de Fábrica | Vue 3 + TS + Pinia + Supabase (dashboards densos) |
 
 ### Integração entre apps
 
@@ -22,12 +22,12 @@ Os 3 apps compartilham o **mesmo banco Supabase** e se integram em tempo real vi
 
 | Dado | Origem | Destino | Tempo |
 |---|---|---|---|
-| Registro de produção | Operator | Admin (dashboard) | < 5s |
+| Registro de produção | Operator | Supervisor (dashboard) | < 5s |
 | Defeito registrado | Operator | Soldador (fila de análise) | < 5s |
-| Peça criada | Soldador | Admin + Operator (disponível) | < 5s |
-| Pedido do chefe | Admin | Operator (notificação) | < 5s |
-| Mesa parada/retomada | Admin | Operator (status atualizado) | < 5s |
-| Análise de defeito | Soldador | Admin (histórico) | < 5s |
+| Peça criada | Soldador | Supervisor + Operator (disponível) | < 5s |
+| Pedido do chefe | Supervisor | Operator (notificação) | < 5s |
+| Mesa parada/retomada | Supervisor | Operator (status atualizado) | < 5s |
+| Análise de defeito | Soldador | Supervisor (histórico) | < 5s |
 
 ---
 
@@ -51,19 +51,23 @@ Cada operário loga com matrícula + PIN no celular, registra produção por esc
 | ADR-002 | Vue 3 + TypeScript nas três apps | ✅ Confirmado |
 | ADR-003 | Supabase (PostgreSQL + Auth + Storage + Realtime + Edge Functions) | ✅ Confirmado |
 | ADR-004 | PWA offline-first com IndexedDB (Dexie.js) — **apenas Operator** | ✅ Confirmado |
-| ADR-005 | **NÃO responsivo** — Operator mobile-first, Soldador mobile-first, Admin desktop-first | ✅ Confirmado |
+| ADR-005 | **NÃO responsivo** — Operator mobile-first, Soldador mobile-first, Supervisor desktop-first | ✅ Confirmado |
 | ADR-006 | Multi-factory ready (factory_id em todas as tabelas) | ✅ Confirmado |
 | ADR-007 | Idiomas: ES (padrão), PT, CA | ✅ Confirmado |
-| ADR-008 | **3 apps separados** (Operator, Soldador, Admin) integrados via Supabase Realtime | ✅ Confirmado |
+| ADR-008 | **3 apps separados** (Operator, Soldador, Supervisor) integrados via Supabase Realtime | ✅ Confirmado |
 
 ---
 
-## 5. Decisões pendentes (owner)
+## 5. Decisões do owner (TODAS APROVADAS 2026-12-22)
 
-1. Monorepo: confirmar estrutura `apps/operator` + `apps/soldador` + `apps/admin` + `packages/*`
-2. Mobile: Vue 3 confirmado ou outra stack?
-3. Desktop: idioma padrão ES ou PT?
-4. PWA: agora ou fase 2? (Operator precisa, Soldador pode esperar)
+| # | Decisão | Veredito |
+|---|---|---|
+| 1 | Monorepo | **A** — pnpm + Turborepo |
+| 2 | Mobile | **A** — Vue 3 + TS + Vite, PWA |
+| 3 | Idioma desktop | **A** — Espanhol (ES) |
+| 4 | PWA | **A** — Desde v1, offline-first |
+
+**Capacitor:** PWA puro primeiro. Avaliar depois se precisar de nativo.
 
 ---
 
@@ -103,4 +107,6 @@ Cada operário loga com matrícula + PIN no celular, registra produção por esc
 - Schema: `04-data-security/01-DATABASE-SCHEMA.md`
 - Plano de implementação: `07-agent-swarm/07-IMPLEMENTATION-PLAN.md`
 - App Soldador: `02-experience/06-SOLDADOR-APP.md`
-- App Chefe de Fábrica: `02-experience/07-CHEFE-DE-FABRICA-APP.md`
+- App Supervisor: `02-experience/07-CHEFE-DE-FABRICA-APP.md`
+- Decisões alinhadas: `DECISIONS-ALIGNED.md`
+- Decisões pendentes: `DECISIONS-PENDING.md` (✅ todas aprovadas)
