@@ -182,7 +182,7 @@ Operário: Léo
 
 **Quem recebe:**
 - Owner
-- Chefe de soldadura (encarregado)
+- Chefe de soldadura (chefe de soldadura)
 - Supervisor (se houver)
 
 ---
@@ -258,7 +258,7 @@ async function pollRobot(robot: Robot) {
         // ... operário, peça, etc (vinculado via sistema)
       })
 
-      // Notifica owner + encarregado
+      // Notifica owner + chefe de soldadura
       await notifyError(robot, status)
     }
   }, 1000)
