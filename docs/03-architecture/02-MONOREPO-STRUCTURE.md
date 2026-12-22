@@ -49,7 +49,7 @@ mgm-producao/
 │   │   ├── tsconfig.json
 │   │   └── package.json
 │   │
-│   └── admin/                     # Desktop web (owner + chefe)
+│   └── supervisor/                     # Desktop web (owner + chefe de fábrica)
 │       ├── src/
 │       │   ├── views/             # Dashboard, equipe, dispositivos, relatórios
 │       │   ├── components/
@@ -179,7 +179,7 @@ packages/auth ──► packages/database
   "scripts": {
     "dev:operator": "turbo run dev --filter=operator",
     "dev:soldador": "turbo run dev --filter=soldador",
-    "dev:admin": "turbo run dev --filter=admin",
+    "dev:supervisor": "turbo run dev --filter=admin",
     "build": "turbo run build",
     "test": "turbo run test",
     "lint": "turbo run lint",
@@ -196,7 +196,7 @@ packages/auth ──► packages/database
 |---|---|---|
 | Operator | Vercel | operator.tasukete.app |
 | Soldador | Vercel | soldador.tasukete.app |
-| Admin | Vercel | admin.tasukete.app |
+| Admin | Vercel | supervisor.tasukete.app |
 
 ---
 
