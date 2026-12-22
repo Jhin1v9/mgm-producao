@@ -22,7 +22,7 @@ Senha: (definida no primeiro deploy via variável de ambiente)
 
 ## Criar perfis de funcionários
 
-O owner (ou encarregado) pode criar perfis com **qualquer nível de permissão**:
+O owner (ou chefe de soldadura) pode criar perfis com **qualquer nível de permissão**:
 
 ### Passo a passo
 
@@ -40,7 +40,7 @@ O owner (ou encarregado) pode criar perfis com **qualquer nível de permissão**
    │                         │
    │  Papel: [▼ SELECIONAR]  │
    │  ├─ OWNER               │
-   │  ├─ ENCARREGADO         │
+   │  ├─ CHEFE_SOLDADURA         │
    │  ├─ SUPERVISOR          │
    │  ├─ SOLDADOR            │
    │  ├─ OPERARIO            │
@@ -61,11 +61,11 @@ O owner (ou encarregado) pode criar perfis com **qualquer nível de permissão**
 | Papel | Descrição | Quem cria |
 |---|---|---|
 | **OWNER** | Dono, acesso total | Sistema (pré-criado) |
-| **ENCARREGADO** | Braço direito, administra tudo | Owner |
-| **SUPERVISOR** | Gerente de turno | Owner/Encarregado |
-| **SOLDADOR** | Solda manual + análise | Owner/Encarregado |
-| **OPERARIO** | Trabalhador da máquina | Owner/Encarregado |
-| **PARCEIRO** | Terceiro autorizado | Owner/Encarregado |
+| **CHEFE_SOLDADURA** | Braço direito, administra tudo | Owner |
+| **SUPERVISOR** | Gerente de turno | Owner/chefe de soldadura |
+| **SOLDADOR** | Solda manual + análise | Owner/chefe de soldadura |
+| **OPERARIO** | Trabalhador da máquina | Owner/chefe de soldadura |
+| **PARCEIRO** | Terceiro autorizado | Owner/chefe de soldadura |
 
 ---
 
@@ -74,7 +74,7 @@ O owner (ou encarregado) pode criar perfis com **qualquer nível de permissão**
 | Papel | Ver tudo | Administrar | Produzir | Analisar |
 |---|---|---|---|---|
 | OWNER | ✅ | ✅ | ❌ | ✅ |
-| ENCARREGADO | ✅ | ✅ | ❌ | ✅ |
+| CHEFE_SOLDADURA | ✅ | ✅ | ❌ | ✅ |
 | SUPERVISOR | ✅ (turno) | ❌ | ❌ | ✅ |
 | SOLDADOR | ✅ | ❌ | ✅ (manual) | ✅ |
 | OPERARIO | ❌ (só seu) | ❌ | ✅ (máquina) | ❌ |
@@ -162,8 +162,8 @@ VITE_FACTORY_CODE=MGM-1
 - [ ] Variáveis de ambiente configuradas
 - [ ] Deploy do Admin (Vercel)
 - [ ] Deploy do Operator (Vercel)
-- [ ] Owner loga → troca senha → cria encarregado
-- [ ] Encarregado loga → cria operários e soldadores
+- [ ] Owner loga → troca senha → cria chefe de soldadura
+- [ ] chefe de soldadura loga → cria operários e soldadores
 - [ ] Primeiro operário loga no celular → testa registro
 
 ---
