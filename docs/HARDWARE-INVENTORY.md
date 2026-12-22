@@ -26,6 +26,7 @@
 |---|---|---|---|
 | **Robô 1** | M-20iA/20M | [Pendente confirmação] | ✅ Modelo confirmado |
 | **Robô 2** | R-2000iA/165F | **R-J3iB** | ✅✅ Modelo + controlador confirmados |
+| **Robô 3** | [A identificar] | [A identificar] | ⏳ Owner vai verificar |
 
 **Nota:** São 2 robôs, não 3. Modelos distintos, controladores provavelmente distintos.
 
@@ -52,6 +53,17 @@
 | **Aplicação** | [A confirmar com owner] |
 
 **Nota:** R-J3iB é controlador mais antigo. Interfaces de comunicação podem ser mais limitadas que R-30iB.
+
+### 1.1.3 Robô 3 — [A IDENTIFICAR]
+
+| Atributo | Valor |
+|---|---|
+| **Modelo** | [Owner vai verificar] |
+| **Controlador** | [A identificar] |
+| **Carga útil** | [A identificar] |
+| **Aplicação** | [A identificar] |
+
+**Ação:** Owner verifica qual é o terceiro robô e fotografa a placa de identificação.
 
 ### 1.1.3 Foto anterior — divergência resolvida
 
@@ -134,7 +146,7 @@
 
 ---
 
-## 3. Divergência RESOLVIDA: 2 robôs, modelos distintos
+## 3. Configuração em atualização: 3 robôs identificados
 
 ### Configuração confirmada pelo owner (2026-12-22)
 
@@ -142,6 +154,9 @@
 |---|---|---|---|
 | **Robô 1** | M-20iA/20M | [Pendente] | [A confirmar] |
 | **Robô 2** | R-2000iA/165F | **R-J3iB** ✅ | [A confirmar] |
+| **Robô 3** | [A identificar] | [A identificar] | [A confirmar] |
+
+**Nota:** Documentação anterior mencionava 3 robôs. Agora confirmado: são 3 robôs, mas o terceiro ainda não foi identificado.
 
 ### Correções aplicadas
 
@@ -165,7 +180,8 @@
 
 | # | Item | Responsável | Status |
 |---|---|---|---|
-| 1 | ✅ Confirmar quantidade e modelo de cada robô | Owner | ✅ 2 robôs: M-20iA/20M + R-2000iA/165F |
+| 1 | ✅ Confirmar quantidade de robôs | Owner | ✅ **3 robôs** (terceiro a identificar) |
+| 1a | Identificar modelo do Robô 3 | Owner | ⏳ |
 | 2 | Fotografar etiquetas de todos os controladores | Owner | ⏳ |
 | 3 | Fotografar etiquetas das fontes Fronius | Owner | ⏳ |
 | 4 | Ler etiquetas dos cilindros de gás | Owner | ⏳ |
