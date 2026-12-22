@@ -19,6 +19,10 @@ Construir o sistema completo conforme a documentação em docs/ deste repositór
 | **Soldador** | Mobile PWA | Soldador (1-2) | Cria peças/utillajes, analisa defeitos com foto, repara |
 | **Supervisor** | Desktop Web | Owner + Chefe de Fábrica | Dashboards densos, OEE realtime, gestão completa |
 
+**Papéis no Supervisor:**
+- **OWNER** = administra o app (configuração, usuários, billing, segurança)
+- **CHEFE_FABRICA** = comanda a fábrica (produção, qualidade, prioridades, pedidos)
+
 ### Integração entre apps (todas via Supabase Realtime)
 
 | Evento | Origem → Destino |
