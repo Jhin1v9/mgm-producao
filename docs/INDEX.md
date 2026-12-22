@@ -60,11 +60,11 @@
 |---|---|---|
 | [01-DESIGN-SYSTEM](02-experience/01-DESIGN-SYSTEM.md) | Tokens CSS, componentes | Qualquer UI |
 | [02-OPERATOR-PWA](02-experience/02-OPERATOR-PWA.md) | Telas mobile | Feature do Operator |
-| [03-ADMIN-DESKTOP](02-experience/03-ADMIN-DESKTOP.md) | Telas desktop | Feature do Admin |
+| [03-SUPERVISOR-DESKTOP](02-experience/03-SUPERVISOR-DESKTOP.md) | Telas desktop | Feature do Admin |
 | [04-I18N-ACCESSIBILITY](02-experience/04-I18N-ACCESSIBILITY.md) | i18n + a11y | Strings novas |
 | [05-OPERATOR-MESAS](02-experience/05-OPERATOR-MESAS.md) | Interface por mesa + defeitos | Multi-mesa, peça boa/ruim |
 | [06-SOLDADOR-APP](02-experience/06-SOLDADOR-APP.md) | App completo do soldador | Soldador, utillajes, biblioteca |
-| [07-ENCARREGADO-APP](02-experience/07-ENCARREGADO-APP.md) | App completo do encarregado | Encarregado, pedidos, prioridades |
+| [07-CHEFE_SOLDADURA-APP](02-experience/07-CHEFE_SOLDADURA-APP.md) | App completo do chefe de soldadura | chefe de soldadura, pedidos, prioridades |
 
 ## 03-architecture — Arquitetura
 
@@ -143,7 +143,7 @@
 
 - [x] Fundação (4 docs)
 - [x] Produto (6 docs)
-- [x] Experiência (7 docs — OPERATOR-MESAS, SOLDADOR-APP, ENCARREGADO-APP)
+- [x] Experiência (7 docs — OPERATOR-MESAS, SOLDADOR-APP, CHEFE_SOLDADURA-APP)
 - [x] Arquitetura (6 docs)
 - [x] Dados/Segurança (7 docs)
 - [x] Operações (5 docs — incluindo FANUC-INTEGRATION)
