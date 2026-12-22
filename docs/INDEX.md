@@ -22,7 +22,7 @@
 | Doc | O que é |
 |---|---|
 | [INDEX](INDEX.md) | Este arquivo — índice mestre |
-| [DECISIONS-PENDING](DECISIONS-PENDING.md) | 4 decisões aguardando owner |
+| [DECISIONS-PENDING](DECISIONS-PENDING.md) | 4 decisões — ✅ TODAS APROVADAS 2026-12-22 |
 | [DECISIONS-ALIGNED](DECISIONS-ALIGNED.md) | **4 alinhamentos críticos pré-Fase 0** | ✅ CONFIRMADO |
 | [HARDWARE-INVENTORY](HARDWARE-INVENTORY.md) | **Inventário técnico de hardware** | EM VALIDAÇÃO |
 | [INDUSTRIAL-INTEGRATION-SPEC](INDUSTRIAL-INTEGRATION-SPEC.md) | **Especificação de integração industrial** | EM VALIDAÇÃO |
