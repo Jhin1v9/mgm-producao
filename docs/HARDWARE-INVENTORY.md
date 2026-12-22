@@ -6,6 +6,18 @@
 
 ---
 
+## 📷 Registro fotográfico
+
+| # | Arquivo | Conteúdo | Data |
+|---|---|---|---|
+| 1 | KIMI_BB89AE06 | Robô 3 — braço FANUC R-1000iA/80F com tocha MIG/MAG | 2026-12-22 |
+| 2 | KIMI_75356BC9 | Controlador Robô 3 — FANUC SYSTEM R-30iB, etiqueta R-1000iA | 2026-12-22 |
+| 3 | KIMI_8C350E64 | Controlador Robô 1 — etiqueta ARC Mate 120iC, R-30iB visível | 2026-12-22 |
+
+**Nota:** Fotos originais armazenadas pelo owner. Este documento registra o conteúdo analisado.
+
+---
+
 ## ⚠️ Correções críticas ao inventário anterior
 
 | Erro anterior | Correção |
@@ -24,13 +36,13 @@
 
 | Robô | Modelo | Controlador | Aplicação | Status |
 |---|---|---|---|---|
-| **Robô 1** | M-20iA/20M | [Pendente confirmação] | [A confirmar] | ✅ Modelo confirmado |
+| **Robô 1** | M-20iA/20M | **R-30iB** ✅ | [A confirmar] | ✅✅ Modelo + controlador confirmados |
 | **Robô 2** | R-2000iA/165F | **R-J3iB** | [A confirmar] | ✅✅ Modelo + controlador confirmados |
 | **Robô 3** | **R-1000iA/80F** | **R-30iB** | **Solda** ✅ | ✅✅✅ Modelo + controlador + aplicação confirmados |
 
-**Total: 3 robôs confirmados.** Modelos distintos, controladores distintos, aplicações a confirmar para Robôs 1 e 2.
+**Total: 3 robôs confirmados.** Todos os controladores identificados.
 
-### 1.1.1 Robô 1 — M-20iA/20M
+### 1.1.1 Robô 1 — M-20iA/20M (✅ CONTROLADOR IDENTIFICADO 2026-12-22)
 
 | Atributo | Valor |
 |---|---|
@@ -38,8 +50,21 @@
 | **Tipo** | Robô de manipulação/solda |
 | **Carga útil** | 20 kg |
 | **Alcance** | ~1.8m |
-| **Controlador** | [Pendente — provável R-30iA ou R-30iB] |
+| **Controlador** | **R-30iB** ✅ Confirmado por foto |
 | **Aplicação** | Solda ou manipulação |
+
+**⚠️ Nota sobre a etiqueta:** A foto do controlador mostra etiqueta "ARC Mate 120iC" com número de série E-80605. Isso pode indicar:
+- Controlador reutilizado de outro robô (ARC Mate 120iC)
+- Etiqueta antiga não atualizada
+- Confusão na identificação do robô
+
+**Ação:** Verificar se o robô conectado a este controlador é realmente M-20iA/20M ou se é ARC Mate 120iC. Comparar número de série do braço com o do controlador.
+
+**Especificações do controlador (da etiqueta):**
+- Peso: 120 kg
+- Input: 380-415/440-500 VAC (multi-tap)
+- EN55011 Group 1 Class A
+- Short circuit rating: 230V/5000A, 380V/2500A, 500V/1500A
 
 ### 1.1.2 Robô 2 — R-2000iA/165F (CONFIRMADO)
 
@@ -98,7 +123,23 @@
 
 ## 2. Validações pendentes por equipamento
 
-### 2.1 FANUC R-30iB (Robô 3 — R-1000iA/80F, CONFIRMADO)
+### 2.1 FANUC R-30iB (Robô 1 — M-20iA/20M, CONFIRMADO)
+
+| Validação | Método | Prioridade |
+|---|---|---|
+| ~~Confirmar modelo do controlador~~ | Etiqueta física | ✅ **R-30iB confirmado** |
+| Confirmar modelo real do robô | Comparar nº série braço vs controlador | 🔴 Alta |
+| Opções de software instaladas | Menu de status do controlador | 🔴 Alta |
+| Configuração TCP/IP | Tela de rede do teach pendant | 🔴 Alta |
+| FTP disponível? | Tentativa de conexão | 🟡 Média |
+| Socket Messaging habilitado? | Verificar opção R648 ou similar | 🟡 Média |
+| EtherNet/IP instalado? | Verificar opção R834 ou similar | 🟡 Média |
+| PC Interface / SNPX? | Verificar opções de comunicação | 🟡 Média |
+| Sinais de ciclo disponíveis | Mapear I/O do sistema | 🔴 Alta |
+
+**Documentação FANUC:** Socket Messaging usa TCP/IP para intercâmbio de dados. EtherNet/IP requer opção específica. Não presumir disponibilidade.
+
+### 2.2 FANUC R-30iB (Robô 3 — R-1000iA/80F, CONFIRMADO)
 
 | Validação | Método | Prioridade |
 |---|---|---|
@@ -112,23 +153,13 @@
 | PC Interface / SNPX? | Verificar opções de comunicação | 🟡 Média |
 | Sinais de ciclo disponíveis | Mapear I/O do sistema | 🔴 Alta |
 
-**Documentação FANUC:** Socket Messaging usa TCP/IP para intercâmbio de dados. EtherNet/IP requer opção específica. Não presumir disponibilidade.
-
-### 2.2 FANUC R-J3iB (Robô 2 — R-2000iA/165F)
+### 2.3 FANUC R-J3iB (Robô 2 — R-2000iA/165F)
 
 | Validação | Método | Prioridade |
 |---|---|---|
 | ~~Confirmar modelo do controlador~~ | Etiqueta física | ✅ **R-J3iB confirmado** |
 | Opções de comunicação | Menu do controlador | 🔴 Alta |
 | Compatibilidade com R-30iB | Comparar interfaces | 🟡 Média |
-
-### 2.3 FANUC [Controlador pendente] (Robô 1 — M-20iA/20M)
-
-| Validação | Método | Prioridade |
-|---|---|---|
-| Confirmar modelo do controlador | Etiqueta física | 🔴 Alta |
-| Opções de comunicação | Menu do controlador | 🔴 Alta |
-| Confirmar aplicação (solda vs manipulação) | Perguntar ao owner | 🔴 Alta |
 
 ### 2.4 Fronius TPS 4000 + VR 7000 CMT
 
@@ -155,12 +186,14 @@
 |---|---|---|---|
 | 1 | ✅ Confirmar quantidade de robôs | Owner | ✅ **3 robôs confirmados** |
 | 1a | ✅ Identificar modelo do Robô 3 | Owner | ✅ **R-1000iA/80F + R-30iB** |
-| 2 | Fotografar etiquetas de todos os controladores | Owner | ⏳ (1 de 3 confirmado) |
+| 1b | ✅ Identificar controlador do Robô 1 | Owner | ✅ **R-30iB confirmado** |
+| 1c | ⚠️ Confirmar modelo real do Robô 1 | Owner | ⏳ Etiqueta diz ARC Mate 120iC |
+| 2 | Fotografar etiquetas de todos os controladores | Owner | ✅ (2 de 3 completos, Robô 2 pendente) |
 | 3 | Fotografar etiquetas das fontes Fronius | Owner | ⏳ |
 | 4 | Ler etiquetas dos cilindros de gás | Owner | ⏳ |
-| 5 | Verificar opções de comunicação no R-30iB (Robô 3) | Técnico/Owner | ⏳ |
-| 6 | Verificar opções de comunicação no R-J3iB (Robô 2) | Técnico/Owner | ⏳ |
-| 7 | Confirmar controlador do M-20iA/20M (Robô 1) | Owner | ⏳ |
+| 5 | Verificar opções de comunicação no R-30iB (Robô 1) | Técnico/Owner | ⏳ |
+| 6 | Verificar opções de comunicação no R-30iB (Robô 3) | Técnico/Owner | ⏳ |
+| 7 | Verificar opções de comunicação no R-J3iB (Robô 2) | Técnico/Owner | ⏳ |
 | 8 | Confirmar variantes e firmwares Fronius | Técnico/Owner | ⏳ |
 | 9 | Mapear I/O disponível para sinais de ciclo | Técnico | ⏳ |
 | 10 | Testar conectividade TCP/IP com robôs | Dev | ⏳ |
