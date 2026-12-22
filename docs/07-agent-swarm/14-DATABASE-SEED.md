@@ -73,7 +73,7 @@ SELECT
 FROM generate_series(1, 10) AS i
 ON CONFLICT (qr_code) DO NOTHING;
 
--- 7. PROFILES (OWNER/ADMIN)
+-- 7. PROFILES (OWNER/SUPERVISOR)
 -- Nota: requer auth.users existente. Em dev local, criar via Supabase Dashboard.
 -- INSERT INTO profiles (id, role, full_name, factory_id)
 -- VALUES ('uuid-do-auth-user', 'OWNER', 'Abner', '00000000-0000-0000-0000-000000000001');
