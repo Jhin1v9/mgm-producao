@@ -160,3 +160,13 @@
 - [x] Raiz do repo (README, AGENTS, CONTRIBUTING, CHANGELOG, .env.example)
 
 **Total: 50 documentos + 5 arquivos de raiz + 5 arquivos de raiz do docs/ = 60 arquivos**
+
+---
+
+## 🎮 MOCK DEMO
+
+| Arquivo | Descrição |
+|---|---|
+| [mock/index.html](./mock/index.html) | Teach Pendant Virtual — 3 robôs FANUC com animações |
+
+**Acesso:** Abrir `docs/mock/index.html` no navegador ou via GitHub Pages
