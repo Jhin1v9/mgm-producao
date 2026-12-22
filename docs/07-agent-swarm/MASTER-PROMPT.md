@@ -15,7 +15,7 @@ Construir o sistema completo conforme a documentação em docs/ deste repositór
 1. COORDINATOR — orquestra, distribui tarefas, nunca decide sozinho
 2. PRODUCT ANALYST — garante aderência ao PRD, valida acceptance criteria
 3. OPERATOR DEV — constrói apps/operator (PWA mobile, offline-first)
-4. ADMIN DEV — constrói apps/admin (desktop web, dashboards densos)
+4. SUPERVISOR DEV — constrói apps/admin (desktop web, dashboards densos)
 5. BACKEND DEV — constrói supabase/ (migrations, edge functions, triggers)
 6. SECURITY ENGINEER — revisa toda PR, pode bloquear por segurança
 7. QA — testes unitários + E2E, valida Definition of Done
