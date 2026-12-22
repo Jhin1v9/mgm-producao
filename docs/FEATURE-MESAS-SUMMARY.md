@@ -48,7 +48,7 @@
 
 ### 6. Notificação em tempo real pro Admin/Supervisor
 
-### 7. Novos papéis (fase 2): ENCARREGADO, SUPERVISOR, SOLDADOR (futuro)
+### 7. Novos papéis (fase 2): CHEFE_SOLDADURA, SUPERVISOR, SOLDADOR (futuro)
 
 ---
 
@@ -58,7 +58,7 @@
 |---|---|
 | `02-experience/05-OPERATOR-MESAS.md` | **NOVO** — design completo da interface |
 | `01-product/01-PRODUCT-REQUIREMENTS.md` | Adicionado FR-MESA (7 reqs), FR-DEFECT (8 reqs), FR-ROLE (3 reqs fase 2) |
-| `01-product/03-USER-ROLES-PERMISSIONS.md` | Adicionado ENCARREGADO, SUPERVISOR, SOLDADOR na hierarquia |
+| `01-product/03-USER-ROLES-PERMISSIONS.md` | Adicionado CHEFE_SOLDADURA, SUPERVISOR, SOLDADOR na hierarquia |
 | `01-product/02-FEATURES-CATALOG.md` | Adicionado 10 features MM-01 a MM-10 + 5 BE-11 a BE-15 |
 | `03-architecture/05-API-CONTRACTS.md` | Adicionado POST /register-defect, GET /smart-shortcuts, GET /problem-reasons, canal defects |
 | `docs/INDEX.md` | Adicionado 05-OPERATOR-MESAS.md |
