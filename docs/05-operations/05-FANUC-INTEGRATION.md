@@ -159,7 +159,7 @@ Integração **direta com os robôs FANUC** pra monitoramento em tempo real, log
 └─────────────────────────────────────────┘
 ```
 
-**Owner e chefe de soldadura veem:**
+**Owner e chefe de fábrica veem:**
 - Qual robô tá em qual mesa
 - Status em tempo real
 - Quem tá operando
@@ -182,7 +182,7 @@ Operário: Léo
 
 **Quem recebe:**
 - Owner
-- Chefe de soldadura (chefe de soldadura)
+- Chefe de Fábrica (chefe de fábrica)
 - Supervisor (se houver)
 
 ---
@@ -258,7 +258,7 @@ async function pollRobot(robot: Robot) {
         // ... operário, peça, etc (vinculado via sistema)
       })
 
-      // Notifica owner + chefe de soldadura
+      // Notifica owner + chefe de fábrica
       await notifyError(robot, status)
     }
   }, 1000)
