@@ -25,7 +25,7 @@
 | # | Tarefa | Responsável | Dependência | Critério de pronto |
 |---|---|---|---|---|
 | 0.1 | Setup monorepo (pnpm, Turborepo) | Integration | — | Build passa |
-| 0.2 | Estrutura apps/operator + apps/soldador + apps/admin | Integration | 0.1 | Pastas criadas |
+| 0.2 | Estrutura apps/operator + apps/soldador + apps/supervisor | Integration | 0.1 | Pastas criadas |
 | 0.3 | Setup Supabase (projeto, migrations) | Backend Dev | 0.1 | Migrations rodam |
 | 0.4 | Design tokens (CSS variables) | Integration | 0.2 | Tokens aplicáveis |
 | 0.5 | CI/CD básico (GitHub Actions) | Integration | 0.1 | Test + build passam |
@@ -40,9 +40,9 @@
 | 1.4 | WebAuthn autenticação | Backend Dev | 1.3 | Login com biometria funciona |
 | 1.5 | Tela login (Operator) | Operator Dev | 1.2 | Login no browser |
 | 1.6 | Tela login (Soldador) | Soldador Dev | 1.2 | Login no browser |
-| 1.7 | Tela login (Admin) | Admin Dev | 1.2 | Login no browser |
+| 1.7 | Tela login (Admin) | Supervisor Dev | 1.2 | Login no browser |
 | 1.8 | Cadastro de usuário | Operator Dev | 1.1 | Cadastro cria pendente |
-| 1.9 | Aprovação de cadastro | Admin Dev | 1.8 | Admin aprova |
+| 1.9 | Aprovação de cadastro | Supervisor Dev | 1.8 | Admin aprova |
 
 ### FASE 2 — Operator Core (Semana 3)
 
@@ -62,14 +62,14 @@
 
 | # | Tarefa | Responsável | Dependência | Critério de pronto |
 |---|---|---|---|---|
-| 3.1 | Layout admin (sidebar, header) | Admin Dev | 1.7 | Layout renderiza |
-| 3.2 | Dashboard básico (OEE, produção) | Admin Dev | 3.1 | Dashboard mostra dados |
-| 3.3 | Pareto de perdas | Admin Dev | 3.2 | Pareto renderiza |
-| 3.4 | Gestão de dispositivos | Admin Dev | 3.1 | Lista dispositivos |
-| 3.5 | Aprovar/bloquear dispositivo | Admin Dev | 3.4 | Ações funcionam |
-| 3.6 | Lista de equipe | Admin Dev | 3.1 | Lista usuários |
-| 3.7 | Realtime (WebSocket) | Admin Dev | 3.2 | Atualiza em tempo real |
-| 3.8 | Feed de atividade | Admin Dev | 3.1 | Feed mostra ações |
+| 3.1 | Layout admin (sidebar, header) | Supervisor Dev | 1.7 | Layout renderiza |
+| 3.2 | Dashboard básico (OEE, produção) | Supervisor Dev | 3.1 | Dashboard mostra dados |
+| 3.3 | Pareto de perdas | Supervisor Dev | 3.2 | Pareto renderiza |
+| 3.4 | Gestão de dispositivos | Supervisor Dev | 3.1 | Lista dispositivos |
+| 3.5 | Aprovar/bloquear dispositivo | Supervisor Dev | 3.4 | Ações funcionam |
+| 3.6 | Lista de equipe | Supervisor Dev | 3.1 | Lista usuários |
+| 3.7 | Realtime (WebSocket) | Supervisor Dev | 3.2 | Atualiza em tempo real |
+| 3.8 | Feed de atividade | Supervisor Dev | 3.1 | Feed mostra ações |
 
 ### FASE 4 — Soldador Core (Semana 5)
 
@@ -109,7 +109,7 @@
 |---|---|---|---|
 | 7.1 | Integração FANUC (piloto) | Integration | 6.6 |
 | 7.2 | Multi-fábrica | Backend Dev | 6.6 |
-| 7.3 | Relatórios avançados | Admin Dev | 6.6 |
+| 7.3 | Relatórios avançados | Supervisor Dev | 6.6 |
 | 7.4 | Notificações push | Operator Dev | 6.6 |
 
 ---
@@ -141,7 +141,7 @@
 | Fase 0 | Monorepo builda, CI passa |
 | Fase 1 | Login com matrícula+PIN funciona em staging |
 | Fase 2 | Operator registra produção offline e sincroniza |
-| Fase 3 | Admin vê dashboard em tempo real |
+| Fase 3 | Supervisor vê dashboard em tempo real |
 | Fase 4 | Soldador cria peça e analisa defeito |
 | Fase 5 | Eventos fluem entre os 3 apps em tempo real |
 | Fase 6 | Lighthouse > 90, testes > 80%, acessibilidade OK |
