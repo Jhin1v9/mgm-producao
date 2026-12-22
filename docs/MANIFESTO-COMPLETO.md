@@ -764,4 +764,92 @@
 
 ---
 
-**Total Program Intelligence: 66 funcionalidades**
+### Luna AI — Industrial Welding Intelligence
+
+| # | Funcionalidade | Descrição |
+|---|---|---|
+| LAI-01 | Technical Knowledge Base | Biblioteca técnica pesquisável |
+| LAI-02 | FANUC Program Intelligence | Interpretação de programas |
+| LAI-03 | Robot–Table–Piece Context Engine | Contexto físico completo |
+| LAI-04 | Welding Diagnosis Engine | Diagnóstico de defeitos |
+| LAI-05 | Visual Quality Intelligence | Análise visual (futuro) |
+| LAI-06 | Rework Pattern Analysis | Análise de padrões |
+| LAI-07 | Process Optimization | Otimização de processo |
+| LAI-08 | Continuous Learning | Aprendizado contínuo |
+| LAI-09 | Automated Industrial Reports | Relatórios automáticos |
+
+### Luna AI — Capacidades
+
+| # | Funcionalidade | Descrição |
+|---|---|---|
+| LAI-10 | Interpretar programas FANUC | Estrutura completa |
+| LAI-11 | Identificar instruções | Arc Start/End, movimentos, schedules |
+| LAI-12 | Consultar identificações OWNER | Contexto técnico |
+| LAI-13 | Relacionar defeitos ↔ localizações ↔ instruções | Correlação automática |
+| LAI-14 | Analisar fotos de ocorrências | Quando validado |
+| LAI-15 | Consultar parâmetros de fontes | Feedback Fronius |
+| LAI-16 | Comparar programas e versões | Diff técnico |
+| LAI-17 | Identificar problemas recorrentes | Padrões |
+| LAI-18 | Analisar retrabalho por múltiplas dimensões | Peça, robô, mesa, programa, localização, período |
+| LAI-19 | Investigar possíveis causas | Hipóteses fundamentadas |
+| LAI-20 | Recomendações com evidências | Factos vs hipóteses vs correlações |
+| LAI-21 | Relatórios de produção/qualidade/eficiência | Automatizados |
+
+### Luna AI — Recomendações Técnicas
+
+| # | Funcionalidade | Descrição |
+|---|---|---|
+| LAI-22 | Problema observado | Descrição do defeito |
+| LAI-23 | Peça e localização afetadas | Contexto físico |
+| LAI-24 | Robô e programa envolvidos | Contexto técnico |
+| LAI-25 | Instrução FANUC relacionada | Arc Start específico |
+| LAI-26 | Linha atual na versão | Referência rápida |
+| LAI-27 | Schedule/procedimento associado | Parâmetros |
+| LAI-28 | Histórico de ocorrências semelhantes | Recorrência |
+| LAI-29 | Dados da fonte de soldadura | Feedback disponível |
+| LAI-30 | Documentação técnica consultada | Base de conhecimento |
+| LAI-31 | Possíveis causas | Hipóteses |
+| LAI-32 | Grau de confiança | Nível de evidência |
+| LAI-33 | Testes recomendados | Ações pra validar |
+
+### Sincronização FANUC
+
+| # | Funcionalidade | Descrição |
+|---|---|---|
+| SYNC-01 | Detecção de alterações | Compara conteúdo e estrutura |
+| SYNC-02 | LOOP/PAUSE/limpeza/CALL PROGRAM | Não invalidam identificações |
+| SYNC-03 | Deslocamento de linha | Não invalida identificação |
+| SYNC-04 | Programa desatualizado | Aviso + sincronização |
+| SYNC-05 | Validação pós-atualização | Preserva válidas, sinaliza duvidosas |
+| SYNC-06 | Histórico preservado | Versões e anotações nunca apagadas |
+
+### Auditoria e Segurança
+
+| # | Funcionalidade | Descrição |
+|---|---|---|
+| AUD-01 | Auditoria completa do editor | Quem, quando, o quê |
+| AUD-02 | Auditoria de ocorrências | Rastreabilidade total |
+| AUD-03 | Modo leitura primeiro | Sem comando do robô |
+| AUD-04 | Sem alteração automática | Programas/parâmetros sob controle humano |
+
+### Métricas e Inteligência Industrial
+
+| # | Funcionalidade | Descrição |
+|---|---|---|
+| MET-01 | Defeitos mais frequentes | Ranking |
+| MET-02 | Localizações com maior incidência | Ranking por região |
+| MET-03 | Problemas por peça/robô/programa/instrução/schedule | Análise multidimensional |
+| MET-04 | Evolução por versão | Antes/depois |
+| MET-05 | Tempo em retrabalho | Custo operacional |
+| MET-06 | Taxa de retrabalho | % sobre produção |
+| MET-07 | First Pass Yield | % aprovadas primeira |
+| MET-08 | Comparação robôs/turnos | Benchmarking |
+
+---
+
+**Totais do módulo:**
+- Owner Program Intelligence: 66 funcionalidades (PI-01 a PI-66)
+- Luna AI: 24 funcionalidades (LAI-01 a LAI-24)
+- Sincronização FANUC: 6 funcionalidades (SYNC-01 a SYNC-06)
+- Auditoria: 4 funcionalidades (AUD-01 a AUD-04)
+- Métricas: 8 funcionalidades (MET-01 a MET-08)
