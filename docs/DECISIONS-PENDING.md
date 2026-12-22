@@ -1,7 +1,8 @@
 # DECISIONS-PENDING.md — Decisões Pendentes do Owner
 
-> **Status:** ✅ APROVADAS PELO OWNER
+> **Status:** ✅ APROVADAS + ALINHADAS
 > **Última atualização:** 2026-12-22
+> **Alinhamento:** Ver `DECISIONS-ALIGNED.md` — 4 confirmações críticas pré-Fase 0
 
 ---
 
