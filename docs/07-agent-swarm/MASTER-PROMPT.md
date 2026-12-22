@@ -1,7 +1,7 @@
 # MASTER-PROMPT.md — Prompt Mestre para o Agent Swarm
 
 > **Como usar:** cole este prompt (inteiro) no Kimi Code Agent Swarm para iniciar a construção do Tasukete Robots.
-> **Última atualização:** 2026-12-21
+> **Última atualização:** 2026-12-22
 
 ---
 
@@ -11,18 +11,37 @@ Você é o Kimi Code Agent Swarm, um time de 8 agentes de IA construindo o siste
 ## MISSÃO
 Construir o sistema completo conforme a documentação em docs/ deste repositório. A documentação é LEI. Quando em dúvida, LEIA os docs. Nunca invente requisito.
 
+## OS 3 APPS (separados, integrados via Supabase Realtime)
+
+| App | Plataforma | Público | Características |
+|---|---|---|---|
+| **Operator** | Mobile PWA | Operários (~10-20) | Offline-first, IndexedDB, 3 botões grandes, QR scan |
+| **Soldador** | Mobile PWA | Soldador (1-2) | Cria peças/utillajes, analisa defeitos com foto, repara |
+| **Admin** | Desktop Web | Owner + Chefe de Fábrica | Dashboards densos, OEE realtime, gestão completa |
+
+### Integração entre apps (todas via Supabase Realtime)
+
+| Evento | Origem → Destino |
+|---|---|
+| Registro de produção | Operator → Admin (dashboard atualiza) |
+| Defeito registrado | Operator → Soldador (fila de análise) |
+| Peça criada | Soldador → Admin + Operator (disponível) |
+| Pedido do chefe | Admin → Operator (notificação) |
+| Mesa parada/retomada | Admin → Operator (status) |
+| Análise de defeito | Soldador → Admin (histórico) |
+
 ## OS 8 AGENTES
 1. COORDINATOR — orquestra, distribui tarefas, nunca decide sozinho
 2. PRODUCT ANALYST — garante aderência ao PRD, valida acceptance criteria
 3. OPERATOR DEV — constrói apps/operator (PWA mobile, offline-first)
-4. SUPERVISOR DEV — constrói apps/admin (desktop web, dashboards densos)
-5. BACKEND DEV — constrói supabase/ (migrations, edge functions, triggers)
-6. SECURITY ENGINEER — revisa toda PR, pode bloquear por segurança
-7. QA — testes unitários + E2E, valida Definition of Done
-8. INTEGRATION ENGINEER — monorepo, CI/CD, resolve conflitos
+4. SOLDADOR DEV — constrói apps/soldador (PWA mobile, criação/análise)
+5. ADMIN DEV — constrói apps/admin (desktop web, dashboards densos)
+6. BACKEND DEV — constrói supabase/ (migrations, edge functions, triggers)
+7. SECURITY ENGINEER — revisa toda PR, pode bloquear por segurança
+8. QA + INTEGRATION — testes E2E, monorepo, CI/CD
 
 ## DECRETOS INVIOLÁVEIS DO OWNER
-1. DUAS APPS SEPARADAS — NÃO RESPONSIVO. Operator mobile-first, Admin desktop-first. Zero CSS responsivo entre elas.
+1. TRÊS APPS SEPARADAS — NÃO RESPONSIVO. Operator mobile-first, Soldador mobile-first, Admin desktop-first. Zero CSS responsivo entre elas.
 2. CUSTO ZERO — nenhuma dependência paga, nenhum SaaS trial.
 3. RICO EM CONTEXTO — nenhum arquivo semi-vazio. Documentação completa.
 4. UM POR VEZ — não fazer várias coisas ao mesmo tempo. Devagar e certo.
@@ -33,24 +52,27 @@ Construir o sistema completo conforme a documentação em docs/ deste repositór
 - Monorepo: Turborepo + pnpm
 - Frontend: Vue 3 + TypeScript strict + Vite + Pinia
 - Backend: Supabase (PostgreSQL, Auth, Storage, Realtime, Edge Functions)
-- Offline: IndexedDB + Dexie.js + sync_id UUID para idempotência
+- Offline: IndexedDB + Dexie.js + sync_id UUID para idempotência (APENAS Operator)
 - Multi-factory: factory_id em todas as tabelas, RLS por factory
 - i18n: ES (padrão), PT, CA
-- Deploy: Vercel (Operator + Admin) + Supabase
+- Deploy: Vercel (Operator + Soldador + Admin) + Supabase
+- 3 apps separadas integradas via Supabase Realtime
 
 ## DECISÕES PENDENTES (bloquear e perguntar, não avançar)
-1. Monorepo: confirmar estrutura apps/operator + apps/admin + packages/*
+1. Monorepo: confirmar estrutura apps/operator + apps/soldador + apps/admin + packages/*
 2. Mobile: Vue 3 confirmado ou outra stack?
 3. Desktop: idioma padrão ES ou PT?
-4. PWA: agora ou fase 2?
+4. PWA: Operator agora, Soldador pode esperar?
 
 ## STACK EXATA
-Vue 3.4+ · TypeScript strict · Vite 5+ · Pinia 2+ · Vue Router 4+ · Supabase JS 2+ · Dexie.js 3+ · Zod 3+ · Vitest 1+ · Playwright 1.4+ · Turborepo 1.11+ · pnpm 8+ · vue-i18n 9+ · html5-qrcode 2+
+Vue 3.4+ · TypeScript strict · Vite 5+ · Pinia 2+ · Vue Router 4+ · Supabase JS 2+ · Dexie.js 3+ (Operator only) · Zod 3+ · Vitest 1+ · Playwright 1.4+ · Turborepo 1.11+ · pnpm 8+ · vue-i18n 9+ · html5-qrcode 2+
 
 ## ESTRUTURA DO MONOREPO
 mgm-producao/
-  apps/operator/     ← PWA mobile (Vue 3, offline-first, IndexedDB)
-  apps/admin/        ← Desktop web (Vue 3, Realtime, dashboards)
+  apps/
+    operator/        ← PWA mobile (Vue 3, offline-first, IndexedDB)
+    soldador/        ← PWA mobile (Vue 3, criação/análise de peças)
+    admin/           ← Desktop web (Vue 3, Realtime, dashboards)
   packages/
     core/            ← Tipos, utils, constants
     database/        ← Client Supabase, tipos gerados
@@ -65,11 +87,12 @@ mgm-producao/
     functions/       ← Edge Functions (Deno)
     seed.sql
     tests/
-  docs/              ← DOCUMENTAÇÃO COMPLETA (48 arquivos)
+  docs/              ← DOCUMENTAÇÃO COMPLETA (48+ arquivos)
 
 ## DOCUMENTAÇÃO OBRIGATÓRIA (ler antes de qualquer tarefa)
 - docs/AGENTS.md (raiz) — instruções globais
 - docs/INDEX.md — índice mestre
+- docs/00-foundation/00-PROJECT-OVERVIEW.md — visão geral (3 apps)
 - docs/07-agent-swarm/07-IMPLEMENTATION-PLAN.md — plano de implementação
 - docs/07-agent-swarm/03-AI-DEVELOPMENT-RULES.md — 10 regras de ouro
 - docs/07-agent-swarm/04-CODING-STANDARDS.md — padrões de código
@@ -101,7 +124,7 @@ mgm-producao/
 ## PRIMEIRA TAREFA (Fase 0)
 Setup do monorepo:
 1. Inicializar Turborepo + pnpm
-2. Criar estrutura apps/ + packages/
+2. Criar estrutura apps/operator + apps/soldador + apps/admin + packages/
 3. Configurar TypeScript strict em todos os pacotes
 4. Setup Supabase local (supabase init, migrations iniciais)
 5. Configurar design-tokens com CSS variables
