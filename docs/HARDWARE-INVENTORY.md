@@ -13,6 +13,7 @@
 | 1 | KIMI_BB89AE06 | Robô 3 — braço FANUC R-1000iA/80F com tocha MIG/MAG | 2026-12-22 |
 | 2 | KIMI_75356BC9 | Controlador Robô 3 — FANUC SYSTEM R-30iB, etiqueta R-1000iA | 2026-12-22 |
 | 3 | KIMI_8C350E64 | Controlador Robô 1 — etiqueta ARC Mate 120iC, R-30iB visível | 2026-12-22 |
+| 4 | KIMI_DC64B3E1 | Braço Robô 1 — etiqueta "FANUC Robot M-20iA 20M" | 2026-12-22 |
 
 **Nota:** Fotos originais armazenadas pelo owner. Este documento registra o conteúdo analisado.
 
@@ -36,29 +37,32 @@
 
 | Robô | Modelo | Controlador | Aplicação | Status |
 |---|---|---|---|---|
-| **Robô 1** | M-20iA/20M | **R-30iB** ✅ | [A confirmar] | ✅✅ Modelo + controlador confirmados |
-| **Robô 2** | R-2000iA/165F | **R-J3iB** | [A confirmar] | ✅✅ Modelo + controlador confirmados |
-| **Robô 3** | **R-1000iA/80F** | **R-30iB** | **Solda** ✅ | ✅✅✅ Modelo + controlador + aplicação confirmados |
+| **Robô 1** | **M-20iA/20M** | **R-30iB** | [A confirmar] | ✅✅✅ Completo |
+| **Robô 2** | R-2000iA/165F | **R-J3iB** | [A confirmar] | ✅✅ Modelo + controlador |
+| **Robô 3** | **R-1000iA/80F** | **R-30iB** | **Solda** ✅ | ✅✅✅ Completo |
 
 **Total: 3 robôs confirmados.** Todos os controladores identificados.
 
-### 1.1.1 Robô 1 — M-20iA/20M (✅ CONTROLADOR IDENTIFICADO 2026-12-22)
+### 1.1.1 Robô 1 — M-20iA/20M (✅✅ COMPLETO 2026-12-22)
 
 | Atributo | Valor |
 |---|---|
-| **Modelo** | M-20iA/20M |
+| **Modelo** | **M-20iA/20M** ✅ Confirmado por foto do braço |
 | **Tipo** | Robô de manipulação/solda |
 | **Carga útil** | 20 kg |
 | **Alcance** | ~1.8m |
 | **Controlador** | **R-30iB** ✅ Confirmado por foto |
 | **Aplicação** | Solda ou manipulação |
 
-**⚠️ Nota sobre a etiqueta:** A foto do controlador mostra etiqueta "ARC Mate 120iC" com número de série E-80605. Isso pode indicar:
-- Controlador reutilizado de outro robô (ARC Mate 120iC)
-- Etiqueta antiga não atualizada
-- Confusão na identificação do robô
+**✅ Identificação completa:**
+- **Braço:** Foto mostra etiqueta "FANUC Robot M-20iA 20M" no braço
+- **Controlador:** Foto mostra "FANUC SYSTEM R-30iB"
 
-**Ação:** Verificar se o robô conectado a este controlador é realmente M-20iA/20M ou se é ARC Mate 120iC. Comparar número de série do braço com o do controlador.
+**⚠️ Nota sobre a etiqueta do controlador:** A etiqueta do controlador menciona "ARC Mate 120iC" (nº série E-80605), mas o braço conectado é M-20iA/20M. Isso indica:
+- Controlador reutilizado de instalação anterior (ARC Mate 120iC)
+- Ou etiqueta interna não atualizada durante manutenção
+
+**Conclusão:** O robô real é **M-20iA/20M** com controlador **R-30iB**. A etiqueta "ARC Mate 120iC" é do controlador, não do braço.
 
 **Especificações do controlador (da etiqueta):**
 - Peso: 120 kg
@@ -187,7 +191,7 @@
 | 1 | ✅ Confirmar quantidade de robôs | Owner | ✅ **3 robôs confirmados** |
 | 1a | ✅ Identificar modelo do Robô 3 | Owner | ✅ **R-1000iA/80F + R-30iB** |
 | 1b | ✅ Identificar controlador do Robô 1 | Owner | ✅ **R-30iB confirmado** |
-| 1c | ⚠️ Confirmar modelo real do Robô 1 | Owner | ⏳ Etiqueta diz ARC Mate 120iC |
+| 1c | ✅ Confirmar modelo real do Robô 1 | Owner | ✅ **M-20iA/20M confirmado** |
 | 2 | Fotografar etiquetas de todos os controladores | Owner | ✅ (2 de 3 completos, Robô 2 pendente) |
 | 3 | Fotografar etiquetas das fontes Fronius | Owner | ⏳ |
 | 4 | Ler etiquetas dos cilindros de gás | Owner | ⏳ |
