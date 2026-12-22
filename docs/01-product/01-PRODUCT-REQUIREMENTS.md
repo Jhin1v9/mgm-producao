@@ -160,7 +160,7 @@ Sistema completo de gestão de produção para solda robotizada FANUC, com rastr
 | FR-SOLD-009 | Peça reparada vai pras boas com badge "reparada" | Must |
 | FR-SOLD-010 | Ver biblioteca compartilhada (histórico completo) | Must |
 | FR-SOLD-011 | Ver atividade recente (feed em tempo real) | Must |
-| FR-SOLD-012 | Ver dashboards (igual Admin — braço direito do chefe de soldadura) | Must |
+| FR-SOLD-012 | Ver dashboards (igual Admin — braço direito do chefe de fábrica) | Must |
 | FR-SOLD-013 | Criar ações (máquina parada, consertando, etc) | Must |
 
 ### FR-EST — Modo Estimativa
@@ -178,7 +178,7 @@ Sistema completo de gestão de produção para solda robotizada FANUC, com rastr
 |---|---|---|
 | FR-META-001 | Meta por peça (não geral) — cada tipo tem sua meta | Must |
 | FR-META-002 | Meta é TOTAL do pedido, não por dia | Must |
-| FR-META-003 | chefe de soldadura define prazo no dashboard | Must |
+| FR-META-003 | chefe de fábrica define prazo no dashboard | Must |
 | FR-META-004 | Alerta quando prazo se aproxima | Should |
 | FR-META-005 | Mostrar progresso: "3.247/8000 (40%) — faltam ~11 dias" | Must |
 
@@ -193,7 +193,7 @@ Sistema completo de gestão de produção para solda robotizada FANUC, com rastr
 | FR-ACAO-005 | Ação vai pro feed de atividade em tempo real | Must |
 | FR-ACAO-006 | Peça não fica indisponível, mas fica marcada que teve problema | Must |
 
-### FR-ENC — App do chefe de soldadura
+### FR-ENC — App do chefe de fábrica
 
 | ID | Requisito | Prioridade |
 |---|---|---|
@@ -218,10 +218,10 @@ Sistema completo de gestão de produção para solda robotizada FANUC, com rastr
 | ID | Requisito | Prioridade |
 |---|---|---|
 | FR-ROLE-001 | Papel SOLDADOR: solda manual sem máquina | Phase 2 |
-| FR-ROLE-002 | Papel CHEFE_SOLDADURA: vê produção da equipe, aprova defeitos | Phase 2 |
+| FR-ROLE-002 | Papel CHEFE_FABRICA: vê produção da equipe, aprova defeitos | Phase 2 |
 | FR-ROLE-003 | Papel SUPERVISOR: vê tudo do turno, analisa defeitos tempo real | Phase 2 |
 
-**Nota do owner:** SOLDADOR é futuro ("nem adicionei nos documentos ainda"). Apenas CHEFE_SOLDADURA e SUPERVISOR entram na documentação agora.
+**Nota do owner:** SOLDADOR é futuro ("nem adicionei nos documentos ainda"). Apenas CHEFE_FABRICA e SUPERVISOR entram na documentação agora.
 
 ## 6. Fora de escopo v1
 
