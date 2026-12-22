@@ -39,45 +39,19 @@
 
 ### 1.1 Robôs FANUC — configuração confirmada pelo owner (2026-12-22)
 
-| Robô | Modelo | Controlador | Aplicação | Software | Status |
-|---|---|---|---|---|---|
-| **Robô 1** | **M-20iA/20M** | **R-30iB** | [A confirmar] | [Pendente] | ✅✅✅ Completo |
-| **Robô 2** | R-2000iA/165F | **R-J3iB** | **Solda** ✅ | **ArcTool** | ✅✅✅ Completo |
-| **Robô 3** | **R-1000iA/80F** | **R-30iB** | **Solda** ✅ | [Pendente] | ✅✅✅ Completo |
+| Robô | Posição | Modelo | Controlador | Aplicação | Software | Status |
+|---|---|---|---|---|---|---|
+| **Robô 1** | **Mesa 1/2 (fixas)** | R-2000iA/165F | **R-J3iB** | **Solda** ✅ | **ArcTool** | ✅✅✅ Completo |
+| **Robô 2** | **Mesa 3/4 (giratórias)** | **M-20iA/20M** | **R-30iB** | [A confirmar] | [Pendente] | ✅✅✅ Completo |
+| **Robô 3** | **Em instalação** | **R-1000iA/80F** | **R-30iB** | **Solda** ✅ | [Pendente] | ✅✅✅ Completo |
 
 **Total: 3 robôs confirmados.** Todos os controladores identificados.
 
-### 1.1.1 Robô 1 — M-20iA/20M (✅✅ COMPLETO 2026-12-22)
+### 1.1.1 Robô 1 — R-2000iA/165F (✅✅✅ COMPLETO 2026-12-22)
 
 | Atributo | Valor |
 |---|---|
-| **Modelo** | **M-20iA/20M** ✅ Confirmado por foto do braço |
-| **Tipo** | Robô de manipulação/solda |
-| **Carga útil** | 20 kg |
-| **Alcance** | ~1.8m |
-| **Controlador** | **R-30iB** ✅ Confirmado por foto |
-| **Aplicação** | Solda ou manipulação |
-
-**✅ Identificação completa:**
-- **Braço:** Foto mostra etiqueta "FANUC Robot M-20iA 20M" no braço
-- **Controlador:** Foto mostra "FANUC SYSTEM R-30iB"
-
-**⚠️ Nota sobre a etiqueta do controlador:** A etiqueta do controlador menciona "ARC Mate 120iC" (nº série E-80605), mas o braço conectado é M-20iA/20M. Isso indica:
-- Controlador reutilizado de instalação anterior (ARC Mate 120iC)
-- Ou etiqueta interna não atualizada durante manutenção
-
-**Conclusão:** O robô real é **M-20iA/20M** com controlador **R-30iB**. A etiqueta "ARC Mate 120iC" é do controlador, não do braço.
-
-**Especificações do controlador (da etiqueta):**
-- Peso: 120 kg
-- Input: 380-415/440-500 VAC (multi-tap)
-- EN55011 Group 1 Class A
-- Short circuit rating: 230V/5000A, 380V/2500A, 500V/1500A
-
-### 1.1.2 Robô 2 — R-2000iA/165F (✅✅✅ COMPLETO 2026-12-22)
-
-| Atributo | Valor |
-|---|---|
+| **Posição** | **Mesa 1/2 (fixas)** |
 | **Modelo** | R-2000iA/165F |
 | **Tipo** | Robô de grande porte |
 | **Carga útil** | 165 kg |
@@ -108,10 +82,39 @@
 
 **Nota:** R-J3iB é controlador mais antigo. Interfaces de comunicação podem ser mais limitadas que R-30iB.
 
+### 1.1.2 Robô 2 — M-20iA/20M (✅✅ COMPLETO 2026-12-22)
+
+| Atributo | Valor |
+|---|---|
+| **Posição** | **Mesa 3/4 (giratórias)** |
+| **Modelo** | **M-20iA/20M** ✅ Confirmado por foto do braço |
+| **Tipo** | Robô de manipulação/solda |
+| **Carga útil** | 20 kg |
+| **Alcance** | ~1.8m |
+| **Controlador** | **R-30iB** ✅ Confirmado por foto |
+| **Aplicação** | [A confirmar] |
+
+**✅ Identificação completa:**
+- **Braço:** Foto mostra etiqueta "FANUC Robot M-20iA 20M" no braço
+- **Controlador:** Foto mostra "FANUC SYSTEM R-30iB"
+
+**⚠️ Nota sobre a etiqueta do controlador:** A etiqueta do controlador menciona "ARC Mate 120iC" (nº série E-80605), mas o braço conectado é M-20iA/20M. Isso indica:
+- Controlador reutilizado de instalação anterior (ARC Mate 120iC)
+- Ou etiqueta interna não atualizada durante manutenção
+
+**Conclusão:** O robô real é **M-20iA/20M** com controlador **R-30iB**. A etiqueta "ARC Mate 120iC" é do controlador, não do braço.
+
+**Especificações do controlador (da etiqueta):**
+- Peso: 120 kg
+- Input: 380-415/440-500 VAC (multi-tap)
+- EN55011 Group 1 Class A
+- Short circuit rating: 230V/5000A, 380V/2500A, 500V/1500A
+
 ### 1.1.3 Robô 3 — R-1000iA/80F (✅ IDENTIFICADO 2026-12-22)
 
 | Atributo | Valor |
 |---|---|
+| **Posição** | **Em instalação** (mesas sendo montadas) |
 | **Modelo** | **R-1000iA/80F** |
 | **Tipo** | Robô de solda |
 | **Carga útil** | 80 kg |
@@ -119,6 +122,7 @@
 | **Controlador** | **R-30iB** ✅ Confirmado por foto |
 | **Aplicação** | **Solda MIG/MAG** ✅ Tocha visível na foto |
 | **Fonte** | Fronius TPS 4000 + VR 7000 CMT |
+| **Status operacional** | Pronto pra funcionar, aguardando instalação completa |
 
 **Evidência:** Foto do braço com etiqueta "FANUC Robot R-1000iA/80F" + foto do controlador com etiquetas "FANUC SYSTEM R-30iB" e "R-1000iA".
 
