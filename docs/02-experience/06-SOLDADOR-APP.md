@@ -11,7 +11,7 @@
 | Aspecto | Detalhe |
 |---|---|
 | **Papel** | Solda manual (sem máquina), criador de peças e utillajes |
-| **Autoridade** | Braço direito do encarregado — vê tudo que Admin vê |
+| **Autoridade** | Braço direito do chefe de soldadura — vê tudo que Admin vê |
 | **Turno** | Mais longo, mais livre, sem timer obrigatório |
 | **Meta** | Não tem meta individual — meta é por peça (total) |
 
@@ -44,7 +44,7 @@
 │    o total do pedido    │
 │                         │
 │  Prazo: [__/__/____]    │
-│  ← encarregado define   │
+│  ← chefe de soldadura define   │
 │    depois no dashboard  │
 │                         │
 │  Detalhes (opcional):   │
@@ -62,7 +62,7 @@
 - Soldador cria com **foto + nome** (mínimo)
 - **Projeto (PDF/fotos)** é opcional — pra referência futura de como construir utillaje
 - **Meta total** é por peça (ex: 8000 Alsina no total, não por dia)
-- **Prazo** pode ser definido depois pelo encarregado no dashboard
+- **Prazo** pode ser definido depois pelo chefe de soldadura no dashboard
 - **Autonomia total** — cria e já está disponível pra todos
 
 ---
@@ -258,7 +258,7 @@
 - Metas e prazos
 - Relatórios
 
-**Por quê?** Ele é braço direito do encarregado — precisa dos dados pra tomar decisões.
+**Por quê?** Ele é braço direito do chefe de soldadura — precisa dos dados pra tomar decisões.
 
 ---
 
@@ -401,7 +401,7 @@
 |---|---|
 | **Meta é por peça** | Cada peça tem sua própria meta (ex: Alsina 8000, Contenedor 500) |
 | **Meta é TOTAL** | Não é por dia — é o total do pedido/projeto |
-| **Prazo** | Encarregado define no dashboard (ex: "caminhão leva 85 contenedores segunda — temos que chegar na meta até lá") |
+| **Prazo** | chefe de soldadura define no dashboard (ex: "caminhão leva 85 contenedores segunda — temos que chegar na meta até lá") |
 | **Alerta de prazo** | Quando chega perto do prazo, avisa todos |
 | **Progresso** | "Alsina: 3.247/8000 (40%) — faltam 4.753 — velocidade atual: 450/dia — faltam ~11 dias" |
 
@@ -426,7 +426,7 @@
 
 ## Resumo de Permissões
 
-| Ação | Soldador | Operário | Encarregado |
+| Ação | Soldador | Operário | chefe de soldadura |
 |---|---|---|---|
 | Criar peça | ✅ | ❌ | ✅ |
 | Criar utillaje | ✅ | ❌ | ✅ |
@@ -454,7 +454,7 @@ CREATE TABLE pieces (
   project_path TEXT,               -- PDF/fotos do projeto (opcional)
   created_by UUID REFERENCES operators(id),  -- soldador que criou
   target_quantity INT,             -- meta total (ex: 8000)
-  deadline DATE,                   -- prazo (encarregado define)
+  deadline DATE,                   -- prazo (chefe de soldadura define)
   details TEXT,                    -- detalhes opcionais
   created_at TIMESTAMPTZ DEFAULT now()
 );
