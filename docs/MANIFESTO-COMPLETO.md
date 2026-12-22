@@ -703,4 +703,65 @@
 
 ---
 
-**Total Program Intelligence: 37 funcionalidades**
+### Hierarquia de Acesso ao Program Intelligence
+
+| # | Funcionalidade | Descrição |
+|---|---|---|
+| PI-38 | Acesso por perfil | Operador registra, OWNER edita identificações |
+| PI-39 | Operador: registro problema+localização | Sem ver linhas FANUC |
+| PI-40 | Soldador: consultar ocorrências | Acompanhar retrabalhos |
+| PI-41 | Supervisor: consultar dados | Acompanhar produção |
+| PI-42 | Chefe de Soldadura: consultar análises | Contexto técnico |
+| PI-43 | OWNER: acesso global + edição técnica | Identificações de programas |
+
+### Editor de Programas — Funcionalidades Avançadas
+
+| # | Funcionalidade | Descrição |
+|---|---|---|
+| PI-44 | Identificar Arc Start com nome da região | Mapeamento físico |
+| PI-45 | Identificar Arc End e schedules | Completude técnica |
+| PI-46 | Associar múltiplas instruções à mesma região | Quando necessário |
+| PI-47 | Contar pontos de soldadura do programa | Estatísticas |
+| PI-48 | Comparar versões de programas | Diff visual |
+| PI-49 | Consultar histórico de alterações | Auditoria completa |
+
+### Interface do Operador (Registro Simplificado)
+
+| # | Funcionalidade | Descrição |
+|---|---|---|
+| PI-50 | Seleção de problema (catálogo global) | Solda escorrendo, porosidade, etc. |
+| PI-51 | Seleção de localização (catálogo da peça) | Pezinho esquerdo, orelha, etc. |
+| PI-52 | Opção "Não sei identificar" | Quando operário não sabe |
+| PI-53 | Observação adicional opcional | Campo livre |
+
+### Ligação Inteligente Operador → Programa
+
+| # | Funcionalidade | Descrição |
+|---|---|---|
+| PI-54 | Correspondência automática | Problema+local → instrução FANUC |
+| PI-55 | Context Engine | TASUKETE resolve a associação |
+| PI-56 | Luna AI: análise de recorrência | Cruzamento de dados |
+| PI-57 | Identificação de padrões | "30x solda escorrendo no pezinho" |
+
+### Decisão Técnica Fundamental
+
+| # | Funcionalidade | Descrição |
+|---|---|---|
+| PI-58 | Identificador estável da instrução | Não depende de nº de linha |
+| PI-59 | Versão exata do programa | Rastreabilidade completa |
+| PI-60 | Auditoria de alterações | Quem, quando, o que mudou |
+| PI-61 | Reconstrução de referências antigas | Defeito antigo → instrução atual |
+
+### Resultado a Longo Prazo
+
+| # | Funcionalidade | Descrição |
+|---|---|---|
+| PI-62 | Mapa técnico de cada programa | Pontos identificados ao longo do tempo |
+| PI-63 | Análise de recorrência por região | Padrões físicos |
+| PI-64 | Análise de recorrência por instrução | Padrões técnicos |
+| PI-65 | Query: "5 pontos com mais retrabalho" | Resposta da Luna |
+| PI-66 | Transformação de dados | Registos → inteligência industrial |
+
+---
+
+**Total Program Intelligence: 66 funcionalidades**
