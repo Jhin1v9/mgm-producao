@@ -25,7 +25,7 @@
 | Robô | Modelo | Controlador | Status |
 |---|---|---|---|
 | **Robô 1** | M-20iA/20M | [Pendente confirmação] | ✅ Modelo confirmado |
-| **Robô 2** | R-2000iA/165F | [Pendente confirmação] | ✅ Modelo confirmado |
+| **Robô 2** | R-2000iA/165F | **R-J3iB** | ✅✅ Modelo + controlador confirmados |
 
 **Nota:** São 2 robôs, não 3. Modelos distintos, controladores provavelmente distintos.
 
@@ -40,7 +40,7 @@
 | **Controlador** | [Pendente — provável R-30iA ou R-30iB] |
 | **Aplicação** | Solda ou manipulação |
 
-### 1.1.2 Robô 2 — R-2000iA/165F
+### 1.1.2 Robô 2 — R-2000iA/165F (CONFIRMADO)
 
 | Atributo | Valor |
 |---|---|
@@ -48,8 +48,10 @@
 | **Tipo** | Robô de grande porte |
 | **Carga útil** | 165 kg |
 | **Alcance** | ~2.65m |
-| **Controlador** | [Pendente — provável R-J3iB] |
-| **Aplicação** | Manipulação pesada/solda |
+| **Controlador** | **R-J3iB** ✅ Confirmado pelo owner |
+| **Aplicação** | [A confirmar com owner] |
+
+**Nota:** R-J3iB é controlador mais antigo. Interfaces de comunicação podem ser mais limitadas que R-30iB.
 
 ### 1.1.3 Foto anterior — divergência resolvida
 
@@ -136,10 +138,10 @@
 
 ### Configuração confirmada pelo owner (2026-12-22)
 
-| Robô | Modelo | Função |
-|---|---|---|
-| **Robô 1** | M-20iA/20M | [A confirmar com owner] |
-| **Robô 2** | R-2000iA/165F | [A confirmar com owner] |
+| Robô | Modelo | Controlador | Função |
+|---|---|---|---|
+| **Robô 1** | M-20iA/20M | [Pendente] | [A confirmar] |
+| **Robô 2** | R-2000iA/165F | **R-J3iB** ✅ | [A confirmar] |
 
 ### Correções aplicadas
 
@@ -154,7 +156,7 @@
 | Item | Ação |
 |---|---|
 | Confirmar controlador do M-20iA/20M | Fotografar etiqueta |
-| Confirmar controlador do R-2000iA/165F | Fotografar etiqueta |
+| ~~Confirmar controlador do R-2000iA/165F~~ | ✅ **R-J3iB confirmado** |
 | Função de cada robô | Perguntar ao owner |
 
 ---
