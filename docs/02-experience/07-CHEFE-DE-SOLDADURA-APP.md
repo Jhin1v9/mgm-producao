@@ -1,4 +1,4 @@
-# 07-CHEFE-DE-SOLDADURA-APP.md — App do Chefe de Soldadura (Completo)
+# 07-CHEFE-DE-FABRICA-APP.md — App do Chefe de Fábrica (Completo)
 
 > **Status:** DRAFT — aguardando aprovação do owner
 > **Última atualização:** 2026-12-21
@@ -6,31 +6,31 @@
 
 ---
 
-## Quem é o Chefe de Soldadura
+## Quem é o Chefe de Fábrica
 
 | Aspecto | Detalhe |
 |---|---|
 | **Quem** | Patrão/sócio técnico do owner — soldador mecatrônico programador |
-| **Título** | Chefe de Soldadura |
+| **Título** | Chefe de Fábrica |
 | **Autoridade** | Braço direito do owner, administra o dia a dia |
 | **Satisfação** | NÃO precisa dar satisfação de nada |
-| **Permissão** | Nível fixo CHEFE_SOLDADURA — sem toggle, sem modo |
+| **Permissão** | Nível fixo CHEFE_FABRICA — sem toggle, sem modo |
 | **Visualização** | Vê TUDO que o owner vê |
 
 ## Palavra final na qualidade
 
-O **chefe de soldadura** tem palavra final junto com o soldador na aprovação de qualidade:
+O **chefe de fábrica** tem palavra final junto com o soldador na aprovação de qualidade:
 
 | Situação | Quem decide |
 |---|---|
-| Peça em dúvida | Soldador analisa → chefe de soldadura confirma |
-| Peça reparada | Soldador repara → chefe de soldadura aprova |
-| Falso positivo | Chefe de soldadura marca como "não é defeito" |
-| Qualidade questionada | Chefe de soldadura tem palavra final |
+| Peça em dúvida | Soldador analisa → chefe de fábrica confirma |
+| Peça reparada | Soldador repara → chefe de fábrica aprova |
+| Falso positivo | Chefe de Fábrica marca como "não é defeito" |
+| Qualidade questionada | Chefe de Fábrica tem palavra final |
 
 ---
 
-## Notificações que o chefe de soldadura recebe
+## Notificações que o chefe de fábrica recebe
 
 | Evento | Notificação |
 |---|---|
@@ -41,7 +41,7 @@ O **chefe de soldadura** tem palavra final junto com o soldador na aprovação d
 | Peça em dúvida > 1h | "🟡 Peça em dúvida há 1h sem análise" |
 
 **Quando meta é atingida:**
-1. Sistema notifica chefe de soldadura
+1. Sistema notifica chefe de fábrica
 2. Ele decide: encerrar produção daquela peça ou continuar
 3. Peça continua disponível (às vezes fazem peças iguais depois)
 
@@ -49,7 +49,7 @@ O **chefe de soldadura** tem palavra final junto com o soldador na aprovação d
 
 ## Log de ações (tudo registrado)
 
-**Tudo que acontece fica logado — ninguém faz nada sem que owner e chefe de soldadura saibam:**
+**Tudo que acontece fica logado — ninguém faz nada sem que owner e chefe de fábrica saibam:**
 
 | Ação | Log |
 |---|---|
@@ -71,7 +71,7 @@ O **chefe de soldadura** tem palavra final junto com o soldador na aprovação d
 | Quem | Pode criar peça? |
 |---|---|
 | Soldador | ✅ Sim |
-| Chefe de soldadura | ✅ Sim |
+| Chefe de Fábrica | ✅ Sim |
 | Owner | ✅ Sim |
 | Operário | ❌ Não (só produz) |
 
@@ -151,7 +151,7 @@ Log: "Felipe removeu CONTENEDOR da Mesa 01"
 
 ---
 
-## Resumo: Papel do Chefe de Soldadura
+## Resumo: Papel do Chefe de Fábrica
 
 | Função | Descrição |
 |---|---|
@@ -171,11 +171,11 @@ Log: "Felipe removeu CONTENEDOR da Mesa 01"
 ```
 LOGIN: matrícula 9001 + PIN
          ↓
-Sistema verifica: role = CHEFE_SOLDADURA
+Sistema verifica: role = CHEFE_FABRICA
          ↓
 Admin carrega com TODAS as permissões
          ↓
-Badge "CHEFE DE SOLDADURA" no header (fixo, não clicável)
+Badge "CHEFE DE FÁBRICA" no header (fixo, não clicável)
          ↓
 Sidebar completa, ações diretas, mensagens, alertas
 ```
@@ -184,7 +184,7 @@ Sidebar completa, ações diretas, mensagens, alertas
 
 ---
 
-## Tudo que o Chefe de Soldadura pode fazer
+## Tudo que o Chefe de Fábrica pode fazer
 
 ### 1. Visualização (tudo em tempo real)
 
@@ -253,12 +253,12 @@ Sidebar completa, ações diretas, mensagens, alertas
 ```
 
 **Como funciona:**
-1. Chefe de soldadura cria pedido: "Preciso de X até Y hora"
+1. Chefe de Fábrica cria pedido: "Preciso de X até Y hora"
 2. Escolhe: urgente / normal / baixa
 3. Designa: funcionário específico OU "primeiro que disponível"
 4. Funcionário recebe notificação no app dele
 5. Funcionário marca: "aceito" / "fazendo" / "feito"
-6. Chefe de soldadura vê status em tempo real
+6. Chefe de Fábrica vê status em tempo real
 
 ---
 
@@ -377,7 +377,7 @@ Sidebar completa, ações diretas, mensagens, alertas
 └─────────────────────────────────────────┘
 ```
 
-**Checklist customizável:** chefe de soldadura define os itens no Supervisor.
+**Checklist customizável:** chefe de fábrica define os itens no Supervisor.
 
 ---
 
@@ -539,7 +539,7 @@ ALSINA: prazo em 2 dias, faltam 1.200 peças
 [Ver no app]
 ```
 
-**Configuração:** chefe de soldadura cadastra número no perfil.
+**Configuração:** chefe de fábrica cadastra número no perfil.
 
 ---
 
@@ -562,7 +562,7 @@ ALSINA: prazo em 2 dias, faltam 1.200 peças
 └─────────────────────────┘
 ```
 
-**Funciona:** chefe de soldadura grava áudio → operário recebe e ouve no app.
+**Funciona:** chefe de fábrica grava áudio → operário recebe e ouve no app.
 
 ---
 
@@ -592,7 +592,7 @@ ALSINA: prazo em 2 dias, faltam 1.200 peças
 
 ---
 
-## Resumo visual: Sidebar do Chefe de Soldadura
+## Resumo visual: Sidebar do Chefe de Fábrica
 
 ```
 ┌──────────┬──────────────────────────────┐
@@ -629,7 +629,7 @@ ALSINA: prazo em 2 dias, faltam 1.200 peças
 CREATE TABLE requests (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   factory_id UUID REFERENCES factories(id),
-  created_by UUID REFERENCES operators(id),  -- chefe de soldadura
+  created_by UUID REFERENCES operators(id),  -- chefe de fábrica
   assigned_to UUID REFERENCES operators(id),  -- funcionário (NULL = qualquer)
   description TEXT NOT NULL,
   priority TEXT CHECK (priority IN ('urgente', 'normal', 'baixa')),
@@ -645,7 +645,7 @@ CREATE TABLE piece_priorities (
   factory_id UUID REFERENCES factories(id),
   piece_id UUID REFERENCES pieces(id),
   priority INT NOT NULL,  -- 1 = mais alta
-  set_by UUID REFERENCES operators(id),  -- chefe de soldadura
+  set_by UUID REFERENCES operators(id),  -- chefe de fábrica
   created_at TIMESTAMPTZ DEFAULT now(),
   UNIQUE(factory_id, piece_id)
 );
@@ -677,7 +677,7 @@ CREATE TABLE shift_signatures (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   factory_id UUID REFERENCES factories(id),
   shift_id UUID REFERENCES shifts(id),
-  signed_by UUID REFERENCES operators(id),  -- chefe de soldadura
+  signed_by UUID REFERENCES operators(id),  -- chefe de fábrica
   summary JSONB NOT NULL,  -- produção, defeitos, paradas
   notes TEXT,
   signature_data TEXT,  -- hash ou dados da assinatura
