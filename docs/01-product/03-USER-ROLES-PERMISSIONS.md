@@ -15,7 +15,7 @@ AUTORIDADE ADMINISTRATIVA DO SISTEMA
     └── Configuração, usuários, fábricas, billing, segurança
 
 HIERARQUIA OPERACIONAL DA FÁBRICA
-└── CHEFE_SOLDADURA — comanda a operação de solda
+└── CHEFE_FABRICA — comanda a operação de solda
     ├── SUPERVISOR — subordinado ao chefe, gerencia turnos
     │   └── OPERARIO — trabalhador da máquina
     └── SOLDADOR — solda manual, análise de dúvidas
@@ -30,8 +30,8 @@ operários da mesma mesa (ex: Léo e Carlos dividem Mesa 03).
 | Papel | Dimensão | Descrição | Onde atua | Fase |
 |---|---|---|---|---|
 | **OWNER** | Administrativa | Dono da fábrica, autoridade máxima do software | Supervisor (tudo) | v1 |
-| **CHEFE_SOLDADURA** | Operacional | Comanda a operação de solda, palavra final na qualidade | Supervisor (tudo) | v1 |
-| **SUPERVISOR** | Operacional | Subordinado ao chefe de soldadura, gerencia turnos | Supervisor (turno) | v1 |
+| **CHEFE_FABRICA** | Operacional | Comanda a operação de solda, palavra final na qualidade | Supervisor (tudo) | v1 |
+| **SUPERVISOR** | Operacional | Subordinado ao chefe de fábrica, gerencia turnos | Supervisor (turno) | v1 |
 | **SOLDADOR** | Operacional | Solda manual, análise de dúvidas, cria peças/utillajes | Operator (Soldador app) | v1 |
 | **OPERARIO** | Operacional | Trabalhador de chão de fábrica | Operator | v1 |
 | **PARCEIRO** | Relacional | Não é cargo — relação entre operários da mesma mesa | Operator (modo parceiro) | v1 |
@@ -40,16 +40,16 @@ operários da mesma mesa (ex: Léo e Carlos dividem Mesa 03).
 ## Hierarquia (visão consolidada)
 
 **OWNER** é autoridade administrativa máxima — controla a plataforma (usuários, configuração, fábricas, billing).
-**CHEFE_SOLDADURA** é autoridade operacional máxima — comanda a fábrica (produção, qualidade, prioridades).
+**CHEFE_FABRICA** é autoridade operacional máxima — comanda a fábrica (produção, qualidade, prioridades).
 
 Na prática:
 - OWNER pode tudo no software, incluindo ver todos os dados operacionais
-- CHEFE_SOLDADURA comanda a operação mas não configura o sistema (não cria usuários, não muda billing)
-- SUPERVISOR reporta operacionalmente ao CHEFE_SOLDADURA
+- CHEFE_FABRICA comanda a operação mas não configura o sistema (não cria usuários, não muda billing)
+- SUPERVISOR reporta operacionalmente ao CHEFE_FABRICA
 - SOLDADOR e OPERARIO são funções operacionais sem subordinação entre si
 - PARCEIRO é relação entre operários da mesma mesa, não cargo hierárquico
 
-**Nota:** CHEFE_SOLDADURA, SUPERVISOR e SOLDADOR são v1 (essenciais). GERENTE_TURNO é fase 2.
+**Nota:** CHEFE_FABRICA, SUPERVISOR e SOLDADOR são v1 (essenciais). GERENTE_TURNO é fase 2.
 
 ## Matriz de permissões (v1 + fase 2)
 
@@ -57,7 +57,7 @@ Na prática:
 
 ### Permissões administrativas (dono da plataforma)
 
-| Ação | OWNER | CHEFE_SOLDADURA | SUPERVISOR | SOLDADOR | OPERARIO | PARCEIRO |
+| Ação | OWNER | CHEFE_FABRICA | SUPERVISOR | SOLDADOR | OPERARIO | PARCEIRO |
 |---|---|---|---|---|---|---|
 | Configurar sistema | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Gerir usuários e papéis | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
@@ -67,7 +67,7 @@ Na prática:
 
 ### Permissões operacionais (comando da fábrica)
 
-| Ação | OWNER | CHEFE_SOLDADURA | SUPERVISOR | SOLDADOR | OPERARIO | PARCEIRO |
+| Ação | OWNER | CHEFE_FABRICA | SUPERVISOR | SOLDADOR | OPERARIO | PARCEIRO |
 |---|---|---|---|---|---|---|
 | Ver dashboards globais | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
 | Ver dashboard do turno | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
@@ -85,7 +85,7 @@ Na prática:
 
 ### Permissões de execução (chão de fábrica)
 
-| Ação | OWNER | CHEFE_SOLDADURA | SUPERVISOR | SOLDADOR | OPERARIO | PARCEIRO |
+| Ação | OWNER | CHEFE_FABRICA | SUPERVISOR | SOLDADOR | OPERARIO | PARCEIRO |
 |---|---|---|---|---|---|---|
 | Registrar produção | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ |
 | Registrar parada | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ |
@@ -113,7 +113,7 @@ CREATE POLICY "op_own_records" ON production_records
 -- Admin vê tudo da factory
 CREATE POLICY "admin_all" ON production_records
   FOR ALL USING (
-    get_user_role() IN ('OWNER','SUPERVISOR','CHEFE_SOLDADURA')
+    get_user_role() IN ('OWNER','SUPERVISOR','CHEFE_FABRICA')
     AND factory_id = get_user_factory()
   );
 ```
@@ -136,7 +136,7 @@ $$;
 ## Hierarquia de herança
 
 - OWNER herda todas as permissões (administrativas + operacionais)
-- CHEFE_SOLDADURA herda visualização de SUPERVISOR e OPERARIO
+- CHEFE_FABRICA herda visualização de SUPERVISOR e OPERARIO
 - SUPERVISOR herda visualização de OPERARIO do seu turno
 - SOLDADOR e OPERARIO são funções paralelas (sem herança entre si)
 - PARCEIRO herda permissões de OPERARIO + modo parceiro
