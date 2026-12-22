@@ -22,11 +22,11 @@ Cada decisão pendente bloqueia tarefas específicas do plano de implementação
 
 | Opção | Descrição | Prós | Contras |
 |---|---|---|---|
-| **A** (recomendada) | `apps/operator` + `apps/admin` + `packages/{core,database,auth,api,shared,validation,i18n,design-tokens}` | Separação clara, 8 pacotes focados | 8 package.json pra manter |
+| **A** (recomendada) | `apps/operator` + `apps/soldador` + `apps/supervisor` + `packages/{core,database,auth,api,shared,validation,i18n,design-tokens}` | Separação clara, 3 apps, 8 pacotes focados | 8 package.json pra manter |
 | B | `apps/operator` + `apps/admin` + `packages/{shared,ui}` | Mais simples, só 2 pacotes | Menos granularidade, código duplicado |
 | C | Sem monorepo — dois repos separados | Independência total | Drift de tipos, sync manual |
 
-**Recomendação:** Opção A — já está documentada em `03-architecture/02-MONOREPO-STRUCTURE.md`.
+**Recomendação:** Opção A — 3 apps separadas (Operator, Soldador, Supervisor) conforme DECISIONS-ALIGNED.md.
 
 **Decisão do owner:** ✅ **A** — pnpm + Turborepo (aprovado 2026-12-22)
 
