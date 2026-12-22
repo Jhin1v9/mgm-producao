@@ -71,7 +71,7 @@
 | SO-05 | Reparar | Marcar como reparada (sem foto, confiança) | ✅ |
 | SO-06 | Ver biblioteca | Histórico completo: quem criou, quando, quantas | ✅ |
 | SO-07 | Ver feed | Atividade recente em tempo real | ✅ |
-| SO-08 | Ver dashboards | Tudo que Admin vê (braço direito do encarregado) | ✅ |
+| SO-08 | Ver dashboards | Tudo que Admin vê (braço direito do chefe de soldadura) | ✅ |
 | SO-09 | Criar ação | Máquina parada, consertando, etc | ✅ |
 
 ## Operário — Melhorias (2026-12-21)
@@ -85,7 +85,7 @@
 | OP-17 | Pedir ajuda | Botão "pedir ajuda" ou "consertar eu mesmo" | ✅ |
 | OP-18 | Modo estimativa | Cronometrar peça do início ao fim, calcular/dia | ✅ |
 
-## Encarregado (novo 2026-12-21)
+## chefe de soldadura (novo 2026-12-21)
 
 | # | Feature | Descrição | Prioridade |
 |---|---|---|---|
@@ -129,7 +129,7 @@
 | BE-19 | doubt_analyses | Análises de dúvida pelo soldador | ✅ |
 | BE-20 | actions | Ações (máquina parada, consertando...) | ✅ |
 | BE-21 | time_estimates | Estimativas de tempo por peça | ✅ |
-| BE-22 | requests | Pedidos abertos do encarregado | ✅ |
+| BE-22 | requests | Pedidos abertos do chefe de soldadura | ✅ |
 | BE-23 | piece_priorities | Prioridades de peças | ✅ |
 | BE-24 | production_schedule | Agendamento semanal | 🔶 |
 | BE-25 | checklists | Checklists customizáveis | 🔶 |
