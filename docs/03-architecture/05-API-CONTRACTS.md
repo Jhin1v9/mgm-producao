@@ -359,7 +359,7 @@ GET /problem-reasons?factoryId=uuid&search=solda
 {
   "id": "uuid",
   "status": "created",
-  "notified": ["soldador", "encarregado"],
+  "notified": ["soldador", "chefe de soldadura"],
   "feedEvent": "Utillaje quebrou · Mesa 03 · Léo"
 }
 ```
