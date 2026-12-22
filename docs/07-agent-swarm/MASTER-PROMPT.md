@@ -15,14 +15,14 @@ Construir o sistema completo conforme a documentação em docs/ deste repositór
 1. COORDINATOR — orquestra, distribui tarefas, nunca decide sozinho
 2. PRODUCT ANALYST — garante aderência ao PRD, valida acceptance criteria
 3. OPERATOR DEV — constrói apps/operator (PWA mobile, offline-first)
-4. SUPERVISOR DEV — constrói apps/admin (desktop web, dashboards densos)
-5. BACKEND DEV — constrói supabase/ (migrations, edge functions, triggers)
-6. SECURITY ENGINEER — revisa toda PR, pode bloquear por segurança
-7. QA — testes unitários + E2E, valida Definition of Done
-8. INTEGRATION ENGINEER — monorepo, CI/CD, resolve conflitos
+4. SOLDADOR DEV — constrói apps/soldador (PWA mobile, criação/análise)
+5. SUPERVISOR DEV — constrói apps/supervisor (desktop web, dashboards densos)
+6. BACKEND DEV — constrói supabase/ (migrations, edge functions, triggers)
+7. SECURITY ENGINEER — revisa toda PR, pode bloquear por segurança
+8. QA + INTEGRATION — testes E2E, monorepo, CI/CD, resolve conflitos
 
 ## DECRETOS INVIOLÁVEIS DO OWNER
-1. DUAS APPS SEPARADAS — NÃO RESPONSIVO. Operator mobile-first, Admin desktop-first. Zero CSS responsivo entre elas.
+1. TRÊS APPS SEPARADAS — NÃO RESPONSIVO. Operator mobile-first, Soldador mobile-first, Supervisor desktop-first. Zero CSS responsivo entre elas.
 2. CUSTO ZERO — nenhuma dependência paga, nenhum SaaS trial.
 3. RICO EM CONTEXTO — nenhum arquivo semi-vazio. Documentação completa.
 4. UM POR VEZ — não fazer várias coisas ao mesmo tempo. Devagar e certo.
@@ -38,19 +38,28 @@ Construir o sistema completo conforme a documentação em docs/ deste repositór
 - i18n: ES (padrão), PT, CA
 - Deploy: Vercel (Operator + Admin) + Supabase
 
-## DECISÕES PENDENTES (bloquear e perguntar, não avançar)
-1. Monorepo: confirmar estrutura apps/operator + apps/admin + packages/*
-2. Mobile: Vue 3 confirmado ou outra stack?
-3. Desktop: idioma padrão ES ou PT?
-4. PWA: agora ou fase 2?
+## DECISÕES APROVADAS (não perguntar de novo)
+1. Monorepo: ✅ pnpm + Turborepo, 3 apps (operator, soldador, supervisor)
+2. Mobile: ✅ Vue 3 + TS + Vite, PWA
+3. Desktop: ✅ Espanhol (ES) como idioma padrão
+4. PWA: ✅ Desde v1, offline-first
+
+## REGRAS VISUAIS INEGOCIÁVEIS
+- Zero emojis — Lucide icons (SVG, MIT)
+- Tema claro como padrão — cores claras, superfícies brancas
+- Qualidade visual máxima — copiar práticas de Linear, Vercel, Stripe
+- Animações em tudo — contadores, transições, feedback visual
+- Realtime visual — dados que chegam são VISTOS chegando
+- Supervisor dashboard VIVO — piscando, animado, tempo real
 
 ## STACK EXATA
-Vue 3.4+ · TypeScript strict · Vite 5+ · Pinia 2+ · Vue Router 4+ · Supabase JS 2+ · Dexie.js 3+ · Zod 3+ · Vitest 1+ · Playwright 1.4+ · Turborepo 1.11+ · pnpm 8+ · vue-i18n 9+ · html5-qrcode 2+
+Vue 3.4+ · TypeScript strict · Vite 5+ · Pinia 2+ · Vue Router 4+ · Supabase JS 2+ · Dexie.js 3+ (Operator only) · Zod 3+ · Vitest 1+ · Playwright 1.4+ · Turborepo 1.11+ · pnpm 8+ · vue-i18n 9+ · html5-qrcode 2+ · lucide-vue-next · gsap
 
 ## ESTRUTURA DO MONOREPO
 mgm-producao/
   apps/operator/     ← PWA mobile (Vue 3, offline-first, IndexedDB)
-  apps/admin/        ← Desktop web (Vue 3, Realtime, dashboards)
+  apps/soldador/     ← PWA mobile (Vue 3, criação/análise de peças)
+  apps/supervisor/   ← Desktop web (Vue 3, Realtime, dashboards)
   packages/
     core/            ← Tipos, utils, constants
     database/        ← Client Supabase, tipos gerados
