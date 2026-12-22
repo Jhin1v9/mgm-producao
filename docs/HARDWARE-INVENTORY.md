@@ -20,16 +20,46 @@
 
 ## 1. Inventário físico identificado
 
-### 1.1 Robôs FANUC
+### 1.1 Robôs FANUC (configuração confirmada pelo owner)
 
-| Item | Identificação | Status |
-|---|---|---|
-| **Robô 1 (foto)** | ARC Mate 120iC | ✅ Confirmado na placa do braço |
-| **Controlador do Robô 1** | R-30iB, S/N E15831323, 2015-08 | ✅ Confirmado na etiqueta |
-| **Robôs 2 e 3** | R-2000iA (documentação anterior) | ⏳ Pendente confirmação física |
-| **Controladores dos Robôs 2/3** | R-J3iB (documentação anterior) | ⏳ Pendente confirmação física |
+| Robô | Modelo | Controlador | Status |
+|---|---|---|---|
+| **Robô 1** | M-20iA/20M | [Pendente confirmação] | ✅ Modelo confirmado |
+| **Robô 2** | R-2000iA/165F | [Pendente confirmação] | ✅ Modelo confirmado |
 
-**Divergência a resolver:** Quantos ARC Mate 120iC vs R-2000iA? Qual controlador em cada robô?
+**Nota:** São 2 robôs, não 3. Modelos distintos, controladores provavelmente distintos.
+
+### 1.1.1 Robô 1 — M-20iA/20M
+
+| Atributo | Valor |
+|---|---|
+| **Modelo** | M-20iA/20M |
+| **Tipo** | Robô de manipulação/solda |
+| **Carga útil** | 20 kg |
+| **Alcance** | ~1.8m |
+| **Controlador** | [Pendente — provável R-30iA ou R-30iB] |
+| **Aplicação** | Solda ou manipulação |
+
+### 1.1.2 Robô 2 — R-2000iA/165F
+
+| Atributo | Valor |
+|---|---|
+| **Modelo** | R-2000iA/165F |
+| **Tipo** | Robô de grande porte |
+| **Carga útil** | 165 kg |
+| **Alcance** | ~2.65m |
+| **Controlador** | [Pendente — provável R-J3iB] |
+| **Aplicação** | Manipulação pesada/solda |
+
+### 1.1.3 Foto anterior — divergência resolvida
+
+| Item | Situação |
+|---|---|
+| ARC Mate 120iC na foto | Era o R-2000iA/165F (placa mal lida) |
+| R-30iB na foto | Pode ser o controlador do M-20iA/20M |
+| Documentação anterior "3 robôs" | ❌ Erro — são 2 robôs |
+
+**Ação pendente:** Fotografar etiquetas dos controladores de cada robô pra confirmar modelo exato.
 
 ### 1.2 Fontes de Solda Fronius
 
@@ -102,27 +132,30 @@
 
 ---
 
-## 3. Divergência crítica: quantos robôs, quais modelos?
+## 3. Divergência RESOLVIDA: 2 robôs, modelos distintos
 
-### Documentação anterior
-- 3 robôs FANUC R-2000iA
-- Controladores R-J3iB
-- Células MGM
+### Configuração confirmada pelo owner (2026-12-22)
 
-### Foto atual
-- 1 robô FANUC ARC Mate 120iC
-- Controlador R-30iB
-- Serial E15831323, 2015-08
-
-### Hipóteses
-
-| Hipótese | Probabilidade | Ação |
+| Robô | Modelo | Função |
 |---|---|---|
-| Células diferentes na mesma fábrica | Alta | Inventariar separadamente |
-| Documentação anterior estava errada | Média | Corrigir documentação |
-| Robôs novos substituíram antigos | Baixa | Verificar com owner |
+| **Robô 1** | M-20iA/20M | [A confirmar com owner] |
+| **Robô 2** | R-2000iA/165F | [A confirmar com owner] |
 
-**Ação necessária:** Owner confirma quantos robôs de cada modelo existem na fábrica.
+### Correções aplicadas
+
+| Documentação anterior | Correção |
+|---|---|
+| "3 robôs R-2000iA" | ❌ São 2 robôs, modelos diferentes |
+| "Controladores R-J3iB" | ⚠️ Provavelmente 1 R-J3iB + 1 R-30iB |
+| "ARC Mate 120iC" | ❌ Era R-2000iA/165F (placa mal lida) |
+
+### Pendente
+
+| Item | Ação |
+|---|---|
+| Confirmar controlador do M-20iA/20M | Fotografar etiqueta |
+| Confirmar controlador do R-2000iA/165F | Fotografar etiqueta |
+| Função de cada robô | Perguntar ao owner |
 
 ---
 
@@ -130,12 +163,12 @@
 
 | # | Item | Responsável | Status |
 |---|---|---|---|
-| 1 | Confirmar quantidade e modelo de cada robô | Owner | ⏳ |
+| 1 | ✅ Confirmar quantidade e modelo de cada robô | Owner | ✅ 2 robôs: M-20iA/20M + R-2000iA/165F |
 | 2 | Fotografar etiquetas de todos os controladores | Owner | ⏳ |
 | 3 | Fotografar etiquetas das fontes Fronius | Owner | ⏳ |
 | 4 | Ler etiquetas dos cilindros de gás | Owner | ⏳ |
-| 5 | Verificar opções de comunicação no R-30iB | Técnico/Owner | ⏳ |
-| 6 | Verificar opções de comunicação no R-J3iB | Técnico/Owner | ⏳ |
+| 5 | Verificar opções de comunicação no controlador do M-20iA | Técnico/Owner | ⏳ |
+| 6 | Verificar opções de comunicação no controlador do R-2000iA | Técnico/Owner | ⏳ |
 | 7 | Confirmar variantes e firmwares Fronius | Técnico/Owner | ⏳ |
 | 8 | Mapear I/O disponível para sinais de ciclo | Técnico | ⏳ |
 | 9 | Testar conectividade TCP/IP com robôs | Dev | ⏳ |
