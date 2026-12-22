@@ -22,13 +22,13 @@
 
 ### 1.1 Robôs FANUC — configuração confirmada pelo owner (2026-12-22)
 
-| Robô | Modelo | Controlador | Status |
-|---|---|---|---|
-| **Robô 1** | M-20iA/20M | [Pendente confirmação] | ✅ Modelo confirmado |
-| **Robô 2** | R-2000iA/165F | **R-J3iB** | ✅✅ Modelo + controlador confirmados |
-| **Robô 3** | [A identificar] | [A identificar] | ⏳ Owner vai verificar |
+| Robô | Modelo | Controlador | Aplicação | Status |
+|---|---|---|---|---|
+| **Robô 1** | M-20iA/20M | [Pendente confirmação] | [A confirmar] | ✅ Modelo confirmado |
+| **Robô 2** | R-2000iA/165F | **R-J3iB** | [A confirmar] | ✅✅ Modelo + controlador confirmados |
+| **Robô 3** | **R-1000iA/80F** | **R-30iB** | **Solda** ✅ | ✅✅✅ Modelo + controlador + aplicação confirmados |
 
-**Total: 3 robôs confirmados.** Modelos distintos, controladores provavelmente distintos.
+**Total: 3 robôs confirmados.** Modelos distintos, controladores distintos, aplicações a confirmar para Robôs 1 e 2.
 
 ### 1.1.1 Robô 1 — M-20iA/20M
 
@@ -54,16 +54,19 @@
 
 **Nota:** R-J3iB é controlador mais antigo. Interfaces de comunicação podem ser mais limitadas que R-30iB.
 
-### 1.1.3 Robô 3 — [A IDENTIFICAR]
+### 1.1.3 Robô 3 — R-1000iA/80F (✅ IDENTIFICADO 2026-12-22)
 
 | Atributo | Valor |
 |---|---|
-| **Modelo** | [Owner vai verificar] |
-| **Controlador** | [A identificar] |
-| **Carga útil** | [A identificar] |
-| **Aplicação** | [A identificar] |
+| **Modelo** | **R-1000iA/80F** |
+| **Tipo** | Robô de solda |
+| **Carga útil** | 80 kg |
+| **Alcance** | ~2.23m |
+| **Controlador** | **R-30iB** ✅ Confirmado por foto |
+| **Aplicação** | **Solda MIG/MAG** ✅ Tocha visível na foto |
+| **Fonte** | Fronius TPS 4000 + VR 7000 CMT |
 
-**Ação:** Owner verifica qual é o terceiro robô e fotografa a placa de identificação.
+**Evidência:** Foto do braço com etiqueta "FANUC Robot R-1000iA/80F" + foto do controlador com etiquetas "FANUC SYSTEM R-30iB" e "R-1000iA".
 
 ### 1.2 Fontes de Solda Fronius
 
@@ -95,11 +98,12 @@
 
 ## 2. Validações pendentes por equipamento
 
-### 2.1 FANUC R-30iB (Robô 1 — M-20iA/20M, controlador pendente)
+### 2.1 FANUC R-30iB (Robô 3 — R-1000iA/80F, CONFIRMADO)
 
 | Validação | Método | Prioridade |
 |---|---|---|
-| Confirmar modelo do controlador | Etiqueta física | 🔴 Alta |
+| ~~Confirmar modelo do controlador~~ | Etiqueta física | ✅ **R-30iB confirmado** |
+| ~~Confirmar modelo do robô~~ | Etiqueta física | ✅ **R-1000iA/80F confirmado** |
 | Opções de software instaladas | Menu de status do controlador | 🔴 Alta |
 | Configuração TCP/IP | Tela de rede do teach pendant | 🔴 Alta |
 | FTP disponível? | Tentativa de conexão | 🟡 Média |
@@ -118,13 +122,13 @@
 | Opções de comunicação | Menu do controlador | 🔴 Alta |
 | Compatibilidade com R-30iB | Comparar interfaces | 🟡 Média |
 
-### 2.3 Robô 3 [A identificar]
+### 2.3 FANUC [Controlador pendente] (Robô 1 — M-20iA/20M)
 
 | Validação | Método | Prioridade |
 |---|---|---|
-| Identificar modelo | Placa de identificação | 🔴 Alta |
-| Identificar controlador | Placa de identificação | 🔴 Alta |
-| Verificar opções de comunicação | Menu do controlador | 🔴 Alta |
+| Confirmar modelo do controlador | Etiqueta física | 🔴 Alta |
+| Opções de comunicação | Menu do controlador | 🔴 Alta |
+| Confirmar aplicação (solda vs manipulação) | Perguntar ao owner | 🔴 Alta |
 
 ### 2.4 Fronius TPS 4000 + VR 7000 CMT
 
@@ -150,13 +154,13 @@
 | # | Item | Responsável | Status |
 |---|---|---|---|
 | 1 | ✅ Confirmar quantidade de robôs | Owner | ✅ **3 robôs confirmados** |
-| 1a | Identificar modelo do Robô 3 | Owner | ⏳ |
-| 2 | Fotografar etiquetas de todos os controladores | Owner | ⏳ |
+| 1a | ✅ Identificar modelo do Robô 3 | Owner | ✅ **R-1000iA/80F + R-30iB** |
+| 2 | Fotografar etiquetas de todos os controladores | Owner | ⏳ (1 de 3 confirmado) |
 | 3 | Fotografar etiquetas das fontes Fronius | Owner | ⏳ |
 | 4 | Ler etiquetas dos cilindros de gás | Owner | ⏳ |
-| 5 | Verificar opções de comunicação no controlador do M-20iA | Técnico/Owner | ⏳ |
-| 6 | Verificar opções de comunicação no controlador do R-2000iA | Técnico/Owner | ⏳ |
-| 7 | Identificar controlador do Robô 3 | Owner | ⏳ |
+| 5 | Verificar opções de comunicação no R-30iB (Robô 3) | Técnico/Owner | ⏳ |
+| 6 | Verificar opções de comunicação no R-J3iB (Robô 2) | Técnico/Owner | ⏳ |
+| 7 | Confirmar controlador do M-20iA/20M (Robô 1) | Owner | ⏳ |
 | 8 | Confirmar variantes e firmwares Fronius | Técnico/Owner | ⏳ |
 | 9 | Mapear I/O disponível para sinais de ciclo | Técnico | ⏳ |
 | 10 | Testar conectividade TCP/IP com robôs | Dev | ⏳ |
