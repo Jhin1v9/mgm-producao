@@ -81,13 +81,13 @@ Precisamos distinguir **peça reprovada** de **peça que necessita de retrabalho
 |---|---|---|
 | Pode ser recuperada? | ❌ Não | ✅ Sim |
 | Destino | Sucata / retorno fornecedor | Fila de retrabalho |
-| Notificação | Supervisor, Chefe de Soldadura | Soldador, Chefe de Soldadura, Supervisor |
+| Notificação | Supervisor, Chefe de Fábrica | Soldador, Chefe de Fábrica, Supervisor |
 | Tempo de retrabalho | N/A | Contabilizado separadamente |
 | Associação à peça original | Mantida | Mantida (não gera nova unidade) |
 
 **Regras confirmadas:**
 - RETRABALHO e REPROVADA são **fluxos distintos**
-- Retrabalho: exige motivo + encaminhamento ao Soldador e Chefe de Soldadura
+- Retrabalho: exige motivo + encaminhamento ao Soldador e Chefe de Fábrica
 - Reprovada: descartada, com motivo e histórico
 - Classificação inicial e resultado final ficam **registrados**
 - **Nenhuma classificação pode duplicar a contagem de produção**
@@ -131,7 +131,7 @@ tasukete-monorepo/
 
 **Regras confirmadas:**
 - RETRABALHO e REPROVADA são **fluxos distintos**
-- Retrabalho: exige motivo + encaminhamento ao Soldador e Chefe de Soldadura
+- Retrabalho: exige motivo + encaminhamento ao Soldador e Chefe de Fábrica
 - Reprovada: descartada, com motivo e histórico
 - Classificação inicial e resultado final ficam **registrados**
 - **Nenhuma classificação pode duplicar a contagem de produção**
@@ -145,7 +145,7 @@ tasukete-monorepo/
 | # | Princípio | Status |
 |---|---|---|
 | 1 | OWNER = autoridade administrativa máxima | ✅ |
-| 2 | CHEFE_SOLDADURA = autonomia técnica e autoridade operacional | ✅ |
+| 2 | CHEFE_FABRICA = autonomia técnica e autoridade operacional | ✅ |
 | 3 | PARCEIRO = relação entre trabalhadores, não cargo | ✅ |
 | 4 | Operador = fluxo rápido, sem interpretar fotos técnicas | ✅ |
 | 5 | Problemas = globais; localizações = específicas por peça | ✅ |
