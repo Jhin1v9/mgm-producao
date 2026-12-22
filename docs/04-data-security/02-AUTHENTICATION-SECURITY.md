@@ -126,7 +126,7 @@ CREATE POLICY op_own_productions ON production_records
 CREATE POLICY admin_all_productions ON production_records
   FOR ALL TO authenticated
   USING (
-    auth.user_role() IN ('OWNER', 'ADMIN')
+    auth.user_role() IN ('OWNER', 'SUPERVISOR')
     AND factory_id = auth.user_factory()
   );
 
