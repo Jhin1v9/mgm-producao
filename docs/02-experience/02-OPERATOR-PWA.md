@@ -162,4 +162,4 @@ Sem menu hambúrguer — fluxo linear, operário não se perde.
 | Sem câmera | Modal "Digitar código manual" | Input numérico |
 | Sync falhou | Badge vermelho "Erro ao sincronizar" | Retry automático |
 
-*Próximo documento: `03-ADMIN-DESKTOP.md`*
+*Próximo documento: `03-SUPERVISOR-DESKTOP.md`*
