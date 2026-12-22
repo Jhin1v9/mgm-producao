@@ -41,7 +41,7 @@ CREATE POLICY factory_isolation ON {tabela}
 OWNER
   └── Pode acessar TODAS as factories (claim factory_id = null → bypass)
 
-ADMIN
+SUPERVISOR
   └── Acessa 1..N factories (tabela user_factories)
 
 OPERARIO / PARCEIRO
