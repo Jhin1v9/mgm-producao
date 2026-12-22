@@ -68,6 +68,7 @@
 | [06-SOLDADOR-APP](02-experience/06-SOLDADOR-APP.md) | App completo do soldador | Soldador, utillajes, biblioteca |
 | [07-CHEFE-DE-SOLDADURA-APP](02-experience/07-CHEFE-DE-SOLDADURA-APP.md) | App completo do chefe de soldadura | chefe de soldadura, pedidos, prioridades |
 | [09-PROGRAM-INTELLIGENCE](02-experience/09-PROGRAM-INTELLIGENCE.md) | Editor FANUC + identificação de pontos + fotos | Program Intelligence, VS Code + Teach Pendant |
+| [10-LUNA-AI-SPEC](02-experience/10-LUNA-AI-SPEC.md) | **Especificação funcional completa** Luna AI + Owner Program Intelligence | **ESPECIFICAÇÃO OFICIAL** |
 
 ## 03-architecture — Arquitetura
 
