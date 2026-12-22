@@ -14,13 +14,13 @@
 | "RCU 5000i é Teach Pendant do robô" | ❌ RCU 5000i é controle remoto da fonte Fronius via LocalNet |
 | "Cilindros são CO₂/Argônio" | ❌ Pressão não identifica gás. Ler etiquetas dos cilindros |
 | "Cabos Ethernet = interface configurada" | ❌ Presença de cabos não prova interface disponível |
-| "3 robôs R-2000iA com R-J3iB" | ⚠️ Divergência: agora aparece ARC Mate 120iC com R-30iB. Podem ser células diferentes |
+| "3 robôs R-2000iA com R-J3iB" | ❌ Configuração real: modelos distintos, controladores distintos |
 
 ---
 
 ## 1. Inventário físico identificado
 
-### 1.1 Robôs FANUC (configuração confirmada pelo owner)
+### 1.1 Robôs FANUC — configuração confirmada pelo owner (2026-12-22)
 
 | Robô | Modelo | Controlador | Status |
 |---|---|---|---|
@@ -28,7 +28,7 @@
 | **Robô 2** | R-2000iA/165F | **R-J3iB** | ✅✅ Modelo + controlador confirmados |
 | **Robô 3** | [A identificar] | [A identificar] | ⏳ Owner vai verificar |
 
-**Nota:** São 2 robôs, não 3. Modelos distintos, controladores provavelmente distintos.
+**Total: 3 robôs confirmados.** Modelos distintos, controladores provavelmente distintos.
 
 ### 1.1.1 Robô 1 — M-20iA/20M
 
@@ -65,16 +65,6 @@
 
 **Ação:** Owner verifica qual é o terceiro robô e fotografa a placa de identificação.
 
-### 1.1.3 Foto anterior — divergência resolvida
-
-| Item | Situação |
-|---|---|
-| ARC Mate 120iC na foto | Era o R-2000iA/165F (placa mal lida) |
-| R-30iB na foto | Pode ser o controlador do M-20iA/20M |
-| Documentação anterior "3 robôs" | ❌ Erro — são 2 robôs |
-
-**Ação pendente:** Fotografar etiquetas dos controladores de cada robô pra confirmar modelo exato.
-
 ### 1.2 Fontes de Solda Fronius
 
 | Item | Identificação | Status |
@@ -105,10 +95,11 @@
 
 ## 2. Validações pendentes por equipamento
 
-### 2.1 FANUC R-30iB (Robô 1)
+### 2.1 FANUC R-30iB (Robô 1 — M-20iA/20M, controlador pendente)
 
 | Validação | Método | Prioridade |
 |---|---|---|
+| Confirmar modelo do controlador | Etiqueta física | 🔴 Alta |
 | Opções de software instaladas | Menu de status do controlador | 🔴 Alta |
 | Configuração TCP/IP | Tela de rede do teach pendant | 🔴 Alta |
 | FTP disponível? | Tentativa de conexão | 🟡 Média |
@@ -119,15 +110,23 @@
 
 **Documentação FANUC:** Socket Messaging usa TCP/IP para intercâmbio de dados. EtherNet/IP requer opção específica. Não presumir disponibilidade.
 
-### 2.2 FANUC R-J3iB (Robôs 2/3, se confirmado)
+### 2.2 FANUC R-J3iB (Robô 2 — R-2000iA/165F)
 
 | Validação | Método | Prioridade |
 |---|---|---|
-| Confirmar modelo do controlador | Etiqueta física | 🔴 Alta |
+| ~~Confirmar modelo do controlador~~ | Etiqueta física | ✅ **R-J3iB confirmado** |
 | Opções de comunicação | Menu do controlador | 🔴 Alta |
 | Compatibilidade com R-30iB | Comparar interfaces | 🟡 Média |
 
-### 2.3 Fronius TPS 4000 + VR 7000 CMT
+### 2.3 Robô 3 [A identificar]
+
+| Validação | Método | Prioridade |
+|---|---|---|
+| Identificar modelo | Placa de identificação | 🔴 Alta |
+| Identificar controlador | Placa de identificação | 🔴 Alta |
+| Verificar opções de comunicação | Menu do controlador | 🔴 Alta |
+
+### 2.4 Fronius TPS 4000 + VR 7000 CMT
 
 | Validação | Método | Prioridade |
 |---|---|---|
@@ -137,7 +136,7 @@
 | Interface de comunicação | Verificar opções (DeviceNet? Profibus? Ethernet?) | 🔴 Alta |
 | Sinais disponíveis para leitura | Documentação Fronius | 🟡 Média |
 
-### 2.4 Gases
+### 2.5 Gases
 
 | Validação | Método | Prioridade |
 |---|---|---|
@@ -146,55 +145,26 @@
 
 ---
 
-## 3. Configuração em atualização: 3 robôs identificados
-
-### Configuração confirmada pelo owner (2026-12-22)
-
-| Robô | Modelo | Controlador | Função |
-|---|---|---|---|
-| **Robô 1** | M-20iA/20M | [Pendente] | [A confirmar] |
-| **Robô 2** | R-2000iA/165F | **R-J3iB** ✅ | [A confirmar] |
-| **Robô 3** | [A identificar] | [A identificar] | [A confirmar] |
-
-**Nota:** Documentação anterior mencionava 3 robôs. Agora confirmado: são 3 robôs, mas o terceiro ainda não foi identificado.
-
-### Correções aplicadas
-
-| Documentação anterior | Correção |
-|---|---|
-| "3 robôs R-2000iA" | ❌ São 2 robôs, modelos diferentes |
-| "Controladores R-J3iB" | ⚠️ Provavelmente 1 R-J3iB + 1 R-30iB |
-| "ARC Mate 120iC" | ❌ Era R-2000iA/165F (placa mal lida) |
-
-### Pendente
-
-| Item | Ação |
-|---|---|
-| Confirmar controlador do M-20iA/20M | Fotografar etiqueta |
-| ~~Confirmar controlador do R-2000iA/165F~~ | ✅ **R-J3iB confirmado** |
-| Função de cada robô | Perguntar ao owner |
-
----
-
-## 4. Checklist de validação antes da integração
+## 3. Checklist de validação antes da integração
 
 | # | Item | Responsável | Status |
 |---|---|---|---|
-| 1 | ✅ Confirmar quantidade de robôs | Owner | ✅ **3 robôs** (terceiro a identificar) |
+| 1 | ✅ Confirmar quantidade de robôs | Owner | ✅ **3 robôs confirmados** |
 | 1a | Identificar modelo do Robô 3 | Owner | ⏳ |
 | 2 | Fotografar etiquetas de todos os controladores | Owner | ⏳ |
 | 3 | Fotografar etiquetas das fontes Fronius | Owner | ⏳ |
 | 4 | Ler etiquetas dos cilindros de gás | Owner | ⏳ |
 | 5 | Verificar opções de comunicação no controlador do M-20iA | Técnico/Owner | ⏳ |
 | 6 | Verificar opções de comunicação no controlador do R-2000iA | Técnico/Owner | ⏳ |
-| 7 | Confirmar variantes e firmwares Fronius | Técnico/Owner | ⏳ |
-| 8 | Mapear I/O disponível para sinais de ciclo | Técnico | ⏳ |
-| 9 | Testar conectividade TCP/IP com robôs | Dev | ⏳ |
-| 10 | Documentar interfaces confirmadas | Dev | ⏳ |
+| 7 | Identificar controlador do Robô 3 | Owner | ⏳ |
+| 8 | Confirmar variantes e firmwares Fronius | Técnico/Owner | ⏳ |
+| 9 | Mapear I/O disponível para sinais de ciclo | Técnico | ⏳ |
+| 10 | Testar conectividade TCP/IP com robôs | Dev | ⏳ |
+| 11 | Documentar interfaces confirmadas | Dev | ⏳ |
 
 ---
 
-## 5. O que NÃO fazer
+## 4. O que NÃO fazer
 
 | ❌ Não fazer | Por quê |
 |---|---|
@@ -207,7 +177,7 @@
 
 ---
 
-## 6. Próximo passo
+## 5. Próximo passo
 
 Criar `INDUSTRIAL-INTEGRATION-SPEC.md` com:
 - Interfaces confirmadas (após validação)
