@@ -111,7 +111,7 @@
 
 ---
 
-# 🖥️ APP ADMIN (Desktop Web)
+# 🖥️ APP SUPERVISOR (Desktop Web)
 
 ## 🔐 Autenticação
 - [ ] Login com email + senha
@@ -345,7 +345,7 @@
 
 ---
 
-# ⭐ APP ENCARREGADO (Desktop — permissão fixa)
+# ⭐ APP CHEFE_SOLDADURA (Desktop — permissão fixa)
 
 ## 📊 Visualização (tudo)
 - [ ] Dashboards completos (igual owner)
@@ -519,7 +519,7 @@
 | Papel | Ver tudo | Administrar | Produzir | Analisar |
 |---|---|---|---|---|
 | OWNER | ✅ | ✅ | ❌ | ✅ |
-| ENCARREGADO | ✅ | ✅ | ❌ | ✅ |
+| CHEFE_SOLDADURA | ✅ | ✅ | ❌ | ✅ |
 | SUPERVISOR | ✅ (turno) | ❌ | ❌ | ✅ |
 | SOLDADOR | ✅ | ❌ | ✅ (manual) | ✅ |
 | OPERARIO | ❌ (só seu) | ❌ | ✅ (máquina) | ❌ |
@@ -585,7 +585,7 @@
 
 ### Notificações de erro
 - [ ] Push pro owner quando erro
-- [ ] Push pro encarregado quando erro
+- [ ] Push pro chefe de soldadura quando erro
 - [ ] Detalhes do erro na notificação
 
 ## Outras fase 2
