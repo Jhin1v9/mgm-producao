@@ -14,10 +14,12 @@
 | 2 | KIMI_75356BC9 | Controlador Robô 3 — FANUC SYSTEM R-30iB, etiqueta R-1000iA | 2026-12-22 |
 | 3 | KIMI_8C350E64 | Controlador Robô 1 — etiqueta ARC Mate 120iC, R-30iB visível | 2026-12-22 |
 | 4 | KIMI_DC64B3E1 | Braço Robô 1 — etiqueta "FANUC Robot M-20iA 20M" | 2026-12-22 |
-| 5 | KIMI_A6EF79BA | Teach Pendant R-J3iB — Robô 2 rodando programa IND_K_M2, LEDs WELD ENBL + ARC ESTAB | 2026-12-22 |
+| 5 | KIMI_A6EF79BA | Teach Pendant R-J3iB — Robô 1 rodando programa IND_K_M2, LEDs WELD ENBL + ARC ESTAB | 2026-12-22 |
 | 6 | KIMI_F994F19A | R-J3iB — Menu SYSTEM, Clock Display | 2026-12-22 |
 | 7 | KIMI_52FC35FD | R-J3iB — Version ID página 1/11 (software, servo, boot) | 2026-12-22 |
 | 8 | KIMI_7B57D661 | R-J3iB — Version ID FANUC ARC Tool 7D80/A1 | 2026-12-22 |
+| 9 | D08E7916 | R-30iB — Version ID Robô 2 página 19/19 (boot, firmware) | 2026-12-22 |
+| 10 | E880309A | R-30iB — Version ID Robô 2 página 1/19 (ArcTool, M-20iA/20M) | 2026-12-22 |
 
 **Nota:** Fotos originais armazenadas pelo owner. Este documento registra o conteúdo analisado.
 
@@ -42,7 +44,7 @@
 | Robô | Posição | Modelo | Controlador | Aplicação | Software | Status |
 |---|---|---|---|---|---|---|
 | **Robô 1** | **Mesa 1/2 (fixas)** | R-2000iA/165F | **R-J3iB** | **Solda** ✅ | **ArcTool** | ✅✅✅ Completo |
-| **Robô 2** | **Mesa 3/4 (giratórias)** | **M-20iA/20M** | **R-30iB** | [A confirmar] | [Pendente] | ✅✅✅ Completo |
+| **Robô 2** | **Mesa 3/4 (giratórias)** | **M-20iA/20M** | **R-30iB** | **Solda** ✅ | **ArcTool** | ✅✅✅ Completo |
 | **Robô 3** | **Em instalação** | **R-1000iA/80F** | **R-30iB** | **Solda** ✅ | [Pendente] | ✅✅✅ Completo |
 
 **Total: 3 robôs confirmados.** Todos os controladores identificados.
@@ -82,27 +84,51 @@
 
 **Nota:** R-J3iB é controlador mais antigo. Interfaces de comunicação podem ser mais limitadas que R-30iB.
 
-### 1.1.2 Robô 2 — M-20iA/20M (✅✅ COMPLETO 2026-12-22)
+### 1.1.2 Robô 2 — M-20iA/20M (✅✅✅ COMPLETO 2026-12-22)
 
 | Atributo | Valor |
 |---|---|
 | **Posição** | **Mesa 3/4 (giratórias)** |
 | **Modelo** | **M-20iA/20M** ✅ Confirmado por foto do braço |
-| **Tipo** | Robô de manipulação/solda |
+| **Tipo** | Robô de solda |
 | **Carga útil** | 20 kg |
 | **Alcance** | ~1.8m |
 | **Controlador** | **R-30iB** ✅ Confirmado por foto |
-| **Aplicação** | [A confirmar] |
+| **Aplicação** | **Solda** ✅ Confirmado por ArcTool |
+| **Software** | **ArcTool V8.23P/A3** ✅ Confirmado no Version ID |
+
+**Version ID (2026-12-22):**
+| Item | Valor |
+|---|---|
+| Software | ArcTool |
+| S/W Serial No. | 88150 |
+| Controller ID | 2834364 |
+| Robô | M-20iA/20M |
+| Software Edition | V8.23P/A3 |
+| Servo Code | V10.01 |
+| Cart. Mot. Parameter | V3.00 |
+| Joint Mot. Parameter | V3.01 |
+| DCS | V3.7.0 |
+| Stop pattern | A |
+| Update Version | None |
+| Customization Ver. | None |
+| Root Version | V8.2318 |
+| Boot MONITOR | V8.30P/31 |
+| Teach Pendant | 7D0A/01N |
+| Browser Plugins | V8.2318 |
+| TP Core Firmware | V8.23P/A3 |
+| Media from FRL | 04/26/2017 |
 
 **✅ Identificação completa:**
 - **Braço:** Foto mostra etiqueta "FANUC Robot M-20iA 20M" no braço
 - **Controlador:** Foto mostra "FANUC SYSTEM R-30iB"
+- **Software:** ArcTool confirmado no Version ID
 
 **⚠️ Nota sobre a etiqueta do controlador:** A etiqueta do controlador menciona "ARC Mate 120iC" (nº série E-80605), mas o braço conectado é M-20iA/20M. Isso indica:
 - Controlador reutilizado de instalação anterior (ARC Mate 120iC)
 - Ou etiqueta interna não atualizada durante manutenção
 
-**Conclusão:** O robô real é **M-20iA/20M** com controlador **R-30iB**. A etiqueta "ARC Mate 120iC" é do controlador, não do braço.
+**Conclusão:** O robô real é **M-20iA/20M** com controlador **R-30iB** e software **ArcTool**. A etiqueta "ARC Mate 120iC" é do controlador, não do braço.
 
 **Especificações do controlador (da etiqueta):**
 - Peso: 120 kg
@@ -222,6 +248,7 @@
 | 1b | ✅ Identificar controlador do Robô 1 | Owner | ✅ **R-30iB confirmado** |
 | 1c | ✅ Confirmar modelo real do Robô 1 | Owner | ✅ **M-20iA/20M confirmado** |
 | 1d | ✅ Confirmar aplicação do Robô 2 | Owner | ✅ **Solda confirmada (ArcTool)** |
+| 1e | ✅ Version ID Robô 2 (M-20iA/20M) | Owner | ✅ **ArcTool V8.23P/A3** |
 | 2 | Fotografar etiquetas de todos os controladores | Owner | ✅ (2 de 3 completos, Robô 2 pendente) |
 | 3 | Fotografar etiquetas das fontes Fronius | Owner | ⏳ |
 | 4 | Ler etiquetas dos cilindros de gás | Owner | ⏳ |
