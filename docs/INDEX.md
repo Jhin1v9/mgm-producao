@@ -23,7 +23,9 @@
 |---|---|
 | [INDEX](INDEX.md) | Este arquivo — índice mestre |
 | [DECISIONS-PENDING](DECISIONS-PENDING.md) | 4 decisões aguardando owner |
-| [DECISIONS-ALIGNED](DECISIONS-ALIGNED.md) | **4 alinhamentos críticos pré-Fase 0** | AGUARDANDO CONFIRMAÇÃO |
+| [DECISIONS-ALIGNED](DECISIONS-ALIGNED.md) | **4 alinhamentos críticos pré-Fase 0** | ✅ CONFIRMADO |
+| [HARDWARE-INVENTORY](HARDWARE-INVENTORY.md) | **Inventário técnico de hardware** | EM VALIDAÇÃO |
+| [INDUSTRIAL-INTEGRATION-SPEC](INDUSTRIAL-INTEGRATION-SPEC.md) | **Especificação de integração industrial** | EM VALIDAÇÃO |
 | [CONFLICTS-RESOLUTION](CONFLICTS-RESOLUTION.md) | Conflitos documentados e resoluções |
 | [GLOSSARY-ES](GLOSSARY-ES.md) | Glossário em espanhol pra fábrica |
 | [manifest](manifest.json) | Índice estruturado com status de cada doc |
