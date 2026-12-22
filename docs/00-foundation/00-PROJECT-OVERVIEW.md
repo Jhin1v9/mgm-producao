@@ -1,52 +1,80 @@
 # 00-PROJECT-OVERVIEW.md — Visão Geral do Projeto
 
 > **Status:** DRAFT
-> **Última atualização:** 2026-12-21
+> **Última atualização:** 2026-12-22
 > **Dono do documento:** Coordenador (Agent Swarm)
 
 ---
 
 ## 1. O que é o Tasukete Robots
 
-Sistema de gestão de produção para células de solda robotizada FANUC. Duas aplicações separadas (NÃO responsivo — dois apps nativos):
+Sistema de gestão de produção para células de solda robotizada FANUC. **TRÊS aplicações separadas** (NÃO responsivo — apps nativos distintos, integrados via Supabase Realtime):
 
 | App | Plataforma | Público | Stack |
 |---|---|---|---|
-| **Operator** | Mobile PWA | Operários de chão de fábrica | Vue 3 + TS + Pinia + Supabase + IndexedDB (offline-first) |
-| **Admin** | Desktop Web | Dono/gerentes | Vue 3 + TS + Pinia + Supabase (dashboards densos) |
+| **Operator** | Mobile PWA | Operários de chão de fábrica (~10-20) | Vue 3 + TS + Pinia + Supabase + IndexedDB (offline-first) |
+| **Soldador** | Mobile PWA | Soldador (1-2 pessoas) | Vue 3 + TS + Pinia + Supabase |
+| **Admin** | Desktop Web | Owner + Chefe de Fábrica | Vue 3 + TS + Pinia + Supabase (dashboards densos) |
+
+### Integração entre apps
+
+Os 3 apps compartilham o **mesmo banco Supabase** e se integram em tempo real via **Supabase Realtime**:
+
+| Dado | Origem | Destino | Tempo |
+|---|---|---|---|
+| Registro de produção | Operator | Admin (dashboard) | < 5s |
+| Defeito registrado | Operator | Soldador (fila de análise) | < 5s |
+| Peça criada | Soldador | Admin + Operator (disponível) | < 5s |
+| Pedido do chefe | Admin | Operator (notificação) | < 5s |
+| Mesa parada/retomada | Admin | Operator (status atualizado) | < 5s |
+| Análise de defeito | Soldador | Admin (histórico) | < 5s |
+
+---
 
 ## 2. Problema que resolve
 
 A MGM Produção opera células FANUC sem rastreabilidade: não sabem qual operário produziu o quê, em qual dispositivo, a que hora. Registro manual em papel causa atraso, erro e fraude. O dono não tem visão em tempo real de OEE, paradas nem produção por turno.
 
+---
+
 ## 3. Solução em uma frase
 
-Cada operário loga com matrícula + PIN no celular, registra produção por escaneamento/QR do dispositivo, e o dono vê tudo em dashboards desktop em tempo real (Supabase Realtime), com OEE calculado automaticamente.
+Cada operário loga com matrícula + PIN no celular, registra produção por escaneamento/QR do dispositivo, o soldador gerencia peças/utillajes e analisa defeitos, o chefe de fábrica controla tudo em dashboards desktop, e o dono vê tudo em tempo real (Supabase Realtime), com OEE calculado automaticamente.
+
+---
 
 ## 4. Decisões macro já tomadas (ADR)
 
 | ADR | Decisão | Status |
 |---|---|---|
 | ADR-001 | Monorepo (Turborepo + pnpm) | ✅ Confirmado |
-| ADR-002 | Vue 3 + TypeScript nas duas apps | ✅ Confirmado |
+| ADR-002 | Vue 3 + TypeScript nas três apps | ✅ Confirmado |
 | ADR-003 | Supabase (PostgreSQL + Auth + Storage + Realtime + Edge Functions) | ✅ Confirmado |
-| ADR-004 | PWA offline-first com IndexedDB (Dexie.js) | ✅ Confirmado |
-| ADR-005 | **NÃO responsivo** — Operator mobile-first e Admin desktop-first como apps separadas | ✅ Confirmado |
+| ADR-004 | PWA offline-first com IndexedDB (Dexie.js) — **apenas Operator** | ✅ Confirmado |
+| ADR-005 | **NÃO responsivo** — Operator mobile-first, Soldador mobile-first, Admin desktop-first | ✅ Confirmado |
 | ADR-006 | Multi-factory ready (factory_id em todas as tabelas) | ✅ Confirmado |
 | ADR-007 | Idiomas: ES (padrão), PT, CA | ✅ Confirmado |
+| ADR-008 | **3 apps separados** (Operator, Soldador, Admin) integrados via Supabase Realtime | ✅ Confirmado |
+
+---
 
 ## 5. Decisões pendentes (owner)
 
-1. Monorepo: confirmar estrutura `apps/operator` + `apps/admin` + `packages/*`
+1. Monorepo: confirmar estrutura `apps/operator` + `apps/soldador` + `apps/admin` + `packages/*`
 2. Mobile: Vue 3 confirmado ou outra stack?
 3. Desktop: idioma padrão ES ou PT?
-4. PWA: agora ou fase 2?
+4. PWA: agora ou fase 2? (Operator precisa, Soldador pode esperar)
+
+---
 
 ## 6. Stakeholders
 
-- **Owner:** Abner (Nexo Digital) — decisões finais
-- **Cliente final:** MGM Produção (dono da fábrica, usuário Admin)
+- **Owner:** Abner (Nexo Digital) — decisões finais, acesso total
+- **Chefe de Fábrica:** Patrão/sócio técnico — administração do dia a dia, dashboard completo
+- **Soldador:** Solda manual, cria peças/utillajes, analisa defeitos
 - **Operários:** ~10-20 usuários Operator (matrícula + PIN)
+
+---
 
 ## 7. Métricas de sucesso
 
@@ -54,6 +82,9 @@ Cada operário loga com matrícula + PIN no celular, registra produção por esc
 - OEE visível em tempo real (atualização < 5s)
 - Zero perda de dados com offline (sync automático ao reconectar)
 - Login < 3 segundos (matrícula + PIN + WebAuthn opcional)
+- Análise de defeito iniciada em < 2 minutos após registro
+
+---
 
 ## 8. Fora de escopo (v1)
 
@@ -62,9 +93,14 @@ Cada operário loga com matrícula + PIN no celular, registra produção por esc
 - Manutenção preditiva
 - Payroll/HR
 
+---
+
 ## 9. Referências cruzadas
 
 - PRD completo: `01-product/01-PRODUCT-REQUIREMENTS.md`
+- Features por app: `01-product/02-FEATURES-CATALOG.md`
 - Arquitetura: `03-architecture/01-TECHNICAL-ARCHITECTURE.md`
 - Schema: `04-data-security/01-DATABASE-SCHEMA.md`
 - Plano de implementação: `07-agent-swarm/07-IMPLEMENTATION-PLAN.md`
+- App Soldador: `02-experience/06-SOLDADOR-APP.md`
+- App Chefe de Fábrica: `02-experience/07-CHEFE-DE-FABRICA-APP.md`
