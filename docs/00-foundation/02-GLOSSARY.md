@@ -17,8 +17,12 @@
 | **OEE** | Overall Equipment Effectiveness — métrica de eficiência | Eficiência global |
 | **Matrícula** | Código numérico do operário (ex: 0801) | ID, código |
 | **PIN** | Senha numérica de 4 dígitos do operário | Senha, password |
-| **Owner** | Dono da fábrica (usuário Admin) | Gerente, patrão |
-| **Parceiro** | Terceiro autorizado a operar em modo especial | Externo, visitante |
+| **Owner** | Dono da fábrica — administra o app (configuração, usuários, billing) | Gerente, patrão |
+| **Chefe de Fábrica** | Comanda a operação de solda — prioridades, metas, qualidade | Supervisor técnico |
+| **Soldador** | Faz solda manual, cria peças/utillajes, analisa defeitos | Solda manual |
+| **Supervisor** | App desktop usado por Owner + Chefe de Fábrica | Admin, dashboard |
+| **Parceiro** | Relação entre operários da mesma mesa (não é cargo) | Colega de mesa |
+| **Utillaje** | Ferramenta/dispositivo de fixação para soldar peças | Fixture, jig |
 | **Modo parceiro** | Fluxo de produção sem vínculo de turno (ver BR-TURNO-003) | Modo externo |
 | **Sync** | Sincronização de dados offline com Supabase | Sincronização |
 | **Sync ID** | UUID único por operação para idempotência | sync_id |
