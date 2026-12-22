@@ -70,7 +70,7 @@ Manter lista em `docs/gaps.md`:
 ```markdown
 ## Gaps do PRD
 - [ ] FR-OP-009 (trocar turno) — não especificado UI de override
-- [ ] FR-ADMIN-010 (multi-factory) — falta tela de seleção de factory
+- [ ] FR-SUPERVISOR-010 (multi-factory) — falta tela de seleção de factory
 ```
 
 ---
