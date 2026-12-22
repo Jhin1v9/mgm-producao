@@ -30,9 +30,9 @@
 | 1.4 | Implementar WebAuthn registro | Backend Dev | 1.3 | Registro funciona |
 | 1.5 | Implementar WebAuthn autenticação | Backend Dev | 1.4 | Login com biometria funciona |
 | 1.6 | Tela de login (Operator) | Operator Dev | 1.5 | Login funciona no browser |
-| 1.7 | Tela de login (Admin) | Admin Dev | 1.5 | Login funciona no browser |
+| 1.7 | Tela de login (Admin) | Supervisor Dev | 1.5 | Login funciona no browser |
 | 1.8 | Cadastro de usuário | Operator Dev | 1.3 | Cadastro cria pendente |
-| 1.9 | Aprovação de cadastro | Admin Dev | 1.8 | Admin aprova |
+| 1.9 | Aprovação de cadastro | Supervisor Dev | 1.8 | Admin aprova |
 
 ### FASE 2 — Operator Core (Semana 3)
 
@@ -48,19 +48,30 @@
 | 2.8 | IndexedDB (offline) | Operator Dev | 2.2 | Funciona sem internet |
 | 2.9 | Sync offline | Operator Dev | 2.8 | Sincroniza quando online |
 
-### FASE 3 — Admin Core (Semana 4)
+### FASE 3 — Supervisor Core (Semana 4)
 
 | # | Tarefa | Responsável | Dependência | Critério de pronto |
 |---|---|---|---|---|
-| 3.1 | Layout admin (sidebar, header) | Admin Dev | 1.7 | Layout renderiza |
-| 3.2 | Dashboard básico (OEE, produção) | Admin Dev | 3.1 | Dashboard mostra dados |
-| 3.3 | Pareto de perdas | Admin Dev | 3.2 | Pareto renderiza |
-| 3.4 | Gestão de dispositivos | Admin Dev | 3.1 | Lista dispositivos |
-| 3.5 | Aprovar/bloquear dispositivo | Admin Dev | 3.4 | Ações funcionam |
-| 3.6 | Lista de equipe | Admin Dev | 3.1 | Lista usuários |
-| 3.7 | Realtime (WebSocket) | Admin Dev | 3.2 | Atualiza em tempo real |
+| 3.1 | Layout admin (sidebar, header) | Supervisor Dev | 1.7 | Layout renderiza |
+| 3.2 | Dashboard básico (OEE, produção) | Supervisor Dev | 3.1 | Dashboard mostra dados |
+| 3.3 | Pareto de perdas | Supervisor Dev | 3.2 | Pareto renderiza |
+| 3.4 | Gestão de dispositivos | Supervisor Dev | 3.1 | Lista dispositivos |
+| 3.5 | Aprovar/bloquear dispositivo | Supervisor Dev | 3.4 | Ações funcionam |
+| 3.6 | Lista de equipe | Supervisor Dev | 3.1 | Lista usuários |
+| 3.7 | Realtime (WebSocket) | Supervisor Dev | 3.2 | Atualiza em tempo real |
 
-### FASE 4 — Polish (Semana 5-6)
+### FASE 4 — Soldador Core (Semana 5)
+
+| # | Tarefa | Responsável | Dependência | Critério de pronto |
+|---|---|---|---|---|
+| 4.1 | Criar peça (foto + nome) | Soldador Dev | 1.6 | Peça criada |
+| 4.2 | Criar utillaje | Soldador Dev | 4.1 | Utillaje criado |
+| 4.3 | Fila de defeitos para análise | Soldador Dev | 4.1 | Defeitos aparecem |
+| 4.4 | Análise de defeito (foto) | Soldador Dev | 4.3 | Análise registrada |
+| 4.5 | Reparo de peça | Soldador Dev | 4.4 | Reparo registrado |
+| 4.6 | Marcar falso positivo | Soldador Dev | 4.4 | Falso positivo funciona |
+
+### FASE 5 — Polish (Semana 6-7)
 
 | # | Tarefa | Responsável | Dependência | Critério de pronto |
 |---|---|---|---|---|
@@ -71,13 +82,13 @@
 | 4.5 | Acessibilidade | QA | 4.1 | axe DevTools sem erros |
 | 4.6 | Testes E2E | QA | 4.1 | Fluxos críticos passam |
 
-### FASE 5 — Expansão (Mês 3+)
+### FASE 6 — Expansão (Mês 3+)
 
 | # | Tarefa | Responsável | Dependência |
 |---|---|---|---|
 | 5.1 | Integração FANUC (piloto) | Integration | 4.6 |
 | 5.2 | Multi-fábrica | Backend Dev | 4.6 |
-| 5.3 | Relatórios avançados | Admin Dev | 4.6 |
+| 5.3 | Relatórios avançados | Supervisor Dev | 4.6 |
 | 5.4 | Notificações push | Operator Dev | 4.6 |
 
 ---
@@ -122,7 +133,7 @@
 | Fase 0 | Owner aprova toda documentação |
 | Fase 1 | Login com biometria funciona em staging |
 | Fase 2 | Operator registra produção offline e sincroniza |
-| Fase 3 | Admin vê dashboard em tempo real |
+| Fase 3 | Supervisor vê dashboard em tempo real |
 | Fase 4 | Lighthouse > 90, testes > 80%, acessibilidade OK |
 | Fase 5 | 1 máquina integrada, ROI positivo |
 
