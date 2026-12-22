@@ -47,7 +47,7 @@ COMMENT ON TABLE factories IS 'Unidade fabril — chave de isolamento multi-fact
 ```sql
 CREATE TABLE profiles (
   id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
-  role TEXT NOT NULL CHECK (role IN ('OWNER','ADMIN','OPERARIO','PARCEIRO')),
+  role TEXT NOT NULL CHECK (role IN ('OWNER','SUPERVISOR','OPERARIO','PARCEIRO')),
   full_name TEXT NOT NULL,
   phone TEXT,
   factory_id UUID NOT NULL REFERENCES factories(id),
