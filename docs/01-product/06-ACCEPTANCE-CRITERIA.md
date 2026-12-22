@@ -59,7 +59,7 @@ Então ele vê alerta vermelho na célula correspondente
 E o tempo de parada está contando
 ```
 
-### AC-ADMIN-001: Gestão de operário
+### AC-SUPERVISOR-001: Gestão de operário
 
 ```gherkin
 Dado que o owner está logado no Admin
