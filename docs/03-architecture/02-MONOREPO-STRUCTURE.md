@@ -1,173 +1,203 @@
 # 02-MONOREPO-STRUCTURE.md — Estrutura do Monorepo
 
-> **Status:** DRAFT
-> **Última atualização:** 2026-12-21
+> **Status:** CONFIRMADO
+> **Última atualização:** 2026-12-22
 
 ---
 
-## Árvore completa
+## Princípios
+
+1. **Um monorepo, três apps** — Operator, Soldador, Admin
+2. **Packages compartilhados** — código reutilizável isolado
+3. **TypeScript strict em tudo** — sem `any` implícito
+4. **Cada app é independente** — pode buildar e deployar sozinha
+5. **Integração via Supabase Realtime** — os 3 apps compartilham o mesmo banco
+
+---
+
+## Estrutura
 
 ```
 mgm-producao/
 ├── apps/
-│   ├── operator/                 # PWA mobile
-│   │   ├── public/
-│   │   │   ├── manifest.json     # PWA manifest
-│   │   │   ├── sw.js             # Service worker (custom, não Workbox)
-│   │   │   └── icons/            # 192, 512, maskable
+│   ├── operator/                 # PWA mobile (operários)
 │   │   ├── src/
-│   │   │   ├── main.ts
-│   │   │   ├── App.vue
-│   │   │   ├── router/
-│   │   │   ├── stores/           # Pinia (auth, production, sync)
-│   │   │   ├── views/
-│   │   │   │   ├── LoginView.vue
-│   │   │   │   ├── HomeView.vue
-│   │   │   │   ├── ScannerView.vue
-│   │   │   │   ├── ProductionView.vue
-│   │   │   │   ├── HistoryView.vue
-│   │   │   │   └── SettingsView.vue
-│   │   │   ├── components/
-│   │   │   ├── composables/      # useOffline, useSync, useAuth
-│   │   │   ├── db/               # Dexie schema + sync engine
-│   │   │   └── i18n/             # re-export de packages/i18n
+│   │   │   ├── views/             # Telas (produção, mesas, histórico)
+│   │   │   ├── components/        # Componentes específicos
+│   │   │   ├── stores/            # Pinia stores
+│   │   │   ├── composables/       # Lógica reutilizável
+│   │   │   ├── db/                # IndexedDB (Dexie.js)
+│   │   │   ├── sync/              # Sync engine offline
+│   │   │   └── router/            # Vue Router
+│   │   ├── public/
+│   │   │   ├── manifest.json      # PWA manifest
+│   │   │   └── sw.js              # Service Worker
 │   │   ├── index.html
 │   │   ├── vite.config.ts
 │   │   ├── tsconfig.json
 │   │   └── package.json
 │   │
-│   └── admin/                    # Desktop web
+│   ├── soldador/                  # PWA mobile (soldador)
+│   │   ├── src/
+│   │   │   ├── views/             # Criar peça, criar utillaje, fila defeitos
+│   │   │   ├── components/
+│   │   │   ├── stores/
+│   │   │   ├── composables/
+│   │   │   └── router/
+│   │   ├── index.html
+│   │   ├── vite.config.ts
+│   │   ├── tsconfig.json
+│   │   └── package.json
+│   │
+│   └── admin/                     # Desktop web (owner + chefe)
 │       ├── src/
-│       │   ├── views/
-│       │   │   ├── DashboardView.vue
-│       │   │   ├── ProductionView.vue
-│       │   │   ├── DowntimeView.vue
-│       │   │   ├── OperatorsView.vue
-│       │   │   ├── DevicesView.vue
-│       │   │   ├── ShiftsView.vue
-│       │   │   ├── ReportsView.vue
-│       │   │   └── SettingsView.vue
+│       │   ├── views/             # Dashboard, equipe, dispositivos, relatórios
 │       │   ├── components/
-│       │   │   ├── DataTable.vue
-│       │   │   ├── OEEChart.vue
-│       │   │   ├── RealtimeIndicator.vue
-│       │   │   └── PhotoGallery.vue
-│       │   └── stores/
+│       │   ├── stores/
+│       │   ├── composables/
+│       │   ├── charts/            # Gráficos (ECharts/Chart.js)
+│       │   └── router/
+│       ├── index.html
+│       ├── vite.config.ts
+│       ├── tsconfig.json
 │       └── package.json
 │
 ├── packages/
-│   ├── core/                     # Tipos, utils, constants
+│   ├── core/                      # Tipos, utils, constants
 │   │   ├── src/
-│   │   │   ├── types/            # ProductionRecord, Operator, Device...
-│   │   │   ├── constants/        # MAX_PIN_ATTEMPTS, OEE_TOLERANCE...
-│   │   │   └── utils/            # dateFormat, calcDuration...
-│   │   └── package.json          # name: @mgm/core
+│   │   │   ├── types/             # Interfaces TypeScript
+│   │   │   ├── constants/         # Enums, constantes
+│   │   │   └── utils/             # Funções puras
+│   │   ├── package.json
+│   │   └── tsconfig.json
 │   │
-│   ├── database/
+│   ├── database/                  # Client Supabase, tipos gerados
 │   │   ├── src/
-│   │   │   ├── client.ts         # createClient (supabase-js)
-│   │   │   ├── types.ts          # Database (generated)
-│   │   │   └── queries/          # query builders
-│   │   └── package.json          # name: @mgm/database
+│   │   │   ├── client.ts          # Supabase client
+│   │   │   ├── types.ts           # Tipos gerados do schema
+│   │   │   └── queries/           # Queries reutilizáveis
+│   │   ├── package.json
+│   │   └── tsconfig.json
 │   │
-│   ├── auth/
+│   ├── auth/                      # Lógica de autenticação
 │   │   ├── src/
-│   │   │   ├── login.ts          # matrícula+PIN flow
-│   │   │   ├── session.ts        # token refresh
-│   │   │   └── webauthn.ts       # passkey helpers
-│   │   └── package.json          # name: @mgm/auth
+│   │   │   ├── login.ts           # Matrícula + PIN
+│   │   │   ├── webauthn.ts        # WebAuthn
+│   │   │   ├── session.ts         # Gerenciamento de sessão
+│   │   │   └── permissions.ts    # Roles e permissões
+│   │   ├── package.json
+│   │   └── tsconfig.json
 │   │
-│   ├── api/
+│   ├── api/                       # Clients das Edge Functions
 │   │   ├── src/
-│   │   │   ├── edge/             # clients das Edge Functions
-│   │   │   └── realtime.ts       # supabase channel helpers
-│   │   └── package.json          # name: @mgm/api
+│   │   │   ├── production.ts
+│   │   │   ├── defects.ts
+│   │   │   ├── pieces.ts
+│   │   │   └── users.ts
+│   │   ├── package.json
+│   │   └── tsconfig.json
 │   │
-│   ├── validation/
+│   ├── shared/                    # Componentes UI mínimos
 │   │   ├── src/
-│   │   │   ├── production.ts     # Zod schemas
-│   │   │   ├── auth.ts
-│   │   │   └── device.ts
-│   │   └── package.json          # name: @mgm/validation
+│   │   │   ├── components/        # Button, Input, Modal, Card
+│   │   │   ├── layouts/           # Layouts base
+│   │   │   └── composables/       # useAuth, useRealtime, etc
+│   │   ├── package.json
+│   │   └── tsconfig.json
 │   │
-│   ├── i18n/
-│   │   ├── locales/              # es.json, pt.json, ca.json
-│   │   ├── src/index.ts
-│   │   └── package.json          # name: @mgm/i18n
+│   ├── validation/                # Schemas Zod
+│   │   ├── src/
+│   │   │   ├── production.ts
+│   │   │   ├── defects.ts
+│   │   │   ├── pieces.ts
+│   │   │   └── users.ts
+│   │   ├── package.json
+│   │   └── tsconfig.json
 │   │
-│   ├── design-tokens/
-│   │   ├── tokens.css
-│   │   ├── tokens.json           # pra tooling
-│   │   └── package.json          # name: @mgm/design-tokens
+│   ├── i18n/                      # Strings ES/PT/CA
+│   │   ├── src/
+│   │   │   ├── locales/
+│   │   │   │   ├── es.json
+│   │   │   │   ├── pt.json
+│   │   │   │   └── ca.json
+│   │   │   └── index.ts
+│   │   ├── package.json
+│   │   └── tsconfig.json
 │   │
-│   └── shared/                   # Componentes mínimos compartilhados
+│   └── design-tokens/             # CSS variables
 │       ├── src/
-│       │   ├── BaseButton.vue
-│       │   ├── BaseInput.vue
-│       │   └── BaseModal.vue
-│       └── package.json          # name: @mgm/shared
+│       │   ├── tokens.css         # Cores, espaçamento, tipografia
+│       │   ├── dark.css           # Tema escuro
+│       │   └── light.css          # Tema claro
+│       ├── package.json
+│       └── tsconfig.json
 │
 ├── supabase/
-│   ├── migrations/               # 001_init.sql, 002_rls.sql...
-│   ├── functions/
-│   │   ├── login-operator/
-│   │   ├── register-production/
-│   │   ├── sync-batch/
-│   │   ├── calculate-oee/
-│   │   └── _shared/              # código compartilhado entre functions
+│   ├── migrations/                # SQL versionado
+│   ├── functions/               # Edge Functions (Deno)
 │   ├── seed.sql
-│   └── tests/                    # pgTAP tests
+│   └── tests/
 │
-├── docs/                         # ESTA DOCUMENTAÇÃO
-├── turbo.json
-├── pnpm-workspace.yaml
-├── package.json
-└── .env.example
+├── docs/                        # DOCUMENTAÇÃO COMPLETA
+│
+├── package.json                 # Root package.json
+├── pnpm-workspace.yaml          # Workspace config
+├── turbo.json                   # Turborepo config
+├── tsconfig.base.json           # TypeScript base config
+└── .github/
+    └── workflows/
+        ├── test.yml
+        └── build.yml
 ```
 
-## pnpm-workspace.yaml
+---
 
-```yaml
-packages:
-  - "apps/*"
-  - "packages/*"
+## Dependências entre packages
+
+```
+apps/* ──► packages/shared
+       ──► packages/auth
+       ──► packages/database
+       ──► packages/api
+       ──► packages/validation
+       ──► packages/i18n
+       ──► packages/design-tokens
+
+packages/api ──► packages/database
+             ──► packages/validation
+
+packages/auth ──► packages/database
+              ──► packages/core
 ```
 
-## turbo.json
+---
 
-```json
-{
-  "$schema": "https://turbo.build/schema.json",
-  "pipeline": {
-    "build": {
-      "dependsOn": ["^build"],
-      "outputs": ["dist/**"]
-    },
-    "test": {
-      "dependsOn": ["build"]
-    },
-    "lint": {},
-    "dev": {
-      "cache": false,
-      "persistent": true
-    }
-  }
-}
-```
-
-## Scripts raiz (package.json)
+## Scripts (root package.json)
 
 ```json
 {
   "scripts": {
-    "dev": "turbo run dev",
+    "dev:operator": "turbo run dev --filter=operator",
+    "dev:soldador": "turbo run dev --filter=soldador",
+    "dev:admin": "turbo run dev --filter=admin",
     "build": "turbo run build",
     "test": "turbo run test",
-    "db:generate": "supabase gen types typescript --local > packages/database/src/types.ts",
-    "db:migrate": "supabase migration up",
-    "db:reset": "supabase db reset"
+    "lint": "turbo run lint",
+    "type-check": "turbo run type-check"
   }
 }
 ```
 
-*Próximo documento: `03-FRONTEND-ARCHITECTURE.md`*
+---
+
+## Deploy
+
+| App | Plataforma | URL |
+|---|---|---|
+| Operator | Vercel | operator.tasukete.app |
+| Soldador | Vercel | soldador.tasukete.app |
+| Admin | Vercel | admin.tasukete.app |
+
+---
+
+*Documento vivo. Mudanças via PR + aprovação do owner.*
