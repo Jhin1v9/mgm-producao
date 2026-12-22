@@ -69,7 +69,7 @@
 | [04-I18N-ACCESSIBILITY](02-experience/04-I18N-ACCESSIBILITY.md) | i18n + a11y | Strings novas |
 | [05-OPERATOR-MESAS](02-experience/05-OPERATOR-MESAS.md) | Interface por mesa + defeitos | Multi-mesa, peça boa/ruim |
 | [06-SOLDADOR-APP](02-experience/06-SOLDADOR-APP.md) | App completo do soldador | Soldador, utillajes, biblioteca |
-| [07-CHEFE-DE-SOLDADURA-APP](02-experience/07-CHEFE-DE-SOLDADURA-APP.md) | App completo do chefe de soldadura | chefe de soldadura, pedidos, prioridades |
+| [07-CHEFE-DE-FABRICA-APP](02-experience/07-CHEFE-DE-FABRICA-APP.md) | App completo do chefe de fábrica | chefe de fábrica, pedidos, prioridades |
 | [09-PROGRAM-INTELLIGENCE](02-experience/09-PROGRAM-INTELLIGENCE.md) | Editor FANUC + identificação de pontos + fotos | Program Intelligence, VS Code + Teach Pendant |
 | [10-LUNA-AI-SPEC](02-experience/10-LUNA-AI-SPEC.md) | **Especificação funcional completa** Luna AI + Owner Program Intelligence | **ESPECIFICAÇÃO OFICIAL** |
 
@@ -150,7 +150,7 @@
 
 - [x] Fundação (4 docs)
 - [x] Produto (6 docs)
-- [x] Experiência (7 docs — OPERATOR-MESAS, SOLDADOR-APP, CHEFE_SOLDADURA-APP)
+- [x] Experiência (7 docs — OPERATOR-MESAS, SOLDADOR-APP, CHEFE_FABRICA-APP)
 - [x] Arquitetura (6 docs)
 - [x] Dados/Segurança (7 docs)
 - [x] Operações (5 docs — incluindo FANUC-INTEGRATION)
