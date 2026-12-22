@@ -29,7 +29,7 @@ Time de agentes de IA (Kimi Code Agent Swarm) que implementa o Tasukete Robots a
            ┌─────────────┼─────────────┐
            ▼             ▼             ▼
     ┌────────────┐ ┌────────────┐ ┌────────────┐
-    │  PRODUCT   │ │  OPERATOR  │ │   ADMIN    │
+    │  PRODUCT   │ │  OPERATOR  │ │   SUPERVISOR    │
     │  ANALYST   │ │    DEV     │ │    DEV     │
     └────────────┘ └────────────┘ └────────────┘
            │             │             │
@@ -100,7 +100,7 @@ packages/shared/** (componentes compartilhados, com review)
 **Missão:** Construir `apps/admin` (desktop web).
 
 **Responsabilidades:**
-- Implementar telas do Admin (ver 02-experience/03-ADMIN-DESKTOP.md)
+- Implementar telas do Admin (ver 02-experience/03-SUPERVISOR-DESKTOP.md)
 - Dashboards, tabelas, gráficos
 - Integrar Realtime
 - Testes unitários do Admin
