@@ -16,6 +16,17 @@ Sistema de gestão de produção para células de solda robotizada FANUC. **TRÊ
 | **Soldador** | Mobile PWA | Soldador (1-2 pessoas) | Vue 3 + TS + Pinia + Supabase |
 | **Supervisor** | Desktop Web | Owner + Chefe de Fábrica | Vue 3 + TS + Pinia + Supabase (dashboards densos) |
 
+### Papéis no Supervisor (mesmo app, permissões diferentes)
+
+| Papel | Dimensão | O que faz |
+|---|---|---|
+| **OWNER** | Administrativa | Administra o app: configuração, usuários, fábricas, billing, segurança |
+| **CHEFE_FABRICA** | Operacional | Comanda a fábrica: produção, qualidade, prioridades, pedidos, metas |
+
+**Exemplo prático:**
+- Chefe de Fábrica define: "ALSINA é prioridade máxima, meta 8000 até sexta"
+- Owner define: "Adicionar novo operário, configurar turno noturno, ver relatório mensal"
+
 ### Integração entre apps
 
 Os 3 apps compartilham o **mesmo banco Supabase** e se integram em tempo real via **Supabase Realtime**:
@@ -39,7 +50,7 @@ A MGM Produção opera células FANUC sem rastreabilidade: não sabem qual oper�
 
 ## 3. Solução em uma frase
 
-Cada operário loga com matrícula + PIN no celular, registra produção por escaneamento/QR do dispositivo, o soldador gerencia peças/utillajes e analisa defeitos, o chefe de fábrica controla tudo em dashboards desktop, e o dono vê tudo em tempo real (Supabase Realtime), com OEE calculado automaticamente.
+Cada operário loga com matrícula + PIN no celular, registra produção por escaneamento/QR do dispositivo, o soldador gerencia peças/utillajes e analisa defeitos, o chefe de fábrica comanda a operação com prioridades e metas, e o owner administra a plataforma — tudo em tempo real via Supabase Realtime.
 
 ---
 
@@ -73,10 +84,12 @@ Cada operário loga com matrícula + PIN no celular, registra produção por esc
 
 ## 6. Stakeholders
 
-- **Owner:** Abner (Nexo Digital) — decisões finais, acesso total
-- **Chefe de Fábrica:** Patrão/sócio técnico — administração do dia a dia, dashboard completo
-- **Soldador:** Solda manual, cria peças/utillajes, analisa defeitos
-- **Operários:** ~10-20 usuários Operator (matrícula + PIN)
+| Papel | Quem | Função |
+|---|---|---|
+| **OWNER** | Abner (Nexo Digital) | Administra o app: configuração, usuários, billing |
+| **CHEFE_FABRICA** | Patrão/sócio técnico | Comanda a fábrica: produção, qualidade, prioridades |
+| **SOLDADOR** | Soldador | Cria peças/utillajes, analisa defeitos, repara |
+| **OPERARIOS** | ~10-20 trabalhadores | Produzem, registram peças, marcam defeitos |
 
 ---
 
@@ -102,6 +115,7 @@ Cada operário loga com matrícula + PIN no celular, registra produção por esc
 ## 9. Referências cruzadas
 
 - PRD completo: `01-product/01-PRODUCT-REQUIREMENTS.md`
+- Roles e permissões: `01-product/03-USER-ROLES-PERMISSIONS.md`
 - Features por app: `01-product/02-FEATURES-CATALOG.md`
 - Arquitetura: `03-architecture/01-TECHNICAL-ARCHITECTURE.md`
 - Schema: `04-data-security/01-DATABASE-SCHEMA.md`
