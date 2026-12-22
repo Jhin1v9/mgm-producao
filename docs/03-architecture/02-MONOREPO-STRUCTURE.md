@@ -5,7 +5,7 @@
 
 ---
 
-## Árvore completa
+## Árvore completa — 3 apps: operator, soldador, supervisor
 
 ```
 mgm-producao/
@@ -36,7 +36,21 @@ mgm-producao/
 │   │   ├── tsconfig.json
 │   │   └── package.json
 │   │
-│   └── admin/                    # Desktop web
+│   ├── soldador/                  # PWA mobile
+│   │   ├── src/
+│   │   │   ├── views/
+│   │   │   │   ├── LoginView.vue
+│   │   │   │   ├── CriarPecaView.vue
+│   │   │   │   ├── CriarUtillajeView.vue
+│   │   │   │   ├── FilaDefeitosView.vue
+│   │   │   │   ├── AnalisarDefeitoView.vue
+│   │   │   │   ├── RepararView.vue
+│   │   │   │   └── HistoricoView.vue
+│   │   │   ├── components/
+│   │   │   ├── stores/
+│   │   │   └── package.json
+│   │
+│   └── supervisor/                  # Desktop web (Owner + Chefe de Fábrica)
 │       ├── src/
 │       │   ├── views/
 │       │   │   ├── DashboardView.vue
