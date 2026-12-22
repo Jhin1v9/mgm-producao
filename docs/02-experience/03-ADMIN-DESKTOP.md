@@ -1,4 +1,4 @@
-# 03-ADMIN-DESKTOP.md — Design da App Desktop
+# 03-SUPERVISOR-DESKTOP.md — Design da App Desktop
 
 > **Status:** DRAFT
 > **Última atualização:** 2026-12-21
