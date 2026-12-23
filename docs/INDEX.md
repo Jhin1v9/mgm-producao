@@ -156,7 +156,7 @@
 
 - [x] Fundação (4 docs)
 - [x] Produto (6 docs)
-- [x] Experiência (13 docs — MANTIMENTO, DETECÇÃO ANOMALIA, REVISÃO TÉCNICA V2, FLUXO ANOMALIA, FALTA MATERIAL, FLUXO ETAPAS, LUNA AI)
+- [x] Experiência (13 docs — MANTIMENTO, DETECÇÃO ANOMALIA, REVISÃO TÉCNICA V2, FLUXO ANOMALIA, FALTA MATERIAL, FLUXO ETAPAS ✅ APROVADO, LUNA AI)
 - [x] Arquitetura (6 docs)
 - [x] Dados/Segurança (7 docs)
 - [x] Operações (5 docs — incluindo FANUC-INTEGRATION)
