@@ -1,6 +1,6 @@
 # 12-FLUXO-ETAPAS.md — Gestão de Produção e Fluxo Entre Etapas
 
-> **Status:** DRAFT v2 — 4 ajustes técnicos aplicados, aguardando aprovação final
+> **Status:** DRAFT v3 — 3 correções técnicas aplicadas (ordem SQL, origem componente, conceitos), aguardando aprovação final
 > **Última atualização:** 2026-12-23
 > **Brainstorm owner:** 2026-12-23
 
@@ -28,10 +28,12 @@ CONTENEDOR (produto final)
 
 | Conceito | O que é | Contador? | Exemplo |
 |---|---|---|---|
-| **Produto** | Produto final entregue pela fábrica | Não (é o topo) | Contenedor de basura |
-| **Peça fabricável** | Peça ou subconjunto com contador próprio | Sim | Lateral com furo, Lateral sem furo |
+| **Produto** | Definição do produto final e sua composição | Não (é o conceito) | Contenedor de basura |
+| **Peça fabricável** | Unidade efetivamente produzida, com contador próprio | Sim | Lateral com furo, Lateral sem furo, Contenedor |
 | **Etapa de fabricação** | Operação configurável com nome, descrição e foto | Não | Corte, Dobra, Solda, Montagem |
 | **Relacionamento** | Quais peças fabricáveis compõem um produto | — | 1 Contenedor = 1 Lat. c/ furo + 1 Lat. s/ furo |
+
+**Produto ≠ Peça fabricável.** O produto é a **definição** (o que é e do que é composto). A peça fabricável é o **registro de produção** (quantas foram feitas). O contenedor pode ter contador porque também é uma peça fabricável, mesmo sendo o produto final.
 
 **Etapa ≠ Peça fabricável.** Uma etapa é uma operação (corte, solda, montagem). Uma peça fabricável é o resultado com contador. A mesma peça pode passar por várias etapas.
 
@@ -189,21 +191,27 @@ O sistema **mostra** mas **não bloqueia**:
 
 ```sql
 -- ═══════════════════════════════════════════════════════════
--- PEÇAS FABRICÁVEIS (qualquer peça com contador próprio)
--- Pode ser subconjunto (lateral) ou produto final (contenedor)
+-- ORDEM DE CRIAÇÃO (respeitar dependências):
+-- 1. fabricable_pieces
+-- 2. product_composition
+-- 3. piece_productions
+-- 4. piece_counters
+-- 5. Views (piece_production_daily/weekly/monthly)
+-- 6. product_component_usage
+-- ═══════════════════════════════════════════════════════════
+
+-- ═══════════════════════════════════════════════════════════
+-- 1. PEÇAS FABRICÁVEIS
 -- ═══════════════════════════════════════════════════════════
 CREATE TABLE fabricable_pieces (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   factory_id UUID NOT NULL REFERENCES factories(id),
 
-  name VARCHAR(100) NOT NULL,           -- "Lateral com furo"
+  name VARCHAR(100) NOT NULL,
   description TEXT,
-  photo_url TEXT NOT NULL,              -- foto da peça pronta
-  piece_type VARCHAR(20) NOT NULL       -- 'subconjunto' | 'produto_final'
+  photo_url TEXT NOT NULL,
+  piece_type VARCHAR(20) NOT NULL
     CHECK (piece_type IN ('subconjunto','produto_final')),
-
-  -- Se é subconjunto: pode compor um ou vários produtos
-  -- Se é produto_final: é o topo da cadeia
 
   is_active BOOLEAN NOT NULL DEFAULT true,
   created_by UUID REFERENCES profiles(id),
@@ -214,71 +222,25 @@ CREATE TABLE fabricable_pieces (
 );
 
 -- ═══════════════════════════════════════════════════════════
--- COMPOSIÇÃO: PRODUTO ← SUBCONJUNTO (N:N com quantidade)
+-- 2. COMPOSIÇÃO: PRODUTO ← SUBCONJUNTO (N:N com quantidade)
 -- ═══════════════════════════════════════════════════════════
 CREATE TABLE product_composition (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   factory_id UUID NOT NULL REFERENCES factories(id),
 
-  product_id UUID NOT NULL REFERENCES fabricable_pieces(id),      -- contenedor
-  component_piece_id UUID NOT NULL REFERENCES fabricable_pieces(id), -- lateral
+  product_id UUID NOT NULL REFERENCES fabricable_pieces(id),
+  component_piece_id UUID NOT NULL REFERENCES fabricable_pieces(id),
 
-  quantity_needed INTEGER NOT NULL DEFAULT 1,  -- quantas laterais por contenedor
+  quantity_needed INTEGER NOT NULL DEFAULT 1,
 
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
 
   UNIQUE(product_id, component_piece_id),
-  CHECK (product_id != component_piece_id)  -- não compõe a si mesmo
+  CHECK (product_id != component_piece_id)
 );
 
 -- ═══════════════════════════════════════════════════════════
--- CONTADOR DE PRODUÇÃO POR PEÇA
--- Cache agregado — a FONTE DE VERDADE é piece_productions
--- Nunca resetar manualmente; recalcular a partir do histórico
--- ═══════════════════════════════════════════════════════════
-CREATE TABLE piece_counters (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  factory_id UUID NOT NULL REFERENCES factories(id),
-  piece_id UUID NOT NULL REFERENCES fabricable_pieces(id),
-
-  total_produced INTEGER NOT NULL DEFAULT 0,      -- total acumulado (cache)
-
-  last_produced_at TIMESTAMPTZ,
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-
-  UNIQUE(factory_id, piece_id)
-);
-
--- View pra períodos (calculada do histórico, sem reset manual)
-CREATE VIEW piece_production_daily AS
-SELECT
-  factory_id,
-  piece_id,
-  DATE(produced_at) as production_date,
-  SUM(quantity) as produced
-FROM piece_productions
-GROUP BY factory_id, piece_id, DATE(produced_at);
-
-CREATE VIEW piece_production_weekly AS
-SELECT
-  factory_id,
-  piece_id,
-  DATE_TRUNC('week', produced_at) as production_week,
-  SUM(quantity) as produced
-FROM piece_productions
-GROUP BY factory_id, piece_id, DATE_TRUNC('week', produced_at);
-
-CREATE VIEW piece_production_monthly AS
-SELECT
-  factory_id,
-  piece_id,
-  DATE_TRUNC('month', produced_at) as production_month,
-  SUM(quantity) as produced
-FROM piece_productions
-GROUP BY factory_id, piece_id, DATE_TRUNC('month', produced_at);
-
--- ═══════════════════════════════════════════════════════════
--- REGISTRO DE PRODUÇÃO (quando operador conclui uma peça)
+-- 3. REGISTRO DE PRODUÇÃO (fonte de verdade)
 -- ═══════════════════════════════════════════════════════════
 CREATE TABLE piece_productions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -290,27 +252,97 @@ CREATE TABLE piece_productions (
   table_id UUID REFERENCES cells(id),
 
   produced_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  quantity INTEGER NOT NULL DEFAULT 1,           -- quantas unidades de uma vez
-
-  -- Se foi usada pra compor um produto maior
-  used_in_product_id UUID REFERENCES fabricable_pieces(id),
-  used_in_production_id UUID REFERENCES piece_productions(id),
-
-  -- Origem do componente usado (pra saldo correto)
-  component_origin VARCHAR(20) CHECK (component_origin IN ('internal','external')),
-  -- 'internal' = veio da produção da fábrica (desconta do saldo)
-  -- 'external' = trouxe de fora (não desconta do saldo)
+  quantity INTEGER NOT NULL DEFAULT 1,
 
   notes TEXT,
 
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- ═══════════════════════════════════════════════════════════
+-- 4. CONTADOR DE PRODUÇÃO (cache — fonte de verdade é piece_productions)
+-- ═══════════════════════════════════════════════════════════
+CREATE TABLE piece_counters (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  factory_id UUID NOT NULL REFERENCES factories(id),
+  piece_id UUID NOT NULL REFERENCES fabricable_pieces(id),
+
+  total_produced INTEGER NOT NULL DEFAULT 0,
+
+  last_produced_at TIMESTAMPTZ,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+  UNIQUE(factory_id, piece_id)
+);
+
+-- ═══════════════════════════════════════════════════════════
+-- 5. VIEWS DE PERÍODO (calculadas do histórico, fuso da fábrica)
+-- ═══════════════════════════════════════════════════════════
+CREATE VIEW piece_production_daily AS
+SELECT
+  factory_id,
+  piece_id,
+  DATE(produced_at AT TIME ZONE 'Europe/Madrid') as production_date,
+  SUM(quantity) as produced
+FROM piece_productions
+GROUP BY factory_id, piece_id, DATE(produced_at AT TIME ZONE 'Europe/Madrid');
+
+CREATE VIEW piece_production_weekly AS
+SELECT
+  factory_id,
+  piece_id,
+  DATE_TRUNC('week', produced_at AT TIME ZONE 'Europe/Madrid') as production_week,
+  SUM(quantity) as produced
+FROM piece_productions
+GROUP BY factory_id, piece_id, DATE_TRUNC('week', produced_at AT TIME ZONE 'Europe/Madrid');
+
+CREATE VIEW piece_production_monthly AS
+SELECT
+  factory_id,
+  piece_id,
+  DATE_TRUNC('month', produced_at AT TIME ZONE 'Europe/Madrid') as production_month,
+  SUM(quantity) as produced
+FROM piece_productions
+GROUP BY factory_id, piece_id, DATE_TRUNC('month', produced_at AT TIME ZONE 'Europe/Madrid');
+
+-- ═══════════════════════════════════════════════════════════
+-- 6. USO DE COMPONENTES (origem interna/externa na montagem)
+-- Separa consumo de componente do registro de fabricação
+-- ═══════════════════════════════════════════════════════════
+CREATE TABLE product_component_usage (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  factory_id UUID NOT NULL REFERENCES factories(id),
+
+  -- O produto montado
+  product_id UUID NOT NULL REFERENCES fabricable_pieces(id),
+  production_id UUID NOT NULL REFERENCES piece_productions(id),
+
+  -- O componente utilizado
+  component_piece_id UUID NOT NULL REFERENCES fabricable_pieces(id),
+  quantity_used INTEGER NOT NULL DEFAULT 1,
+
+  -- Origem: de onde veio o componente
+  origin VARCHAR(20) NOT NULL CHECK (origin IN ('internal','external')),
+  -- 'internal' = produzido pela fábrica (desconta do saldo)
+  -- 'external' = trazido de fora (não desconta do saldo)
+
+  -- Quem registrou o uso
+  operator_id UUID NOT NULL REFERENCES profiles(id),
+  used_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+  notes TEXT,
+
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- ═══════════════════════════════════════════════════════════
 -- RLS
+-- ═══════════════════════════════════════════════════════════
 ALTER TABLE fabricable_pieces ENABLE ROW LEVEL SECURITY;
 ALTER TABLE product_composition ENABLE ROW LEVEL SECURITY;
-ALTER TABLE piece_counters ENABLE ROW LEVEL SECURITY;
 ALTER TABLE piece_productions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE piece_counters ENABLE ROW LEVEL SECURITY;
+ALTER TABLE product_component_usage ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "fab_pieces_select" ON fabricable_pieces
   FOR SELECT USING (factory_id = get_user_factory());
@@ -326,9 +358,6 @@ CREATE POLICY "composition_insert" ON product_composition
 CREATE POLICY "composition_update" ON product_composition
   FOR UPDATE USING (factory_id = get_user_factory());
 
-CREATE POLICY "counters_select" ON piece_counters
-  FOR SELECT USING (factory_id = get_user_factory());
-
 CREATE POLICY "productions_insert" ON piece_productions
   FOR INSERT WITH CHECK (
     auth.uid() = operator_id
@@ -337,11 +366,24 @@ CREATE POLICY "productions_insert" ON piece_productions
 CREATE POLICY "productions_select" ON piece_productions
   FOR SELECT USING (factory_id = get_user_factory());
 
+CREATE POLICY "counters_select" ON piece_counters
+  FOR SELECT USING (factory_id = get_user_factory());
+
+CREATE POLICY "component_usage_insert" ON product_component_usage
+  FOR INSERT WITH CHECK (
+    auth.uid() = operator_id
+    AND factory_id = get_user_factory()
+  );
+CREATE POLICY "component_usage_select" ON product_component_usage
+  FOR SELECT USING (factory_id = get_user_factory());
+
 -- Índices
 CREATE INDEX idx_composition_product ON product_composition(product_id);
 CREATE INDEX idx_composition_component ON product_composition(component_piece_id);
 CREATE INDEX idx_productions_piece ON piece_productions(piece_id, produced_at DESC);
 CREATE INDEX idx_productions_operator ON piece_productions(operator_id, produced_at DESC);
+CREATE INDEX idx_component_usage_product ON product_component_usage(product_id, used_at DESC);
+CREATE INDEX idx_component_usage_component ON product_component_usage(component_piece_id, used_at DESC);
 ```
 
 ---
@@ -350,15 +392,16 @@ CREATE INDEX idx_productions_operator ON piece_productions(operator_id, produced
 
 | Métrica | Cálculo | Uso |
 |---|---|---|
-| Peças produzidas por dia | Count piece_productions por dia | Acompanhar ritmo |
-| Saldo de subconjuntos | laterais_produzidas - laterais_realmente_usadas | Planejar montagem |
-
-**Origem do componente:** quando o operador monta um contenedor, ele informa se as laterais vieram da produção interna ou de fora. O saldo só desconta as de origem interna.
+| Peças produzidas por dia | `piece_production_daily` (view, fuso da fábrica) | Acompanhar ritmo |
+| Peças produzidas por semana | `piece_production_weekly` (view) | Tendência semanal |
+| Peças produzidas por mês | `piece_production_monthly` (view) | Relatório mensal |
+| Saldo de subconjuntos | produzidas_internas - usadas_internas (de `product_component_usage` onde origin='internal') | Planejar montagem |
 | Gargalo de produção | Peça com menor produção relativa à necessidade | Onde focar |
-| Tempo médio entre etapas | AVG(contenedor.produced_at - lateral.produced_at) | Lead time |
+| Tempo médio entre etapas | AVG(produto.produced_at - componente.produced_at) | Lead time |
 | Retrabalho rate | Count defeitos / Count produções | Qualidade |
+| Peças boas | total_produzidas - defeitos_pós_conclusão + reparos | Qualidade real |
 
----
+> **Fuso horário:** todas as views usam `AT TIME ZONE 'Europe/Madrid'` pra garantir que a produção do turno da noite não caia no dia errado.
 
 ## Decisões do owner
 
@@ -375,6 +418,10 @@ CREATE INDEX idx_productions_operator ON piece_productions(operator_id, produced
 | 9 | Defeito pós-conclusão não apaga histórico — atualiza peças boas | ✅ Ajustado |
 | 10 | Saldo desconta só componentes de origem interna | ✅ Ajustado |
 | 11 | Contadores calculados do histórico, sem reset manual | ✅ Ajustado |
+| 12 | Ordem SQL respeita dependências (produções antes de contadores/views) | ✅ Corrigido |
+| 13 | Uso de componente em tabela separada (`product_component_usage`) | ✅ Corrigido |
+| 14 | Produto é definição; peça fabricável é registro com contador | ✅ Esclarecido |
+| 15 | Views com fuso horário da fábrica (`Europe/Madrid`) | ✅ Corrigido |
 
 ---
 
