@@ -466,3 +466,83 @@ END $$;
 ```
 
 *Próximo documento: `02-AUTHENTICATION-SECURITY.md`*
+
+
+## piece_anomaly_config (configuração de anomalia por peça)
+
+```sql
+CREATE TABLE piece_anomaly_config (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  factory_id UUID NOT NULL REFERENCES factories(id),
+  piece_id UUID NOT NULL REFERENCES pieces(id),
+
+  min_ciclos INTEGER NOT NULL DEFAULT 5,
+  multiplicador_alerta DECIMAL(3,1) NOT NULL DEFAULT 2.0,
+  multiplicador_critico DECIMAL(3,1) NOT NULL DEFAULT 4.0,
+  minimo_absoluto_minutes INTEGER NOT NULL DEFAULT 10,
+  ignorar_parada_manual BOOLEAN NOT NULL DEFAULT true,
+
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+  UNIQUE(factory_id, piece_id)
+);
+
+COMMENT ON TABLE piece_anomaly_config IS 'Configuração de detecção de anomalia por peça';
+
+ALTER TABLE piece_anomaly_config ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "admin_config" ON piece_anomaly_config
+  FOR ALL USING (
+    get_user_role() IN ('OWNER','CHEFE_FABRICA')
+    AND factory_id = get_user_factory()
+  );
+```
+
+## anomaly_alerts (alertas de parada inusual)
+
+```sql
+CREATE TABLE anomaly_alerts (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  factory_id UUID NOT NULL REFERENCES factories(id),
+
+  table_id UUID REFERENCES cells(id),
+  table_name VARCHAR(50),
+  piece_id UUID REFERENCES pieces(id),
+  piece_name VARCHAR(100),
+  operator_id UUID REFERENCES profiles(id),
+  operator_matricula VARCHAR(10),
+
+  level VARCHAR(20) NOT NULL CHECK (level IN ('attention','alert','critical')),
+  last_piece_at TIMESTAMPTZ NOT NULL,
+  detected_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  elapsed_minutes INTEGER NOT NULL,
+  average_minutes DECIMAL(5,2) NOT NULL,
+  threshold_minutes DECIMAL(5,2) NOT NULL,
+
+  status VARCHAR(20) NOT NULL DEFAULT 'active' CHECK (status IN ('active','resolved','escalated','false_positive')),
+  resolved_at TIMESTAMPTZ,
+  resolved_by UUID REFERENCES profiles(id),
+  resolution_type VARCHAR(50),
+  resolution_notes TEXT,
+
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+COMMENT ON TABLE anomaly_alerts IS 'Alertas de parada inusual detectados automaticamente';
+
+ALTER TABLE anomaly_alerts ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "op_own_alerts" ON anomaly_alerts
+  FOR SELECT USING (auth.uid() = operator_id);
+
+CREATE POLICY "admin_all" ON anomaly_alerts
+  FOR ALL USING (
+    get_user_role() IN ('OWNER','CHEFE_FABRICA','SUPERVISOR')
+    AND factory_id = get_user_factory()
+  );
+
+CREATE INDEX idx_anomaly_status ON anomaly_alerts(status, factory_id);
+CREATE INDEX idx_anomaly_detected ON anomaly_alerts(detected_at DESC);
+```
