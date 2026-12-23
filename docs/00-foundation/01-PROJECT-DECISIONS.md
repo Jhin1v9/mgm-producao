@@ -1,7 +1,7 @@
 # 01-PROJECT-DECISIONS.md — Architecture Decision Records
 
 > **Status:** APPROVED (ADR-001 a 007) / PENDING (ADR-008+)
-> **Última atualização:** 2026-12-21
+> **Última atualização:** 2026-12-23
 
 ---
 
@@ -89,13 +89,13 @@ mgm-producao/
 
 ---
 
-## ADR-005: DUAS APPS SEPARADAS (NÃO responsivo)
+## ADR-005: TRÊS APPS SEPARADAS (NÃO responsivo)
 
-**Status:** ✅ Aprovado — **DECRETO DO OWNER**
+**Status:** ✅ Aprovado — **DECRETO DO OWNER** (atualizado 2026-12-22)
 
 **Contexto:** "No mobile vai ser de um jeito e no PC não quero responsivo, quero que vire outro app totalmente designado pra PC. Cada dispositivo com suas versões sem ser adaptado mas sim feito pra."
 
-**Decisão:** `apps/operator` (mobile-first, touch targets grandes, fluxo linear de produção) e `apps/admin` (desktop-first, dashboards densos, tabelas complexas, gráficos). ZERO CSS responsivo entre elas — cada uma tem seu design system próprio.
+**Decisão:** `apps/operator` (mobile-first, touch targets grandes, fluxo linear de produção), `apps/soldador` (mobile-first, solda manual, utillajes, biblioteca) e `apps/supervisor` (desktop-first, dashboards densos, tabelas complexas, gráficos). ZERO CSS responsivo entre elas — cada uma tem seu design system próprio.
 
 **Consequências:** Dois builds, dois deploys (Vercel: `operator.tasukete.app` + `admin.tasukete.app`), manutenção dobrada de componentes UI (mitigado por `packages/shared` mínimo).
 
