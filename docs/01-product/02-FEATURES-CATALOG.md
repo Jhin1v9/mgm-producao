@@ -108,6 +108,22 @@
 | EN-13 | Notas de voz | Áudio nas mensagens | 🔵 |
 | EN-14 | Histórico decisões | Log de tudo que ele fez | ✅ |
 
+## Falta de Material (novo 2026-12-23)
+
+> Ver `02-experience/11-FALTA-MATERIAL.md` pra especificação completa.
+
+| ID | Feature | Descrição | Status |
+|---|---|---|---|
+| FM-01 | Cadastro colaborativo | Qualquer operador/soldador cria produtos, etapas e componentes — sem aprovação | ✅ |
+| FM-02 | Etapas flexíveis | Produto pode ter N etapas, cada uma com nome, descrição, foto e componentes — sem robô/mesa vinculados | ✅ |
+| FM-03 | Biblioteca visual | Cards com foto + nome + posição dos componentes; busca por nome ou código | ✅ |
+| FM-04 | Código interno opcional | Campo livre, sem geração automática, anti-duplicata com aviso, busca por código | ✅ |
+| FM-05 | Alertas progressivos | 3 níveis: Acabando → Acabou → Parada crítica; cada um com evento + notificação própria | ✅ |
+| FM-06 | Notificações OWNER + Chefe | Foto, produto, etapa, componente, mesa, robô, operador, horário, código se existir | ✅ |
+| FM-07 | Histórico de ocorrências | Quem registrou, quando, quem reconheceu, quem resolveu, tempo total — auditável | ✅ |
+| FM-08 | Sem controle de estoque | App não conta materiais, não estima esgotamento, não alerta estoque baixo — só comunicação | ✅ |
+| FM-09 | Fotografia obrigatória | Toda peça, etapa e componente precisa de foto no cadastro | ✅ |
+
 ## Backend (Supabase)
 
 | # | Feature | Descrição | Prioridade |
@@ -140,6 +156,11 @@
 | BE-26 | shift_signatures | Assinaturas de turno | 🔶 |
 | BE-27 | suggestions | Sugestões automáticas | 🔵 |
 | BE-28 | decision_log | Histórico de decisões | ✅ |
+| BE-29 | products | Produtos finais com foto, meta e prazo | ✅ |
+| BE-30 | product_stages | Etapas de fabricação (sem robô/mesa) | ✅ |
+| BE-31 | components | Componentes com foto, posição e código interno opcional | ✅ |
+| BE-32 | stage_components | Vínculo N:N etapa ↔ componente | ✅ |
+| BE-33 | material_shortage_events | Eventos de falta com 3 níveis + timestamps de resolução | ✅ |
 
 ## Métricas de aceite por feature
 
