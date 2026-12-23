@@ -610,7 +610,95 @@ CREATE INDEX idx_shortage_events_date ON material_shortage_events(event_at DESC)
 | 6 | Cada nível gera evento independente + notificação | ✅ Confirmado |
 | 7 | **Sem controle de estoque** — app não conta materiais, não estima esgotamento, não alerta estoque baixo | ✅ Confirmado |
 
-## 12. Decisões do owner (sem controle de estoque)
+## 12. Pedido colaborativo de reposição
+
+Quando um componente muda pra **ACABOU**, o sistema envia mensagem pra **todos os trabalhadores ativos no turno**:
+
+```
+┌─────────────────────────────────────────┐
+│  📦 Falta de material                   │
+│                                         │
+│  🔴 ACABOU                             │
+│                                         │
+│  O material Pezinho acabou na           │
+│  Mesa 2 — Robô 3.                     │
+│                                         │
+│  Alguém pode ir buscar mais peças?      │
+│                                         │
+│  [🙋 EU POSSO BUSCAR!]                │
+│                                         │
+└─────────────────────────────────────────┘
+```
+
+### Como funciona
+
+| Regra | Descrição |
+|---|---|
+| **Notificação pra todos** | Operadores, soldadores e chefia ativos no turno |
+| **Aceitação voluntária** | Qualquer pessoa responde "Eu posso buscar!" |
+| **Responsável identificado** | Sistema registra quem ficou responsável |
+| **Sem obrigação** | Quem tá ocupado ignora — não é tarefa obrigatória nem cobrança |
+| **Sem duplicidade** | Quando alguém aceita, os outros veem "João já vai buscar" |
+| **Habilitação respeitada** | Quem transportar precisa ter autorização pra conduzir veículo/paletes |
+
+### Distinção importante
+
+Isso **não substitui** os 3 níveis de falta:
+
+| Nível | O que dispara |
+|---|---|
+| ACABANDO | Só notificação OWNER + Chefe |
+| **ACABOU** | **Notificação + pedido colaborativo** |
+| PARADA CRÍTICA | Notificação crítica + pedido colaborativo |
+
+### Tom da comunicação
+
+> Amigável, sem tom de ordem da chefia. É literalmente alguém da equipe dizendo: *"Acabou aqui, alguém consegue buscar?"*
+
+**Ideia central:** se um trabalhador tá ocupado, outro que tá disponível pode ajudar — independente de ser operador, soldador ou chefe.
+
+### Schema adicional
+
+```sql
+-- Pedidos colaborativos de reposição
+CREATE TABLE restock_requests (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  factory_id UUID NOT NULL REFERENCES factories(id),
+
+  -- Vinculado ao evento de falta
+  shortage_event_id UUID NOT NULL REFERENCES material_shortage_events(id),
+
+  -- Quem aceitou buscar
+  accepted_by UUID REFERENCES profiles(id),
+  accepted_at TIMESTAMPTZ,
+
+  -- Status
+  status VARCHAR(20) NOT NULL DEFAULT 'open'
+    CHECK (status IN ('open','accepted','completed','cancelled')),
+
+  -- Quando completou
+  completed_at TIMESTAMPTZ,
+  completed_by UUID REFERENCES profiles(id),
+
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- RLS
+ALTER TABLE restock_requests ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "restock_select" ON restock_requests
+  FOR SELECT USING (factory_id = get_user_factory());
+
+CREATE POLICY "restock_accept" ON restock_requests
+  FOR UPDATE USING (
+    factory_id = get_user_factory()
+    AND status = 'open'
+  );
+```
+
+---
+
+## 13. Decisões do owner (sem controle de estoque)
 
 > **Regra oficial:** o TASUKETE ROBOTS **não faz gestão de estoque**. O módulo é de **comunicação e gestão de falta de materiais** — não de contagem.
 
@@ -642,6 +730,7 @@ CREATE INDEX idx_shortage_events_date ON material_shortage_events(event_at DESC)
 | # | Decisão | Status |
 |---|---|---|
 | 9 | **Código interno opcional** — regra oficial completa | ✅ Confirmado |
+| 10 | **Pedido colaborativo de reposição** — ACABOU dispara 'Eu posso buscar!' pra todos no turno | ✅ Confirmado |
 
 **Regra oficial — Código interno de componentes:**
 
