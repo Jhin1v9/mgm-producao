@@ -641,16 +641,20 @@ CREATE INDEX idx_shortage_events_date ON material_shortage_events(event_at DESC)
 
 | # | Decisão | Status |
 |---|---|---|
-| 9 | **Código interno opcional** com anti-duplicata + busca | ✅ Confirmado |
+| 9 | **Código interno opcional** — regra oficial completa | ✅ Confirmado |
 
-**Regras do código interno:**
+**Regra oficial — Código interno de componentes:**
 
-1. Campo `internal_code` é **opcional** no cadastro
-2. Se o operador digitar um código que já existe → app avisa: *"esse código já é do Ferro com furo superior, quer usar ele?"* — evita duplicar componente com código errado
-3. Na notificação pro OWNER + Chefe, o código aparece **se existir**
-4. Na busca da biblioteca, dá pra procurar **por código OU por nome**
+- **Opcional:** o operador pode cadastrar o componente sem código
+- **Sem geração automática:** o app não inventa códigos internos
+- **Anti-duplicidade:** se o código já existir, informa qual componente está associado e oferece reutilizá-lo
+- **Busca:** permite pesquisar por nome ou código
+- **Notificações:** mostra o código somente quando estiver cadastrado
+- **Biblioteca visual:** fotografia e nome continuam sendo as principais formas de identificação
 
-> O código é um **bônus** pra quem usa, não um obstáculo pra quem não usa.
+**Detalhe importante:** o código interno identifica o **componente**, não a **ocorrência** de falta de material. Se o Pezinho FP-1023 faltar dez vezes, continua tendo um único componente cadastrado e dez ocorrências no histórico.
+
+> Não vamos transformar um recurso útil em mais uma obrigação pra quem tá trabalhando na produção.
 
 ---
 
