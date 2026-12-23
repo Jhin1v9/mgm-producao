@@ -116,17 +116,29 @@ Cada componente é um material individual usado numa etapa.
 
 ---
 
-## 4. Quem pode cadastrar
+## 4. Cadastro colaborativo — todos podem criar
 
-| Ação | Operador | Soldador | Chefe de Fábrica | OWNER |
-|---|---|---|---|---|
-| Criar produto | ✅ | ✅ | ✅ | ✅ |
-| Criar etapa | ✅ | ✅ | ✅ | ✅ |
-| Criar componente | ✅ | ✅ | ✅ | ✅ |
-| Editar estrutura | ✅ | ✅ | ✅ | ✅ |
-| Ver biblioteca | ✅ | ✅ | ✅ | ✅ |
+### Regra oficial
 
-> **Decisão do owner:** qualquer operador pode criar novas peças, etapas e componentes — são eles que lidam todo dia com os materiais. O soldador também pode. Não restringir criação.
+| Perfil | Criar peças | Criar etapas | Criar componentes |
+|---|---|---|---|
+| Operador | ✅ | ✅ | ✅ |
+| Soldador | ✅ | ✅ | ✅ |
+| Chefe de Fábrica | ✅ | ✅ | ✅ |
+| OWNER | ✅ | ✅ | ✅ |
+
+### Regras complementares
+
+- Qualquer operador ou soldador pode cadastrar uma peça nova
+- Pode adicionar etapas e componentes com fotografias
+- A peça fica disponível para utilização **imediatamente** — sem aprovação prévia
+- O sistema registra **quem criou e quando**
+- Todas as alterações ficam no **histórico auditável**
+- O OWNER mantém **visibilidade e rastreabilidade**, mas não vira gargalo pro cadastro
+
+### Princípio
+
+> Quem trabalha diariamente com os materiais conhece as peças. O app deve permitir que esse conhecimento seja incorporado direto à produção.
 
 ---
 
