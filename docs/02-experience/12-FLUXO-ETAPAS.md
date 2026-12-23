@@ -1,6 +1,6 @@
 # 12-FLUXO-ETAPAS.md — Gestão de Produção e Fluxo Entre Etapas
 
-> **Status:** DRAFT v5 — 4 correções críticas aplicadas (SECURITY DEFINER, CHECK quantidades, validação uso, composição N níveis)
+> **Status:** DRAFT v6 — 5 correções de integridade aplicadas (OWNER, fábrica componente, ciclos, tipo básico, validação composição)
 > **Última atualização:** 2026-12-23
 > **Brainstorm owner:** 2026-12-23
 
@@ -413,15 +413,18 @@ BEGIN
   END IF;
 
   -- Tipos válidos (composição em N níveis)
-  -- produto_final pode conter: subconjuntos E/OU componentes básicos
-  -- subconjunto pode conter: outros subconjuntos E/OU componentes básicos
-  -- Não permitir: produto_final dentro de produto_final (sem sentido)
+  -- Quem PODE receber componentes: produto_final, subconjunto
+  -- Quem NÃO PODE: componente_basico (material básico não tem composição)
+  IF product_type = 'componente_basico' THEN
+    RAISE EXCEPTION 'Componente básico não pode receber componentes (não tem composição própria)';
+  END IF;
+
+  -- Não permitir: produto_final dentro de produto_final
   IF product_type = 'produto_final' AND component_type = 'produto_final' THEN
     RAISE EXCEPTION 'Produto final não pode conter outro produto final';
   END IF;
 
-  -- Componente deve ser subconjunto (peça fabricável intermediária)
-  -- ou um componente básico (material do módulo de Falta de Material)
+  -- Componente deve ser subconjunto ou componente básico
   IF component_type NOT IN ('subconjunto', 'componente_basico') THEN
     RAISE EXCEPTION 'Componente deve ser subconjunto ou componente básico';
   END IF;
@@ -429,6 +432,54 @@ BEGIN
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
+
+-- ═══════════════════════════════════════════════════════════
+-- TRIGGER: Prevenir ciclos na composição (CTE recursiva)
+-- Impede: A → B → A (circular)
+-- ═══════════════════════════════════════════════════════════
+CREATE OR REPLACE FUNCTION prevent_composition_cycles()
+RETURNS TRIGGER
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  cycle_found BOOLEAN;
+BEGIN
+  -- Verificar se NEW.component_piece_id já é ancestral de NEW.product_id
+  -- (se sim, adicionar criaria ciclo)
+  WITH RECURSIVE ancestry AS (
+    -- Base: todos os componentes diretos do product_id
+    SELECT component_piece_id, 1 as depth
+    FROM product_composition
+    WHERE product_id = NEW.component_piece_id
+
+    UNION ALL
+
+    -- Recursivo: subir a árvore
+    SELECT pc.component_piece_id, a.depth + 1
+    FROM product_composition pc
+    JOIN ancestry a ON pc.product_id = a.component_piece_id
+    WHERE a.depth < 100  -- limite de segurança
+  )
+  SELECT EXISTS(
+    SELECT 1 FROM ancestry WHERE component_piece_id = NEW.product_id
+  ) INTO cycle_found;
+
+  IF cycle_found THEN
+    RAISE EXCEPTION 'Ciclo detectado: % já é componente de % (direta ou indiretamente)',
+      NEW.product_id, NEW.component_piece_id;
+  END IF;
+
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER composition_no_cycles
+  BEFORE INSERT OR UPDATE ON product_composition
+  FOR EACH ROW EXECUTE FUNCTION prevent_composition_cycles();
+
+-- OWNER: system_user
+-- Executar na migração: ALTER FUNCTION prevent_composition_cycles() OWNER TO system_user;
 
 CREATE TRIGGER composition_validate
   BEFORE INSERT OR UPDATE ON product_composition
@@ -461,8 +512,12 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- Proprietário deve ter privilégios em piece_counters (bypassa RLS)
--- ALTER FUNCTION update_piece_counter() OWNER TO postgres;
+-- Proprietário com privilégios pra bypassar RLS em piece_counters
+-- Executar na migração: ALTER FUNCTION update_piece_counter() OWNER TO system_user;
+-- system_user = role do sistema com GRANT INSERT, UPDATE ON piece_counters
+
+-- search_path restritivo: só public, sem schemas extras
+-- Referências qualificadas: public.piece_counters, public.piece_productions
 
 CREATE TRIGGER production_counter_update
   AFTER INSERT ON piece_productions
@@ -483,24 +538,47 @@ AS $$
 DECLARE
   production_piece_id UUID;
   production_factory UUID;
+  component_factory UUID;
 BEGIN
   -- Buscar dados da produção
   SELECT piece_id, factory_id INTO production_piece_id, production_factory
   FROM piece_productions WHERE id = NEW.production_id;
+
+  -- Buscar fábrica do componente
+  SELECT factory_id INTO component_factory
+  FROM fabricable_pieces WHERE id = NEW.component_piece_id;
 
   -- Produção deve ser do produto informado
   IF production_piece_id != NEW.product_id THEN
     RAISE EXCEPTION 'Registro de produção não corresponde ao produto informado';
   END IF;
 
-  -- Mesma fábrica
+  -- Produção e uso na mesma fábrica
   IF production_factory != NEW.factory_id THEN
     RAISE EXCEPTION 'Produção e uso de componente devem ser da mesma fábrica';
+  END IF;
+
+  -- Componente também deve ser da mesma fábrica
+  IF component_factory != NEW.factory_id THEN
+    RAISE EXCEPTION 'Componente deve pertencer à mesma fábrica do produto';
+  END IF;
+
+  -- Componente deve estar na composição do produto
+  IF NOT EXISTS (
+    SELECT 1 FROM product_composition
+    WHERE product_id = NEW.product_id
+      AND component_piece_id = NEW.component_piece_id
+  ) THEN
+    RAISE EXCEPTION 'Componente % não faz parte da composição do produto %',
+      NEW.component_piece_id, NEW.product_id;
   END IF;
 
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
+
+-- OWNER: system_user (mesmo role do trigger de contadores)
+-- Executar na migração: ALTER FUNCTION validate_component_usage() OWNER TO system_user;
 
 CREATE TRIGGER component_usage_validate
   BEFORE INSERT OR UPDATE ON product_component_usage
@@ -554,6 +632,11 @@ CREATE INDEX idx_component_usage_component ON product_component_usage(component_
 | 21 | `CHECK (quantity > 0)` em produções e `CHECK (quantity_used > 0)` em usos | ✅ Corrigido |
 | 22 | Trigger valida uso: produção corresponde ao produto + mesma fábrica | ✅ Corrigido |
 | 23 | Composição em N níveis (subconjunto pode conter subconjuntos/componentes básicos) | ✅ Corrigido |
+| 24 | OWNER explícito da função (`system_user`) + search_path restritivo | ✅ Corrigido |
+| 25 | Validação da fábrica do componente em `validate_component_usage` | ✅ Corrigido |
+| 26 | Trigger `prevent_composition_cycles` com CTE recursiva | ✅ Corrigido |
+| 27 | `componente_basico` não pode receber componentes | ✅ Corrigido |
+| 28 | Uso valida se componente está na composição do produto | ✅ Corrigido |
 
 ---
 
