@@ -1,7 +1,7 @@
 # 02-FEATURES-CATALOG.md — Catálogo de Funcionalidades
 
 > **Status:** DRAFT
-> **Última atualização:** 2026-12-21
+> **Última atualização:** 2026-12-23
 
 ---
 
@@ -26,6 +26,8 @@
 | OP-10 | Modo parceiro | Produção sem vínculo de turno (ver BR-TURNO-003) | 🔶 |
 | OP-11 | Trocar PIN | Form de alteração com validação | 🔶 |
 | OP-12 | Notificações push | "Sincronizado!", "Parada longa detectada" | 🔶 |
+| OP-13 | Pedir ajuda / Máquina parada | Botão de emergência, tela de solicitação com tipo + detalhes | ✅ |
+| OP-14 | Acompanhar solicitação | Ver status: pendente → aceito → resolvido | ✅ |
 
 ## Admin (Desktop Web)
 
