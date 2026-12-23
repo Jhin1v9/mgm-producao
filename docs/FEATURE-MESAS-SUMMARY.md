@@ -1,6 +1,6 @@
 # FEATURE-MESAS-SUMMARY.md — Resumo Visual da Feature Multi-Mesa
 
-> **Status:** AGUARDANDO APROVAÇÃO VISUAL DO OWNER
+> **Status:** ✅ HISTÓRICO — conteúdo integrado em `02-experience/05-OPERATOR-MESAS.md` (aprovado 2026-12-21)
 > **Última atualização:** 2026-12-21
 
 ---
