@@ -5,31 +5,19 @@
 
 ---
 
-## Conflito 1: Modo parceiro no OEE
+## Conflito 1: Modo parceiro no OEE — ✅ RESOLVIDO
 
 **Documentos em conflito:**
 - `01-product/04-USER-FLOWS.md` (FLUXO 7): "Não conta no cálculo de OEE por turno (conta na factory)"
 - `01-product/05-BUSINESS-RULES.md` (BR-TURNO-003): "Conta na factory, não no turno"
 
-**Natureza do conflito:** Redundância mal formulada, não contradição real. Ambos dizem que conta na factory, mas USER-FLOWS pode ser lido como "não conta no OEE".
+**Natureza do conflito:** Redundância mal formulada, não contradição real.
 
-**Decisão recomendada (aguardando owner):**
+**Decisão (owner aprovou 2026-12-22):**
 
-Modo parceiro **CONTA no OEE da factory** (BR-TURNO-003 prevalece), porque:
-1. A produção aconteceu e consome recursos (tempo de célula, energia, material)
-2. Excluir do OEE inflaria artificialmente a métrica
-3. O correto é medir a produção real vs planejada, independente de quem produziu
+Modo parceiro **CONTA no OEE da factory** (BR-TURNO-003 prevalece), mas não aparece em rankings por turno.
 
-**Correção a aplicar quando owner confirmar:**
-
-Em `04-USER-FLOWS.md`, FLUXO 7, trocar:
-```
-- Não conta no cálculo de OEE por turno (conta na factory)
-```
-Por:
-```
-- Conta no OEE da factory (BR-TURNO-003), mas não aparece em rankings por turno
-```
+**Correção aplicada em `04-USER-FLOWS.md`:** ✅ Feito
 
 ---
 
@@ -47,4 +35,5 @@ Por:
 
 | Data | Conflito | Resolução |
 |---|---|---|
+| 2026-12-22 | Modo parceiro no OEE | Conta na factory (BR-TURNO-003), não no ranking por turno |
 | — | — | Nenhum resolvido ainda |
