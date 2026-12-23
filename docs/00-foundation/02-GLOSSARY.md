@@ -45,6 +45,16 @@
 | **Código interno** | Código opcional que identifica um componente | Internal code, SKU interno |
 | **Ocorrência** | Registro individual de falta de material (1 componente pode ter N ocorrências) | Evento, registro |
 
+| **Subconjunto** | Peça intermediária fabricável (lateral, base) | Peça intermediária |
+| **Componente básico** | Material básico (ferro, pezinho) — não tem composição própria | Material, insumo |
+| **Contador de produção** | Total acumulado de peças produzidas (cache do histórico) | Contador, total produzido |
+| **Composição** | Estrutura que define quantos subconjuntos entram num produto | Bill of materials, BOM |
+| **Saldo de subconjuntos** | Produzidas internas - usadas internas | Estoque de produção (não físico) |
+| **Origem interna** | Componente produzido pela própria fábrica | Produção interna |
+| **Origem externa** | Componente trazido de fora da fábrica | Compra externa |
+| **Peça substituta** | Nova produção pra compensar defeito | Refação, reposição |
+| **system_user** | Role do sistema (NOLOGIN) que bypassa RLS no contador | Role de sistema |
+
 ## Termos técnicos
 
 | Termo | Definição |
