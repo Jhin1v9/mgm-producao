@@ -641,9 +641,16 @@ CREATE INDEX idx_shortage_events_date ON material_shortage_events(event_at DESC)
 
 | # | Decisão | Status |
 |---|---|---|
-| 9 | **Código interno opcional** — campo livre, sem validação, sem obrigatoriedade | ✅ Confirmado |
+| 9 | **Código interno opcional** com anti-duplicata + busca | ✅ Confirmado |
 
-> Se o operador souber o código, preenche. Se não souber, deixa vazio. O app não valida nem sugere nada — é só um campo de texto opcional.
+**Regras do código interno:**
+
+1. Campo `internal_code` é **opcional** no cadastro
+2. Se o operador digitar um código que já existe → app avisa: *"esse código já é do Ferro com furo superior, quer usar ele?"* — evita duplicar componente com código errado
+3. Na notificação pro OWNER + Chefe, o código aparece **se existir**
+4. Na busca da biblioteca, dá pra procurar **por código OU por nome**
+
+> O código é um **bônus** pra quem usa, não um obstáculo pra quem não usa.
 
 ---
 
