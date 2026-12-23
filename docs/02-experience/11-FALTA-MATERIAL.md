@@ -468,9 +468,6 @@ CREATE TABLE stage_components (
   stage_id UUID NOT NULL REFERENCES product_stages(id) ON DELETE CASCADE,
   component_id UUID NOT NULL REFERENCES components(id),
 
-  -- Quantidade necessária por unidade produzida nesta etapa
-  quantity_per_unit NUMERIC(10,2) NOT NULL DEFAULT 1,
-
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
 
   UNIQUE(stage_id, component_id)
@@ -609,15 +606,33 @@ CREATE INDEX idx_shortage_events_date ON material_shortage_events(event_at DESC)
 | 4 | Qualquer operador pode criar peças/etapas/componentes | ✅ Confirmado |
 | 5 | Alertas progressivos: Acabando → Acabou → Parada crítica | ✅ Confirmado |
 | 6 | Cada nível gera evento independente + notificação | ✅ Confirmado |
+| 7 | **Sem controle de estoque** — app não conta materiais, não estima esgotamento, não alerta estoque baixo | ✅ Confirmado |
 
-## 12. Decisões pendentes
+## 12. Decisões do owner (sem controle de estoque)
+
+> **Regra oficial:** o TASUKETE ROBOTS **não faz gestão de estoque**. O módulo é de **comunicação e gestão de falta de materiais** — não de contagem.
+
+### O que NÃO teremos
+
+| ❌ Eliminado | Motivo |
+|---|---|
+| Quantidade inicial de materiais | Cria trabalho administrativo pro operador |
+| Estoque mínimo | O app não decide quando tá acabando |
+| Contagem de peças recebidas | Fora do escopo |
+| Contagem de peças consumidas | Fora do escopo |
+| Estimativa automática de esgotamento | Quem conhece a situação real é o operador |
+| Alertas automáticos de estoque baixo | Substituído pelo aviso manual do operador |
+
+### Princípio
+
+> **O aplicativo não decide quando está acabando.** Quem conhece a situação real do material é o operador ou soldador. O app é canal de comunicação, não sistema de inventário.
+
+## 13. Decisões pendentes
 
 | # | Decisão | Pergunta |
 |---|---|---|
 | 1 | Código interno | Existe na fábrica? É usado? Se sim, obrigatório no cadastro? |
 | 2 | Foto obrigatória | Sempre ou opcional pra componentes? |
-| 3 | Estoque mínimo | Quer controlar quantidade mínima por componente? |
-| 4 | Quantidade por unidade | Quer registrar quantos de cada componente vão por peça? (ex: 4 pezinhos por lateral) |
 
 ---
 
