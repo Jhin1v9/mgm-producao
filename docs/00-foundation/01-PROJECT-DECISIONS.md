@@ -125,15 +125,15 @@ mgm-producao/
 
 ---
 
-## ADR-008: WebAuthn como segundo fator (PENDENTE)
+## ADR-008: WebAuthn como segundo fator (FASE 2)
 
-**Status:** ⏳ Pendente validação de hardware dos operários
+**Status:** ✅ Aprovado — implementação FASE 2 (não bloqueia MVP)
 
 **Contexto:** PIN de 4 dígitos é fraco. WebAuthn (biometria do celular) adiciona segurança sem fricção.
 
-**Decisão proposta:** PIN obrigatório + WebAuthn opcional (prompt "Ativar biometria?" após primeiro login). Chaves passkey armazenadas no dispositivo do operário.
+**Decisão:** PIN obrigatório no MVP. WebAuthn opcional na Fase 2 (prompt "Ativar biometria?" após primeiro login). Chaves passkey armazenadas no dispositivo do operário.
 
-**Bloqueio:** Nem todo celular de operário suporta WebAuthn/plataforma autenticador.
+**Motivo da fase 2:** Nem todo celular de operário suporta WebAuthn/plataforma autenticador. MVP não depende disso.
 
 ---
 
