@@ -43,6 +43,33 @@ O sistema aprende o **tempo padrão de ciclo** de cada peça a partir das primei
 
 ---
 
+## Dois Contadores
+
+| Contador | O que mede |
+|---|---|
+| **Contador individual da peça** | Tempo real de cada peça, do início até a conclusão |
+| **Contador geral de referência** | Aprende com os tempos das peças concluídas e atualiza continuamente |
+
+```
+Contador individual:  04:32  (esta peça)
+Contador geral:       05:18  (referência atual)
+Comparação:           Dentro do esperado ✅
+```
+
+### Referência adaptativa
+
+O contador geral usa **mediana móvel** dos últimos 10 tempos válidos:
+
+```
+R_n = Mediana(T_{n-9}, ..., T_n)
+```
+
+**Referências separadas por:** robô + peça + programa/versão + configuração do processo.
+
+**Regra de ouro:** a referência só é atualizada por peça concluída em condições normais. Não atualiza por avaria, paragem intencional, falta de material, intervenção de manutenção ou ciclo incompleto.
+
+---
+
 ## Como funciona
 
 ### 1. Aprendizado do tempo padrão
