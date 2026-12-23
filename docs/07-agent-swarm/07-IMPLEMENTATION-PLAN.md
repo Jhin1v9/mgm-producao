@@ -71,7 +71,20 @@
 | 4.5 | Reparo de peça | Soldador Dev | 4.4 | Reparo registrado |
 | 4.6 | Marcar falso positivo | Soldador Dev | 4.4 | Falso positivo funciona |
 
-### FASE 5 — Polish (Semana 6-7)
+### FASE 5 — Mantimento (Semana 6)
+
+| # | Tarefa | Responsável | Dependência | Critério de pronto |
+|---|---|---|---|---|
+| 5.1 | Botão "Pedir Ajuda" na tela de produção | Operator Dev | 2.1 | Botão renderiza |
+| 5.2 | Tela de solicitação (tipo + detalhes + foto) | Operator Dev | 5.1 | Solicitação enviada |
+| 5.3 | Tabela maintenance_requests + RLS | Backend Dev | 5.2 | Migration aplica |
+| 5.4 | View do Mantimento (fila de solicitações) | Operator Dev | 5.3 | Fila renderiza |
+| 5.5 | Aceitar solicitação (timestamp) | Operator Dev | 5.4 | Aceite registrado |
+| 5.6 | Resolver solicitação (timestamp + nota) | Operator Dev | 5.5 | Resolução registrada |
+| 5.7 | Notificações (push + feed Supervisor) | Integration | 5.5 | Notificações chegam |
+| 5.8 | Métricas de tempo (resposta/resolução/total) | Supervisor Dev | 5.6 | Métricas no dashboard |
+
+### FASE 6 — Polish (Semana 7-8)
 
 | # | Tarefa | Responsável | Dependência | Critério de pronto |
 |---|---|---|---|---|
@@ -82,7 +95,7 @@
 | 4.5 | Acessibilidade | QA | 4.1 | axe DevTools sem erros |
 | 4.6 | Testes E2E | QA | 4.1 | Fluxos críticos passam |
 
-### FASE 6 — Expansão (Mês 3+)
+### FASE 7 — Expansão (Mês 3+)
 
 | # | Tarefa | Responsável | Dependência |
 |---|---|---|---|
