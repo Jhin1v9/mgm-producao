@@ -1,182 +1,320 @@
-# 11-FALTA-MATERIAL.md — Controle de Falta de Materiais com Identificação Visual
+# 11-FALTA-MATERIAL.md — Controle de Falta de Materiais + Estrutura de Produto
 
-> **Status:** DRAFT — aguardando aprovação do owner
+> **Status:** DRAFT v2 — aguardando aprovação do owner
 > **Última atualização:** 2026-12-23
-> **Brainstorm owner:** 2026-12-23
+> **Brainstorm owner:** 2026-12-23 (v1 + refinamentos v2)
 
 ---
 
-## O que é
+## Visão de arquitetura
 
-Módulo pra controlar **falta de materiais** com **identificação visual**. Quando o operário para a máquina por falta de material, o app guia ele pra identificar **exatamente qual componente** acabou — com foto, nome, peça completa e posição.
-
----
-
-## O problema que resolve
-
-Não basta registrar "acabou ferro". Precisa identificar **qual componente** específico:
-
-| Errado | Certo |
-|---|---|
-| "Acabou ferro" | "Ferro com furo superior — Container — Lateral esquerda" |
-| "Falta peça" | "Chapa dobrada 45° — Suporte A — Base inferior" |
-
-Cada componente tem sua própria **fotografia de referência** e **identificação única**.
-
----
-
-## Dois cadastros relacionados, mas independentes
-
-### Peça completa
-
-O produto final que a fábrica entrega.
-
-| Campo | Exemplo |
-|---|---|
-| Nome | Container |
-| Foto | [foto da peça montada] |
-| Meta | 8000 unidades |
-| Prazo | 15/01/2027 |
-
-### Componente da peça
-
-Cada parte que compõe a peça completa.
-
-| Campo | Exemplo |
-|---|---|
-| Nome | Ferro com furo superior |
-| Peça completa | Container |
-| Posição | Lateral esquerda |
-| Foto | [foto do componente isolado] |
-| Código interno | (opcional) |
-
-**Uma peça completa pode ter vários componentes.** Cada um com sua própria foto e identificação.
-
----
-
-## Fluxo completo
+O TASUKETE ROBOTS não controla apenas ciclos de robôs. Ele entende a **estrutura completa do produto**:
 
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│  1. OPERADOR PARA A MÁQUINA                                    │
-│     "Robô Parado" → Motivo: "Falta de material"                │
-│     ↓                                                          │
-│  2. APP PERGUNTA: QUAL MATERIAL ACABOU?                         │
-│     ┌─────────────────────────────────────────────────────┐  │
-│     │  • Selecionar material já cadastrado                │  │
-│     │  • Cadastrar novo material                         │  │
-│     │  • Tirar foto pra identificação                    │  │
-│     └─────────────────────────────────────────────────────┘  │
-│     ↓                                                          │
-│  3. SE NOVO MATERIAL → CADASTRO VISUAL                         │
-│     Foto + nome + peça completa + posição                      │
-│     ↓                                                          │
-│  4. NOTIFICAÇÃO AUTOMÁTICA                                     │
-│     OWNER + Chefe de Fábrica recebem:                          │
-│     - Robô e mesa de origem                                    │
-│     - Peça completa correspondente                             │
-│     - Componente específico em falta                           │
-│     - Fotografia de referência                                 │
-│     - Operador responsável                                     │
-│     - Data e hora                                              │
-│     ↓                                                          │
-│  5. BIBLIOTECA VISUAL CRESCE                                   │
-│     Próxima vez que faltar o mesmo material:                   │
-│     → só selecionar, não precisa cadastrar de novo            │
-└─────────────────────────────────────────────────────────────────┘
+PRODUTO FINAL
+  └── Etapas de fabricação
+        └── Componentes de cada etapa
+              └── Falta de material (identificação visual)
+```
+
+**Três cadastros relacionados, mas independentes:**
+
+1. **Produtos** — o produto final (Container de basura)
+2. **Etapas de produção** — o que está sendo fabricado (Lateral esquerda, Lateral direita, Montagem)
+3. **Componentes e materiais** — os ferros individuais de cada etapa
+
+Isso evita duplicar materiais e permite que um mesmo componente seja usado em diferentes produtos ou etapas. Futuramente, dá pra calcular quantos componentes são necessários pra fabricar cada produto completo.
+
+---
+
+## 1. Cadastro de produto final
+
+| Campo | Obrigatório | Exemplo |
+|---|---|---|
+| Nome | Sim | Container de basura |
+| Descrição | Não | Container 800L com tampa |
+| Fotografia | Sim | [foto do produto montado] |
+| Meta de produção | Não | 8000 unidades |
+| Prazo | Não | 15/01/2027 |
+
+---
+
+## 2. Cadastro de etapas de fabricação
+
+Cada produto pode ter **quantas etapas forem necessárias** — 2, 5, 10, qualquer número.
+
+### Campos de cada etapa
+
+| Campo | Obrigatório | Nota |
+|---|---|---|
+| Nome | Sim | "Lateral esquerda" |
+| Descrição | Sim | O que essa etapa produz |
+| Fotografia | Sim | Referência visual da etapa |
+| Componentes utilizados | Sim | Lista de componentes |
+
+### O que NÃO vai na etapa
+
+| Campo | Por quê |
+|---|---|
+| ~~Robô responsável~~ | Irrelevante — os moldes podem mudar de máquina a qualquer momento |
+| ~~Mesa utilizada~~ | Desnecessário — a mesa já é identificada pelo contexto de operação do app |
+
+> **Decisão arquitetural:** a etapa representa **o que** está sendo fabricado, não **onde** ou **em qual máquina**. O contexto (mesa, robô) vem da operação atual do operador.
+
+### Exemplo real — Container de basura
+
+```
+PRODUTO: Container de basura
+
+ETAPA 1 — Lateral esquerda
+  Descrição: Montagem da lateral esquerda do container
+  Foto: [referência visual]
+  Componentes:
+    • Ferro lateral esquerdo
+    • Ferro lateral direito
+    • Ferro superior
+    • Ferro intermediário
+    • Pezinho
+
+ETAPA 2 — Lateral direita
+  Descrição: Montagem da lateral direita do container
+  Foto: [referência visual]
+  Componentes:
+    • Ferro lateral esquerdo
+    • Ferro lateral direito
+    • Ferro superior
+    • Ferro intermediário
+    • Pezinho
+    • Ferro com furo
+
+ETAPA 3 — Montagem do container
+  Descrição: União das laterais + componentes estruturais
+  Foto: [referência visual]
+  Componentes:
+    • Lateral esquerda pronta
+    • Lateral direita pronta
+    • Ferros de união
+    • Componentes adicionais
+
+[➕ ADICIONAR ETAPA]
 ```
 
 ---
 
-## Tela do operário — passo a passo
+## 3. Cadastro de componentes
 
-### Passo 1: Robô parado
+Cada componente é um material individual usado numa etapa.
+
+| Campo | Obrigatório | Exemplo |
+|---|---|---|
+| Nome | Sim | Ferro com furo superior |
+| Fotografia | Sim | Foto do componente isolado |
+| Posição na peça | Sim | Lateral esquerda |
+| Código interno | Não | Se existir na fábrica |
+
+**Um mesmo componente pode aparecer em múltiplas etapas e múltiplos produtos.**
+
+---
+
+## 4. Quem pode cadastrar
+
+| Ação | Operador | Soldador | Chefe de Fábrica | OWNER |
+|---|---|---|---|---|
+| Criar produto | ✅ | ✅ | ✅ | ✅ |
+| Criar etapa | ✅ | ✅ | ✅ | ✅ |
+| Criar componente | ✅ | ✅ | ✅ | ✅ |
+| Editar estrutura | ✅ | ✅ | ✅ | ✅ |
+| Ver biblioteca | ✅ | ✅ | ✅ | ✅ |
+
+> **Decisão do owner:** qualquer operador pode criar novas peças, etapas e componentes — são eles que lidam todo dia com os materiais. O soldador também pode. Não restringir criação.
+
+---
+
+## 5. Fluxo na operação — falta de material
+
+### Contexto
+
+Operador está na **mesa 2**, fabricando **Lateral esquerda**.
+
+### Passo a passo
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│  1. ROBÔ PARADO / FALTA DE MATERIAL                         │
+│     ↓                                                        │
+│  2. APP PERGUNTA: QUAL ETAPA VOCÊ ESTÁ FABRICANDO?          │
+│     ┌───────────────────────────────────────────────────┐    │
+│     │  ○ Lateral esquerda                              │    │
+│     │  ○ Lateral direita                               │    │
+│     │  ○ Montagem do container                         │    │
+│     │  ○ Outra peça                                    │    │
+│     └───────────────────────────────────────────────────┘    │
+│     ↓                                                        │
+│  3. APP MOSTRA COMPONENTES DAQUELA ETAPA                     │
+│     (cards com foto — biblioteca visual)                     │
+│     ┌───────────────────────────────────────────────────┐    │
+│     │  📷 Pezinho                                       │    │
+│     │  📷 Ferro lateral esquerdo                        │    │
+│     │  📷 Ferro com furo                                │    │
+│     │  [➕ Cadastrar novo componente]                   │    │
+│     └───────────────────────────────────────────────────┘    │
+│     ↓                                                        │
+│  4. OPERADOR SELECIONA O COMPONENTE                          │
+│     ↓                                                        │
+│  5. SISTEMA IDENTIFICA AUTOMATICAMENTE:                      │
+│     • Mesa: Mesa 2 (do contexto de operação)                │
+│     • Robô: Robô da mesa 2                                  │
+│     • Operador: matrícula logada                            │
+│     • Horário: now()                                        │
+│     • Etapa: Lateral esquerda                               │
+│     • Componente: Pezinho                                   │
+│     ↓                                                        │
+│  6. NOTIFICAÇÃO PRO OWNER + CHEFE DE FÁBRICA                 │
+│     Com foto, etapa, componente, mesa, robô, operador        │
+└─────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 6. Sistema de alertas progressivos
+
+Três níveis de severidade. **Cada mudança de estado gera um novo evento e uma nova notificação.**
+
+### Nível 1 — Aviso preventivo ("está acabando")
+
+| Campo | Valor |
+|---|---|
+| Gatilho | Operador informa que material está acabando |
+| Registro | Componente + fotografia |
+| Notificação | OWNER + Chefe de Fábrica |
+| Status | Pendente até resolvido |
+| Produção | Não afetada |
+
+### Nível 2 — Pedido de reposição urgente ("acabou")
+
+| Campo | Valor |
+|---|---|
+| Gatilho | Operador registra a ocorrência novamente |
+| Sistema | Detecta que já existia aviso preventivo |
+| Notificação | Nova notificação com **prioridade maior** |
+| Status | Pendente — produção comprometida |
+| Produção | Pode continuar, mas comprometida |
+
+### Nível 3 — Robô parado por falta de material
+
+| Campo | Valor |
+|---|---|
+| Gatilho | Registra a parada efetiva |
+| Sistema | Identifica robô, mesa e etapa |
+| Registro | Horário de início da parada |
+| Notificação | **Prioridade crítica** |
+| Status | Pendente — produção parada |
+| Produção | **PARADA** |
+
+### Regra fundamental
+
+> **O aviso ACABANDO nunca substitui o ACABOU.** Cada nível é um evento independente com sua própria notificação, timestamp e histórico.
+
+---
+
+## 7. Histórico e responsabilidade
+
+Cada evento registra:
+
+| Campo | Descrição |
+|---|---|
+| Quem registrou | Operador (matrícula) |
+| Quando registrou | Timestamp exato |
+| Quem recebeu a notificação | OWNER, Chefe de Fábrica |
+| Quando reconheceu | Timestamp de leitura |
+| Quem resolveu | Responsável pela reposição |
+| Quando resolveu | Timestamp de resolução |
+| Tempo total | Resolução - Registro |
+
+---
+
+## 8. Telas do app
+
+### 8.1 Operador — seleção de etapa
 
 ```
 ┌─────────────────────────┐
-│  🔴 ROBÔ PARADO         │
+│  📦 FALTA DE MATERIAL   │
 ├─────────────────────────┤
 │                         │
-│  Mesa 01 · Robô 1       │
+│  Mesa 02 · Robô 1       │
 │  Operador: 0801         │
 │                         │
-│  Motivo:                │
+│  Qual etapa você está   │
+│  fabricando?            │
 │                         │
-│  ● Material acabou      │
-│  ○ Avaria               │
-│  ○ Troca de peça        │
-│  ○ Parada intencional   │
-│  ○ Outro                │
+│  ┌───────────────────┐  │
+│  │ 📷 Lateral        │  │
+│  │    esquerda       │  │
+│  └───────────────────┘  │
+│  ┌───────────────────┐  │
+│  │ 📷 Lateral        │  │
+│  │    direita        │  │
+│  └───────────────────┘  │
+│  ┌───────────────────┐  │
+│  │ 📷 Montagem do    │  │
+│  │    container      │  │
+│  └───────────────────┘  │
 │                         │
-│  [CONFIRMAR]            │
+│  [➕ OUTRA PEÇA]        │
 │                         │
 └─────────────────────────┘
 ```
 
-### Passo 2: Qual material acabou?
+### 8.2 Operador — seleção de componente
 
 ```
 ┌─────────────────────────┐
-│  📦 MATERIAL EM FALTA   │
+│  📦 LATERAL ESQUERDA    │
 ├─────────────────────────┤
 │                         │
-│  Peça: Container        │
+│  Qual componente está   │
+│  faltando?              │
 │                         │
 │  ┌───────────────────┐  │
-│  │ 🔍 Buscar...      │  │
-│  └───────────────────┘  │
-│                         │
-│  Já cadastrados:        │
-│                         │
-│  ┌───────────────────┐  │
-│  │ 📷 Ferro c/ furo  │  │
-│  │    superior       │  │
-│  │    Lat. esquerda  │  │
+│  │ 📷 Ferro lateral  │  │
+│  │    esquerdo       │  │
 │  └───────────────────┘  │
 │  ┌───────────────────┐  │
-│  │ 📷 Chapa dobrada  │  │
-│  │    45°            │  │
-│  │    Base inferior  │  │
+│  │ 📷 Ferro lateral  │  │
+│  │    direito        │  │
 │  └───────────────────┘  │
 │  ┌───────────────────┐  │
-│  │ 📷 Tubo redondo   │  │
-│  │    20mm           │  │
-│  │    Coluna direita │  │
+│  │ 📷 Pezinho        │  │
 │  └───────────────────┘  │
-│                         │
-│  ── ou ──               │
+│  ┌───────────────────┐  │
+│  │ 📷 Ferro superior │  │
+│  └───────────────────┘  │
 │                         │
 │  [➕ CADASTRAR NOVO]    │
-│  [📷 TIRAR FOTO]        │
 │                         │
 └─────────────────────────┘
 ```
 
-### Passo 3: Cadastrar novo material
+### 8.3 Operador — cadastro de novo componente
 
 ```
 ┌─────────────────────────┐
-│  ➕ NOVO MATERIAL       │
+│  ➕ NOVO COMPONENTE     │
 ├─────────────────────────┤
 │                         │
 │  📷 [Tirar foto]        │
 │     ou                  │
 │     [Escolher da galeria]│
 │                         │
-│  Nome do componente:    │
+│  Nome:                  │
 │  ┌───────────────────┐  │
-│  │ Ferro com furo    │  │
-│  │ superior          │  │
-│  └───────────────────┘  │
-│                         │
-│  Peça completa:         │
-│  ┌───────────────────┐  │
-│  │ Container ▼       │  │
+│  │                   │  │
 │  └───────────────────┘  │
 │                         │
 │  Posição na peça:       │
 │  ┌───────────────────┐  │
-│  │ Lateral esquerda ▼│  │
+│  │                   │  │
 │  └───────────────────┘  │
 │                         │
 │  Código interno (opc.): │
@@ -189,76 +327,46 @@ Cada parte que compõe a peça completa.
 └─────────────────────────┘
 ```
 
-### Passo 4: Confirmação
-
-```
-┌─────────────────────────┐
-│  ✅ MATERIAL REGISTRADO │
-├─────────────────────────┤
-│                         │
-│  📷 Ferro com furo      │
-│     superior            │
-│                         │
-│  Peça: Container        │
-│  Posição: Lat. esquerda │
-│  Robô: Robô 1           │
-│  Mesa: Mesa 01          │
-│  Operador: 0801         │
-│  Horário: 14:32         │
-│                         │
-│  ✅ OWNER notificado     │
-│  ✅ Chefe notificado      │
-│                         │
-│  [OK]                   │
-│                         │
-└─────────────────────────┘
-```
-
----
-
-## Notificação pro OWNER e Chefe de Fábrica
+### 8.4 Notificação OWNER + Chefe
 
 ```
 ┌─────────────────────────────────────────────────────────┐
-│  📦 FALTA DE MATERIAL                                   │
+│  🔴 ROBÔ PARADO — FALTA DE MATERIAL (CRÍTICO)           │
 ├─────────────────────────────────────────────────────────┤
 │                                                         │
 │  ┌─────────┐                                            │
-│  │  📷     │  Ferro com furo superior                   │
-│  │  [foto] │  Container · Lateral esquerda              │
+│  │  📷     │  Pezinho                                    │
+│  │  [foto] │  Container · Lateral esquerda               │
 │  └─────────┘                                            │
 │                                                         │
-│  Robô: Robô 1 · Mesa 01                                │
-│  Operador: 0801 (Léo)                                  │
+│  Nível: 🔴 CRÍTICO — Robô parado                        │
+│  Robô: Robô 1 · Mesa 02                                │
+│  Operador: 0801 (Léo)                                   │
 │  Horário: 14:32                                         │
+│  Parada iniciada: 14:32                                 │
 │                                                         │
-│  [VER FOTO AMPLIADA] [VER HISTÓRICO]                   │
+│  [VER FOTO] [VER HISTÓRICO] [MARCAR RESOLVIDO]          │
 │                                                         │
 └─────────────────────────────────────────────────────────┘
 ```
 
----
-
-## Biblioteca visual de materiais
+### 8.5 Biblioteca visual — etapa Lateral esquerda
 
 ```
 ┌─────────────────────────────────────────────────────────┐
-│  📚 BIBLIOTECA DE MATERIAIS — CONTAINER                  │
+│  📚 LATERAL ESQUERDA — COMPONENTES                       │
 ├─────────────────────────────────────────────────────────┤
 │                                                         │
 │  ┌──────────┐ ┌──────────┐ ┌──────────┐               │
 │  │   📷     │ │   📷     │ │   📷     │               │
 │  │  [foto]  │ │  [foto]  │ │  [foto]  │               │
 │  │          │ │          │ │          │               │
-│  │ Ferro c/ │ │ Chapa    │ │ Tubo     │               │
-│  │ furo     │ │ dobrada  │ │ redondo  │               │
-│  │ superior │ │ 45°      │ │ 20mm     │               │
+│  │ Ferro    │ │ Ferro    │ │ Pezinho  │               │
+│  │ lateral  │ │ lateral  │ │          │               │
+│  │ esquerdo │ │ direito  │ │          │               │
 │  │          │ │          │ │          │               │
-│  │ Lat.     │ │ Base     │ │ Coluna   │               │
-│  │ esquerda │ │ inferior │ │ direita  │               │
-│  │          │ │          │ │          │               │
-│  │ Faltou   │ │ Faltou   │ │ Nunca    │               │
-│  │ 3x       │ │ 1x       │ │ faltou   │               │
+│  │ Faltou   │ │ Faltou   │ │ Faltou   │               │
+│  │ 3x       │ │ 1x       │ │ 5x       │               │
 │  └──────────┘ └──────────┘ └──────────┘               │
 │                                                         │
 │  [➕ ADICIONAR COMPONENTE]                             │
@@ -266,125 +374,238 @@ Cada parte que compõe a peça completa.
 └─────────────────────────────────────────────────────────┘
 ```
 
-Cada card mostra:
-- Foto do componente
-- Nome
-- Posição na peça
-- Quantas vezes já faltou
-
 ---
 
-## Schema do banco
+## 9. Schema do banco
 
 ```sql
--- Peça completa (já existe, mas vincular componentes)
--- pieces: id, factory_id, name, photo_url, meta, prazo, ...
-
--- Componentes da peça
-CREATE TABLE piece_components (
+-- ═══════════════════════════════════════════════════════════
+-- PRODUTOS (peças completas)
+-- ═══════════════════════════════════════════════════════════
+CREATE TABLE products (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   factory_id UUID NOT NULL REFERENCES factories(id),
-  piece_id UUID NOT NULL REFERENCES pieces(id),
 
-  -- Identificação
-  name VARCHAR(100) NOT NULL,           -- "Ferro com furo superior"
-  position VARCHAR(100),                -- "Lateral esquerda"
-  internal_code VARCHAR(50),            -- código interno (opcional)
+  name VARCHAR(100) NOT NULL,           -- "Container de basura"
+  description TEXT,                     -- descrição do produto
+  photo_url TEXT NOT NULL,              -- foto do produto montado
+  production_goal INTEGER,              -- meta (opcional)
+  deadline DATE,                        -- prazo (opcional)
 
-  -- Visual
-  photo_url TEXT NOT NULL,              -- foto de referência do componente
-
-  -- Metadados
+  is_active BOOLEAN NOT NULL DEFAULT true,
   created_by UUID REFERENCES profiles(id),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
 
-  UNIQUE(factory_id, piece_id, name, position)
+  UNIQUE(factory_id, name)
 );
 
-COMMENT ON TABLE piece_components IS 'Componentes de cada peça completa — biblioteca visual de materiais';
+-- ═══════════════════════════════════════════════════════════
+-- ETAPAS DE FABRICAÇÃO
+-- ═══════════════════════════════════════════════════════════
+CREATE TABLE product_stages (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  factory_id UUID NOT NULL REFERENCES factories(id),
+  product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE,
 
--- Registro de falta de material
-CREATE TABLE material_shortages (
+  stage_order INTEGER NOT NULL,         -- ordem sequencial (1, 2, 3...)
+  name VARCHAR(100) NOT NULL,           -- "Lateral esquerda"
+  description TEXT NOT NULL,            -- o que essa etapa produz
+  photo_url TEXT NOT NULL,              -- referência visual da etapa
+
+  -- SEM robô_id — moldes mudam de máquina
+  -- SEM mesa_id — mesa vem do contexto de operação
+
+  is_active BOOLEAN NOT NULL DEFAULT true,
+  created_by UUID REFERENCES profiles(id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+  UNIQUE(product_id, stage_order),
+  UNIQUE(product_id, name)
+);
+
+-- ═══════════════════════════════════════════════════════════
+-- COMPONENTES (materiais individuais)
+-- ═══════════════════════════════════════════════════════════
+CREATE TABLE components (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   factory_id UUID NOT NULL REFERENCES factories(id),
 
-  -- Contexto
+  name VARCHAR(100) NOT NULL,           -- "Ferro com furo superior"
+  photo_url TEXT NOT NULL,              -- foto do componente isolado
+  position_hint VARCHAR(100),           -- "Lateral esquerda" (posição típica)
+  internal_code VARCHAR(50),            -- código interno (opcional)
+
+  is_active BOOLEAN NOT NULL DEFAULT true,
+  created_by UUID REFERENCES profiles(id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+  UNIQUE(factory_id, name)
+);
+
+-- ═══════════════════════════════════════════════════════════
+-- VÍNCULO: ETAPA ↔ COMPONENTE (N:N)
+-- Um componente pode estar em várias etapas
+-- Uma etapa tem vários componentes
+-- ═══════════════════════════════════════════════════════════
+CREATE TABLE stage_components (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  factory_id UUID NOT NULL REFERENCES factories(id),
+  stage_id UUID NOT NULL REFERENCES product_stages(id) ON DELETE CASCADE,
+  component_id UUID NOT NULL REFERENCES components(id),
+
+  -- Quantidade necessária por unidade produzida nesta etapa
+  quantity_per_unit NUMERIC(10,2) NOT NULL DEFAULT 1,
+
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+  UNIQUE(stage_id, component_id)
+);
+
+-- ═══════════════════════════════════════════════════════════
+-- EVENTOS DE FALTA DE MATERIAL (alertas progressivos)
+-- ═══════════════════════════════════════════════════════════
+CREATE TYPE material_shortage_level AS ENUM (
+  'running_low',      -- Nível 1: está acabando
+  'urgent_restock',   -- Nível 2: acabou, reposição urgente
+  'critical_stop'     -- Nível 3: robô parado
+);
+
+CREATE TABLE material_shortage_events (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  factory_id UUID NOT NULL REFERENCES factories(id),
+
+  -- Contexto de operação (automático)
   robot_id UUID REFERENCES robots(id),
   table_id UUID REFERENCES cells(id),
-  piece_id UUID NOT NULL REFERENCES pieces(id),
-  component_id UUID NOT NULL REFERENCES piece_components(id),
   operator_id UUID NOT NULL REFERENCES profiles(id),
 
+  -- O que está sendo fabricado
+  product_id UUID NOT NULL REFERENCES products(id),
+  stage_id UUID NOT NULL REFERENCES product_stages(id),
+  component_id UUID NOT NULL REFERENCES components(id),
+
+  -- Nível do alerta
+  level material_shortage_level NOT NULL,
+
   -- Registro
-  shortage_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  photo_url TEXT,                       -- foto do momento (opcional, diferente da referência)
+  event_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  photo_url TEXT,                       -- foto do momento (opcional)
   notes TEXT,                           -- observações do operador
+
+  -- Reconhecimento (quem viu a notificação)
+  acknowledged_by UUID REFERENCES profiles(id),
+  acknowledged_at TIMESTAMPTZ,
 
   -- Resolução
   resolved_at TIMESTAMPTZ,
   resolved_by UUID REFERENCES profiles(id),
   resolution_notes TEXT,
 
+  -- Tempo total (generated column)
+  resolution_minutes INTEGER GENERATED ALWAYS AS (
+    CASE WHEN resolved_at IS NOT NULL
+      THEN EXTRACT(EPOCH FROM (resolved_at - event_at)) / 60
+      ELSE NULL END
+  ) STORED,
+
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-COMMENT ON TABLE material_shortages IS 'Registros de falta de material — vincula componente, peça, robô e operador';
-
+-- ═══════════════════════════════════════════════════════════
 -- RLS
-ALTER TABLE piece_components ENABLE ROW LEVEL SECURITY;
-ALTER TABLE material_shortages ENABLE ROW LEVEL SECURITY;
+-- ═══════════════════════════════════════════════════════════
+ALTER TABLE products ENABLE ROW LEVEL SECURITY;
+ALTER TABLE product_stages ENABLE ROW LEVEL SECURITY;
+ALTER TABLE components ENABLE ROW LEVEL SECURITY;
+ALTER TABLE stage_components ENABLE ROW LEVEL SECURITY;
+ALTER TABLE material_shortage_events ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "components_select" ON piece_components
+-- Todos os roles da fábrica podem ler
+CREATE POLICY "products_select" ON products
+  FOR SELECT USING (factory_id = get_user_factory());
+CREATE POLICY "stages_select" ON product_stages
+  FOR SELECT USING (factory_id = get_user_factory());
+CREATE POLICY "components_select" ON components
+  FOR SELECT USING (factory_id = get_user_factory());
+CREATE POLICY "stage_components_select" ON stage_components
   FOR SELECT USING (factory_id = get_user_factory());
 
-CREATE POLICY "components_admin" ON piece_components
-  FOR ALL USING (
-    get_user_role() IN ('OWNER','CHEFE_FABRICA')
-    AND factory_id = get_user_factory()
-  );
+-- Qualquer um pode criar (decisão do owner: operadores criam peças)
+CREATE POLICY "products_insert" ON products
+  FOR INSERT WITH CHECK (factory_id = get_user_factory());
+CREATE POLICY "stages_insert" ON product_stages
+  FOR INSERT WITH CHECK (factory_id = get_user_factory());
+CREATE POLICY "components_insert" ON components
+  FOR INSERT WITH CHECK (factory_id = get_user_factory());
+CREATE POLICY "stage_components_insert" ON stage_components
+  FOR INSERT WITH CHECK (factory_id = get_user_factory());
 
-CREATE POLICY "shortages_insert" ON material_shortages
+-- Edição: qualquer um pode (decisão do owner)
+CREATE POLICY "products_update" ON products
+  FOR UPDATE USING (factory_id = get_user_factory());
+CREATE POLICY "stages_update" ON product_stages
+  FOR UPDATE USING (factory_id = get_user_factory());
+CREATE POLICY "components_update" ON components
+  FOR UPDATE USING (factory_id = get_user_factory());
+
+-- Eventos de falta: operador insere, todos leem
+CREATE POLICY "shortage_events_insert" ON material_shortage_events
   FOR INSERT WITH CHECK (
     auth.uid() = operator_id
     AND factory_id = get_user_factory()
   );
+CREATE POLICY "shortage_events_select" ON material_shortage_events
+  FOR SELECT USING (factory_id = get_user_factory());
 
-CREATE POLICY "shortages_select" ON material_shortages
-  FOR SELECT USING (
-    get_user_role() IN ('OWNER','CHEFE_FABRICA','SUPERVISOR')
-    AND factory_id = get_user_factory()
-  );
-
--- Índices
-CREATE INDEX idx_components_piece ON piece_components(piece_id, factory_id);
-CREATE INDEX idx_shortages_component ON material_shortages(component_id, shortage_at DESC);
-CREATE INDEX idx_shortages_date ON material_shortages(shortage_at DESC);
+-- ═══════════════════════════════════════════════════════════
+-- ÍNDICES
+-- ═══════════════════════════════════════════════════════════
+CREATE INDEX idx_stages_product ON product_stages(product_id, stage_order);
+CREATE INDEX idx_stage_components_stage ON stage_components(stage_id);
+CREATE INDEX idx_stage_components_component ON stage_components(component_id);
+CREATE INDEX idx_shortage_events_component ON material_shortage_events(component_id, event_at DESC);
+CREATE INDEX idx_shortage_events_level ON material_shortage_events(level, event_at DESC);
+CREATE INDEX idx_shortage_events_date ON material_shortage_events(event_at DESC);
 ```
 
 ---
 
-## Métricas derivadas
+## 10. Métricas derivadas
 
 | Métrica | Cálculo | Uso |
 |---|---|---|
 | Componente que mais falta | Count group by component_id | Priorizar estoque |
-| Peça com mais faltas | Count group by piece_id | Identificar problemas de supply |
-| Tempo médio de resolução | resolved_at - shortage_at | Agilidade da reposição |
-| Faltas por dia/semana/mês | Count por período | Padrões |
-| Fornecedor mais problemático | (futuro, com campo supplier) | Gestão de fornecedores |
+| Etapa com mais faltas | Count group by stage_id | Identificar gargalos |
+| Produto com mais faltas | Count group by product_id | Problemas de supply |
+| Tempo médio de resolução | AVG(resolution_minutes) | Agilidade da reposição |
+| Faltas por nível | Count group by level | Padrão de severidade |
+| Faltas por dia/semana/mês | Count por período | Tendências |
+| Tempo médio entre níveis | AVG(nível2 - nível1), AVG(nível3 - nível2) | Velocidade de esgotamento |
 
 ---
 
-## Decisões pendentes
+## 11. Decisões do owner (registradas)
+
+| # | Decisão | Status |
+|---|---|---|
+| 1 | Estrutura: Produto → Etapas → Componentes (3 cadastros) | ✅ Confirmado |
+| 2 | Etapa SEM robô (moldes mudam de máquina) | ✅ Confirmado |
+| 3 | Etapa SEM mesa (mesa = contexto de operação) | ✅ Confirmado |
+| 4 | Qualquer operador pode criar peças/etapas/componentes | ✅ Confirmado |
+| 5 | Alertas progressivos: Acabando → Acabou → Parada crítica | ✅ Confirmado |
+| 6 | Cada nível gera evento independente + notificação | ✅ Confirmado |
+
+## 12. Decisões pendentes
 
 | # | Decisão | Pergunta |
 |---|---|---|
-| 1 | Identificação na fábrica | Pelo nome, posição no container, ou código interno? |
-| 2 | Quem cadastra componentes | Só Chefe/OWNER ou operador também pode? |
-| 3 | Foto obrigatória | Sempre ou opcional? |
-| 4 | Código interno | Existe? É usado? |
-| 5 | Estoque mínimo | Quer controlar quantidade mínima por componente? |
+| 1 | Código interno | Existe na fábrica? É usado? Se sim, obrigatório no cadastro? |
+| 2 | Foto obrigatória | Sempre ou opcional pra componentes? |
+| 3 | Estoque mínimo | Quer controlar quantidade mínima por componente? |
+| 4 | Quantidade por unidade | Quer registrar quantos de cada componente vão por peça? (ex: 4 pezinhos por lateral) |
 
 ---
 
