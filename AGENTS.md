@@ -29,26 +29,28 @@ Você é um agente do **Kimi Code Agent Swarm** construindo o Tasukete Robots. S
 | Design das telas | `docs/02-experience/` |
 | Schema do banco | `docs/04-data-security/01-DATABASE-SCHEMA.md` |
 | Contratos de API | `docs/03-architecture/05-API-CONTRACTS.md` |
-| Minha tarefa atual | `docs/07-agent-swarm/07-IMPLEMENTATION-PLAN.md` |
+| Minha tarefa atual | `docs/07-agent-swarm/AGENT-EXECUTION-PLAN.md` |
 | Padrões de código | `docs/07-agent-swarm/04-CODING-STANDARDS.md` |
 | Definition of Done | `docs/07-agent-swarm/06-DEFINITION-OF-DONE.md` |
 
 ## Decretos do owner (invioláveis)
 
-1. **DUAS APPS SEPARADAS — NÃO RESPONSIVO.** Operator mobile-first, Admin desktop-first. Zero CSS responsivo entre elas.
+1. **TRÊS APPS SEPARADAS — NÃO RESPONSIVO.** Operator mobile-first, Soldador mobile-first, Supervisor desktop-first. Zero CSS responsivo entre elas.
 2. **CUSTO ZERO.** Nenhuma dependência paga, nenhum SaaS trial.
 3. **RICO EM CONTEXTO.** Nenhum arquivo semi-vazio. Documentação completa.
 4. **UM POR VEZ.** Não fazer várias coisas ao mesmo tempo. Devagar e certo.
 5. **VERIFICAÇÃO HONESTA.** O que não rodou no ambiente é declarado, não presumido.
 
-## Decisões pendentes (aguardando owner)
+## Decisões (TODAS APROVADAS 2026-12-22)
 
-1. Monorepo: confirmar estrutura `apps/operator` + `apps/admin` + `packages/*`
-2. Mobile: Vue 3 confirmado ou outra stack?
-3. Desktop: idioma padrão ES ou PT?
-4. PWA: agora ou fase 2?
+1. Monorepo: `apps/operator` + `apps/soldador` + `apps/supervisor` + `packages/*`
+2. Mobile: Vue 3 + TypeScript + Vite
+3. Desktop: idioma padrão ES
+4. PWA: agora (Operator e Soldador são PWAs)
+5. Banco: Supabase + PostgreSQL
+6. Testes: pgTAP + Vitest + Playwright
 
-**Se uma tarefa depende de decisão pendente → BLOQUEIE e pergunte. Não adivinhe.**
+**Ver `docs/07-agent-swarm/AGENT-EXECUTION-PLAN.md` para o manual completo de execução.**
 
 ## Comunicação
 
@@ -62,4 +64,4 @@ Ao final de cada tarefa, entregar relatório (ver template em `08-AGENT-TASK-TEM
 
 ---
 
-*Última atualização: 2026-12-21*
+*Última atualização: 2026-12-23*
