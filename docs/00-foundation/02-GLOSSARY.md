@@ -23,6 +23,9 @@
 | **Supervisor** | App desktop usado por Owner + Chefe de Fábrica | Admin, dashboard |
 | **Parceiro** | Relação entre operários da mesma mesa (não é cargo) | Colega de mesa |
 | **Utillaje** | Ferramenta/dispositivo de fixação para soldar peças | Fixture, jig |
+| **Mantimento** | Papel operacional — resolve problemas técnicos (máquina parada, material, etc.) | Manutenção, mecânico |
+| **Solicitação de mantimento** | Pedido de ajuda técnica feito pelo operário | Chamado, ticket |
+| **Rolê** | Turno/designação de trabalho (gíria brasileira) | Turno, shift |
 | **Modo parceiro** | Fluxo de produção sem vínculo de turno (ver BR-TURNO-003) | Modo externo |
 | **Sync** | Sincronização de dados offline com Supabase | Sincronização |
 | **Sync ID** | UUID único por operação para idempotência | sync_id |
