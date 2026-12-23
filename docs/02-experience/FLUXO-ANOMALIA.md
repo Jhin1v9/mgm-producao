@@ -26,9 +26,9 @@ Não atualizar por:
 |---|---|---|
 | **OWNER** | Dono da fábrica — administra o app | Supervisor (tudo) |
 | **CHEFE_FABRICA** | Comanda a operação de solda | Supervisor (tudo) |
-| **Chefe de Soldadura** | ⚠️ NÃO USAR — termo obsoleto | Substituído por CHEFE_FABRICA |
+| **Chefe de Fábrica** | ⚠️ NÃO USAR — termo obsoleto | Substituído por CHEFE_FABRICA |
 
-**Regra:** todos os docs usam **OWNER + CHEFE_FABRICA**. Nenhum doc usa "Chefe de Soldadura".
+**Regra:** todos os docs usam **OWNER + CHEFE_FABRICA**. Nenhum doc usa "Chefe de Fábrica".
 
 ---
 
