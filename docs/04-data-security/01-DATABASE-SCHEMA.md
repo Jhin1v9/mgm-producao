@@ -1,7 +1,7 @@
 # 01-DATABASE-SCHEMA.md — Schema Completo do Banco
 
 > **Status:** DRAFT
-> **Última atualização:** 2026-12-21
+> **Última atualização:** 2026-12-23
 > **Banco:** PostgreSQL 15 (Supabase)
 
 ---
@@ -18,6 +18,7 @@ factories ──┬── profiles
             ├── production_records
             ├── downtimes
             ├── downtime_reasons
+            ├── maintenance_requests
             └── access_logs
 
 auth.users ──→ profiles (1:1)
@@ -40,6 +41,91 @@ CREATE TABLE factories (
 );
 
 COMMENT ON TABLE factories IS 'Unidade fabril — chave de isolamento multi-factory';
+
+## maintenance_requests (Modo Rolê Mantimento)
+
+```sql
+CREATE TABLE maintenance_requests (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  factory_id UUID NOT NULL REFERENCES factories(id),
+
+  -- Quem pediu
+  requester_id UUID NOT NULL REFERENCES profiles(id),
+  requester_matricula VARCHAR(10) NOT NULL,
+
+  -- Onde
+  table_id UUID REFERENCES cells(id),
+  table_name VARCHAR(50),
+  piece_id UUID REFERENCES devices(id),
+  piece_name VARCHAR(100),
+
+  -- O que
+  problem_type VARCHAR(50) NOT NULL CHECK (problem_type IN ('machine_stopped','material_low','quality_doubt','other')),
+  problem_details TEXT,
+  photo_url TEXT,
+
+  -- Estado
+  status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','accepted','resolved','ignored')),
+
+  -- Quem resolveu
+  maintainer_id UUID REFERENCES profiles(id),
+
+  -- Timestamps
+  requested_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  accepted_at TIMESTAMPTZ,
+  resolved_at TIMESTAMPTZ,
+
+  -- Resolução
+  resolution_notes TEXT,
+
+  -- Métricas calculadas (generated columns)
+  response_time_seconds INTEGER GENERATED ALWAYS AS (
+    CASE WHEN accepted_at IS NOT NULL 
+    THEN EXTRACT(EPOCH FROM (accepted_at - requested_at))::INTEGER 
+    ELSE NULL END
+  ) STORED,
+
+  resolution_time_seconds INTEGER GENERATED ALWAYS AS (
+    CASE WHEN resolved_at IS NOT NULL AND accepted_at IS NOT NULL
+    THEN EXTRACT(EPOCH FROM (resolved_at - accepted_at))::INTEGER 
+    ELSE NULL END
+  ) STORED,
+
+  total_time_seconds INTEGER GENERATED ALWAYS AS (
+    CASE WHEN resolved_at IS NOT NULL 
+    THEN EXTRACT(EPOCH FROM (resolved_at - requested_at))::INTEGER 
+    ELSE NULL END
+  ) STORED,
+
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+COMMENT ON TABLE maintenance_requests IS 'Solicitações do Modo Rolê Mantimento — pedido, aceite, resolução com timestamps';
+
+-- RLS
+ALTER TABLE maintenance_requests ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "op_own_requests" ON maintenance_requests
+  FOR SELECT USING (auth.uid() = requester_id);
+
+CREATE POLICY "maintainer_all" ON maintenance_requests
+  FOR ALL USING (
+    get_user_role() = 'MANTIMENTO'
+    AND factory_id = get_user_factory()
+  );
+
+CREATE POLICY "admin_all" ON maintenance_requests
+  FOR SELECT USING (
+    get_user_role() IN ('OWNER','CHEFE_FABRICA','SUPERVISOR')
+    AND factory_id = get_user_factory()
+  );
+
+-- Índices
+CREATE INDEX idx_maintenance_status ON maintenance_requests(status, factory_id);
+CREATE INDEX idx_maintenance_requested ON maintenance_requests(requested_at DESC);
+CREATE INDEX idx_maintenance_table ON maintenance_requests(table_id, requested_at DESC);
+```
 ```
 
 ## 2. profiles (estende auth.users)
@@ -47,7 +133,7 @@ COMMENT ON TABLE factories IS 'Unidade fabril — chave de isolamento multi-fact
 ```sql
 CREATE TABLE profiles (
   id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
-  role TEXT NOT NULL CHECK (role IN ('OWNER','CHEFE_FABRICA','SUPERVISOR','SOLDADOR','OPERARIO','PARCEIRO')),
+  role TEXT NOT NULL CHECK (role IN ('OWNER','CHEFE_FABRICA','SUPERVISOR','SOLDADOR','OPERARIO','PARCEIRO','MANTIMENTO')),
   full_name TEXT NOT NULL,
   phone TEXT,
   factory_id UUID NOT NULL REFERENCES factories(id),
