@@ -1,6 +1,6 @@
 # 12-FLUXO-ETAPAS.md — Gestão de Produção e Fluxo Entre Etapas
 
-> **Status:** DRAFT — aguardando aprovação do owner
+> **Status:** DRAFT v2 — 4 ajustes técnicos aplicados, aguardando aprovação final
 > **Última atualização:** 2026-12-23
 > **Brainstorm owner:** 2026-12-23
 
@@ -24,13 +24,16 @@ CONTENEDOR (produto final)
 
 ---
 
-## Três conceitos
+## Quatro conceitos (distinção clara)
 
-| Conceito | O que é | Exemplo |
-|---|---|---|
-| **Produto** | Produto final entregue pela fábrica | Contenedor de basura |
-| **Peça fabricável** | Qualquer peça ou subconjunto com contador próprio | Lateral com furo, Lateral sem furo, Contenedor |
-| **Relacionamento** | Quais peças fabricáveis compõem um produto | 1 Contenedor = 1 Lat. c/ furo + 1 Lat. s/ furo |
+| Conceito | O que é | Contador? | Exemplo |
+|---|---|---|---|
+| **Produto** | Produto final entregue pela fábrica | Não (é o topo) | Contenedor de basura |
+| **Peça fabricável** | Peça ou subconjunto com contador próprio | Sim | Lateral com furo, Lateral sem furo |
+| **Etapa de fabricação** | Operação configurável com nome, descrição e foto | Não | Corte, Dobra, Solda, Montagem |
+| **Relacionamento** | Quais peças fabricáveis compõem um produto | — | 1 Contenedor = 1 Lat. c/ furo + 1 Lat. s/ furo |
+
+**Etapa ≠ Peça fabricável.** Uma etapa é uma operação (corte, solda, montagem). Uma peça fabricável é o resultado com contador. A mesma peça pode passar por várias etapas.
 
 **Uma peça pode existir sozinha E fazer parte de um ou vários produtos.**
 
@@ -95,15 +98,21 @@ Quando outro operador fabrica um contenedor → contador do contenedor increment
 
 ---
 
-## Retrabalho
+## Retrabalho e defeitos — regra corrigida
 
-| Situação | Como registrar |
-|---|---|
-| Peça com defeito encontrado depois | Registra defeito → contador da peça NÃO incrementa (não virou produto válido) |
-| Peça reparada pelo soldador | Registra reparo → contador NÃO incrementa de novo (já foi contada quando fabricada) |
-| Peça refeita do zero | Nova produção → contador incrementa normalmente |
+| Situação | Efeito no contador | Efeito na qualidade |
+|---|---|---|
+| **Defeito identificado ANTES da conclusão** | NÃO incrementa (não virou produção válida) | Registra ocorrência de qualidade |
+| **Defeito identificado DEPOIS de contabilizada** | NÃO apaga o histórico (a produção aconteceu) | Registra ocorrência + atualiza indicador de peças boas |
+| **Reparo pelo soldador** | NÃO incrementa (não é nova produção) | Registra reparo + peça volta a ser boa |
+| **Peça substituta fabricada do zero** | INCREMENTA (é nova produção válida) | Conta como produção normal |
 
-**Regra:** contador só incrementa quando a peça é **concluída com sucesso**. Defeito, reparo ou refação não geram contagem dupla.
+**Regras:**
+- Contador = quantidade de peças **concluídas** (independente de defeito depois)
+- Indicador de peças boas = contador - defeitos_pós_conclusão + reparos
+- Defeito antes da conclusão não entra no contador
+- Reparo não gera contagem dupla
+- Substituta gera nova contagem
 
 ---
 
@@ -224,22 +233,49 @@ CREATE TABLE product_composition (
 
 -- ═══════════════════════════════════════════════════════════
 -- CONTADOR DE PRODUÇÃO POR PEÇA
+-- Cache agregado — a FONTE DE VERDADE é piece_productions
+-- Nunca resetar manualmente; recalcular a partir do histórico
 -- ═══════════════════════════════════════════════════════════
 CREATE TABLE piece_counters (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   factory_id UUID NOT NULL REFERENCES factories(id),
   piece_id UUID NOT NULL REFERENCES fabricable_pieces(id),
 
-  total_produced INTEGER NOT NULL DEFAULT 0,      -- total acumulado
-  produced_today INTEGER NOT NULL DEFAULT 0,     -- reseta todo dia
-  produced_this_week INTEGER NOT NULL DEFAULT 0,   -- reseta toda semana
-  produced_this_month INTEGER NOT NULL DEFAULT 0,  -- reseta todo mês
+  total_produced INTEGER NOT NULL DEFAULT 0,      -- total acumulado (cache)
 
   last_produced_at TIMESTAMPTZ,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
 
   UNIQUE(factory_id, piece_id)
 );
+
+-- View pra períodos (calculada do histórico, sem reset manual)
+CREATE VIEW piece_production_daily AS
+SELECT
+  factory_id,
+  piece_id,
+  DATE(produced_at) as production_date,
+  SUM(quantity) as produced
+FROM piece_productions
+GROUP BY factory_id, piece_id, DATE(produced_at);
+
+CREATE VIEW piece_production_weekly AS
+SELECT
+  factory_id,
+  piece_id,
+  DATE_TRUNC('week', produced_at) as production_week,
+  SUM(quantity) as produced
+FROM piece_productions
+GROUP BY factory_id, piece_id, DATE_TRUNC('week', produced_at);
+
+CREATE VIEW piece_production_monthly AS
+SELECT
+  factory_id,
+  piece_id,
+  DATE_TRUNC('month', produced_at) as production_month,
+  SUM(quantity) as produced
+FROM piece_productions
+GROUP BY factory_id, piece_id, DATE_TRUNC('month', produced_at);
 
 -- ═══════════════════════════════════════════════════════════
 -- REGISTRO DE PRODUÇÃO (quando operador conclui uma peça)
@@ -259,6 +295,11 @@ CREATE TABLE piece_productions (
   -- Se foi usada pra compor um produto maior
   used_in_product_id UUID REFERENCES fabricable_pieces(id),
   used_in_production_id UUID REFERENCES piece_productions(id),
+
+  -- Origem do componente usado (pra saldo correto)
+  component_origin VARCHAR(20) CHECK (component_origin IN ('internal','external')),
+  -- 'internal' = veio da produção da fábrica (desconta do saldo)
+  -- 'external' = trouxe de fora (não desconta do saldo)
 
   notes TEXT,
 
@@ -310,7 +351,9 @@ CREATE INDEX idx_productions_operator ON piece_productions(operator_id, produced
 | Métrica | Cálculo | Uso |
 |---|---|---|
 | Peças produzidas por dia | Count piece_productions por dia | Acompanhar ritmo |
-| Saldo de subconjuntos | laterais_produzidas - (contenedores × qtd_necessária) | Planejar montagem |
+| Saldo de subconjuntos | laterais_produzidas - laterais_realmente_usadas | Planejar montagem |
+
+**Origem do componente:** quando o operador monta um contenedor, ele informa se as laterais vieram da produção interna ou de fora. O saldo só desconta as de origem interna.
 | Gargalo de produção | Peça com menor produção relativa à necessidade | Onde focar |
 | Tempo médio entre etapas | AVG(contenedor.produced_at - lateral.produced_at) | Lead time |
 | Retrabalho rate | Count defeitos / Count produções | Qualidade |
@@ -328,6 +371,10 @@ CREATE INDEX idx_productions_operator ON piece_productions(operator_id, produced
 | 5 | Sem sequência rígida — operador escolhe o que fabricar | ✅ Confirmado |
 | 6 | App informa saldo mas não bloqueia operação | ✅ Confirmado |
 | 7 | Contador só incrementa em peça concluída com sucesso | ✅ Confirmado |
+| 8 | Etapa de fabricação ≠ peça fabricável (operação vs resultado) | ✅ Ajustado |
+| 9 | Defeito pós-conclusão não apaga histórico — atualiza peças boas | ✅ Ajustado |
+| 10 | Saldo desconta só componentes de origem interna | ✅ Ajustado |
+| 11 | Contadores calculados do histórico, sem reset manual | ✅ Ajustado |
 
 ---
 
