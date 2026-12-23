@@ -620,12 +620,23 @@ CREATE TABLE anomaly_alerts (
   threshold_minutes INTEGER NOT NULL,
 
   -- Resposta do operário
-  status VARCHAR(20) NOT NULL DEFAULT 'waiting_response' 
-    CHECK (status IN ('waiting_response','responded','resumed','false_positive')),
+  status VARCHAR(30) NOT NULL DEFAULT 'pending_response' 
+    CHECK (status IN (
+      'pending_response',      -- aguardando operário responder
+      'pending_analysis',      -- operário respondeu NÃO, aguardando validação humana
+      'validated_normal',      -- Chefe/OWNER validou como normal
+      'excluded_from_reference', -- excluída da referência (avaria ou validação)
+      'false_positive'         -- falso positivo confirmado
+    )),
   responded_at TIMESTAMPTZ,
   response_time_minutes INTEGER,
   reason VARCHAR(50),
   details TEXT,
+
+  -- Validação humana (só pra pending_analysis)
+  validated_by UUID REFERENCES profiles(id),
+  validated_at TIMESTAMPTZ,
+  validation_notes TEXT,
 
   -- Retomada
   resumed_at TIMESTAMPTZ,
