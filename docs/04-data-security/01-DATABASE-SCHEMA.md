@@ -476,12 +476,12 @@ CREATE TABLE piece_anomaly_config (
   factory_id UUID NOT NULL REFERENCES factories(id),
   piece_id UUID NOT NULL REFERENCES pieces(id),
 
-  min_ciclos INTEGER NOT NULL DEFAULT 5,
-  multiplicador_alerta DECIMAL(3,1) NOT NULL DEFAULT 2.0,
-  multiplicador_critico DECIMAL(3,1) NOT NULL DEFAULT 4.0,
-  minimo_absoluto_minutes INTEGER NOT NULL DEFAULT 10,
-  ignorar_parada_manual BOOLEAN NOT NULL DEFAULT true,
+  min_ciclos_aprendizado INTEGER NOT NULL DEFAULT 10,
+  tolerancia_minutos INTEGER NOT NULL DEFAULT 15,
+  percentil_inferior DECIMAL(3,1) NOT NULL DEFAULT 10.0,
+  percentil_superior DECIMAL(3,1) NOT NULL DEFAULT 90.0,
 
+  ativo BOOLEAN NOT NULL DEFAULT true,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
 
@@ -513,18 +513,25 @@ CREATE TABLE anomaly_alerts (
   operator_id UUID REFERENCES profiles(id),
   operator_matricula VARCHAR(10),
 
-  level VARCHAR(20) NOT NULL CHECK (level IN ('attention','alert','critical')),
+  -- Detecção
   last_piece_at TIMESTAMPTZ NOT NULL,
   detected_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   elapsed_minutes INTEGER NOT NULL,
-  average_minutes DECIMAL(5,2) NOT NULL,
-  threshold_minutes DECIMAL(5,2) NOT NULL,
+  normal_range_min DECIMAL(5,2) NOT NULL,
+  normal_range_max DECIMAL(5,2) NOT NULL,
+  threshold_minutes INTEGER NOT NULL,
 
-  status VARCHAR(20) NOT NULL DEFAULT 'active' CHECK (status IN ('active','resolved','escalated','false_positive')),
-  resolved_at TIMESTAMPTZ,
-  resolved_by UUID REFERENCES profiles(id),
-  resolution_type VARCHAR(50),
-  resolution_notes TEXT,
+  -- Resposta do operário
+  status VARCHAR(20) NOT NULL DEFAULT 'waiting_response' 
+    CHECK (status IN ('waiting_response','responded','resumed','false_positive')),
+  responded_at TIMESTAMPTZ,
+  response_time_minutes INTEGER,
+  reason VARCHAR(50),
+  details TEXT,
+
+  -- Retomada
+  resumed_at TIMESTAMPTZ,
+  total_downtime_minutes INTEGER,
 
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
