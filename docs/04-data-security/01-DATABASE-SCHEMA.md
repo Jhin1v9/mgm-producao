@@ -662,3 +662,189 @@ CREATE POLICY "admin_all" ON anomaly_alerts
 CREATE INDEX idx_anomaly_status ON anomaly_alerts(status, factory_id);
 CREATE INDEX idx_anomaly_detected ON anomaly_alerts(detected_at DESC);
 ```
+
+
+---
+
+## Produtos, Etapas e Componentes (Módulo de Falta de Material)
+
+> Ver `02-experience/11-FALTA-MATERIAL.md` pra fluxo completo.
+
+```sql
+-- ═══════════════════════════════════════════════════════════
+-- PRODUTOS (peças completas)
+-- ═══════════════════════════════════════════════════════════
+CREATE TABLE products (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  factory_id UUID NOT NULL REFERENCES factories(id),
+
+  name VARCHAR(100) NOT NULL,
+  description TEXT,
+  photo_url TEXT NOT NULL,
+  production_goal INTEGER,
+  deadline DATE,
+
+  is_active BOOLEAN NOT NULL DEFAULT true,
+  created_by UUID REFERENCES profiles(id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+  UNIQUE(factory_id, name)
+);
+
+-- ═══════════════════════════════════════════════════════════
+-- ETAPAS DE FABRICAÇÃO
+-- SEM robô (moldes mudam de máquina) — SEM mesa (contexto de operação)
+-- ═══════════════════════════════════════════════════════════
+CREATE TABLE product_stages (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  factory_id UUID NOT NULL REFERENCES factories(id),
+  product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+
+  stage_order INTEGER NOT NULL,
+  name VARCHAR(100) NOT NULL,
+  description TEXT NOT NULL,
+  photo_url TEXT NOT NULL,
+
+  is_active BOOLEAN NOT NULL DEFAULT true,
+  created_by UUID REFERENCES profiles(id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+  UNIQUE(product_id, stage_order),
+  UNIQUE(product_id, name)
+);
+
+-- ═══════════════════════════════════════════════════════════
+-- COMPONENTES (materiais individuais)
+-- ═══════════════════════════════════════════════════════════
+CREATE TABLE components (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  factory_id UUID NOT NULL REFERENCES factories(id),
+
+  name VARCHAR(100) NOT NULL,
+  photo_url TEXT NOT NULL,
+  position_hint VARCHAR(100),
+  internal_code VARCHAR(50),
+
+  is_active BOOLEAN NOT NULL DEFAULT true,
+  created_by UUID REFERENCES profiles(id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+  UNIQUE(factory_id, name)
+);
+
+-- ═══════════════════════════════════════════════════════════
+-- VÍNCULO N:N — ETAPA ↔ COMPONENTE
+-- ═══════════════════════════════════════════════════════════
+CREATE TABLE stage_components (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  factory_id UUID NOT NULL REFERENCES factories(id),
+  stage_id UUID NOT NULL REFERENCES product_stages(id) ON DELETE CASCADE,
+  component_id UUID NOT NULL REFERENCES components(id),
+
+  quantity_per_unit NUMERIC(10,2) NOT NULL DEFAULT 1,
+
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+  UNIQUE(stage_id, component_id)
+);
+
+-- ═══════════════════════════════════════════════════════════
+-- EVENTOS DE FALTA DE MATERIAL — ALERTAS PROGRESSIVOS
+-- Nível 1: running_low | Nível 2: urgent_restock | Nível 3: critical_stop
+-- Cada nível = evento independente + notificação própria
+-- ═══════════════════════════════════════════════════════════
+CREATE TYPE material_shortage_level AS ENUM (
+  'running_low',
+  'urgent_restock',
+  'critical_stop'
+);
+
+CREATE TABLE material_shortage_events (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  factory_id UUID NOT NULL REFERENCES factories(id),
+
+  robot_id UUID REFERENCES robots(id),
+  table_id UUID REFERENCES cells(id),
+  operator_id UUID NOT NULL REFERENCES profiles(id),
+
+  product_id UUID NOT NULL REFERENCES products(id),
+  stage_id UUID NOT NULL REFERENCES product_stages(id),
+  component_id UUID NOT NULL REFERENCES components(id),
+
+  level material_shortage_level NOT NULL,
+
+  event_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  photo_url TEXT,
+  notes TEXT,
+
+  acknowledged_by UUID REFERENCES profiles(id),
+  acknowledged_at TIMESTAMPTZ,
+
+  resolved_at TIMESTAMPTZ,
+  resolved_by UUID REFERENCES profiles(id),
+  resolution_notes TEXT,
+
+  resolution_minutes INTEGER GENERATED ALWAYS AS (
+    CASE WHEN resolved_at IS NOT NULL
+      THEN EXTRACT(EPOCH FROM (resolved_at - event_at)) / 60
+      ELSE NULL END
+  ) STORED,
+
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- RLS
+ALTER TABLE products ENABLE ROW LEVEL SECURITY;
+ALTER TABLE product_stages ENABLE ROW LEVEL SECURITY;
+ALTER TABLE components ENABLE ROW LEVEL SECURITY;
+ALTER TABLE stage_components ENABLE ROW LEVEL SECURITY;
+ALTER TABLE material_shortage_events ENABLE ROW LEVEL SECURITY;
+
+-- Leitura: todos os roles da fábrica
+CREATE POLICY "products_select" ON products
+  FOR SELECT USING (factory_id = get_user_factory());
+CREATE POLICY "stages_select" ON product_stages
+  FOR SELECT USING (factory_id = get_user_factory());
+CREATE POLICY "components_select" ON components
+  FOR SELECT USING (factory_id = get_user_factory());
+CREATE POLICY "stage_components_select" ON stage_components
+  FOR SELECT USING (factory_id = get_user_factory());
+
+-- Criação: qualquer um (decisão owner — operadores criam peças)
+CREATE POLICY "products_insert" ON products
+  FOR INSERT WITH CHECK (factory_id = get_user_factory());
+CREATE POLICY "stages_insert" ON product_stages
+  FOR INSERT WITH CHECK (factory_id = get_user_factory());
+CREATE POLICY "components_insert" ON components
+  FOR INSERT WITH CHECK (factory_id = get_user_factory());
+CREATE POLICY "stage_components_insert" ON stage_components
+  FOR INSERT WITH CHECK (factory_id = get_user_factory());
+
+-- Edição: qualquer um
+CREATE POLICY "products_update" ON products
+  FOR UPDATE USING (factory_id = get_user_factory());
+CREATE POLICY "stages_update" ON product_stages
+  FOR UPDATE USING (factory_id = get_user_factory());
+CREATE POLICY "components_update" ON components
+  FOR UPDATE USING (factory_id = get_user_factory());
+
+-- Eventos de falta: operador insere, todos leem
+CREATE POLICY "shortage_events_insert" ON material_shortage_events
+  FOR INSERT WITH CHECK (
+    auth.uid() = operator_id
+    AND factory_id = get_user_factory()
+  );
+CREATE POLICY "shortage_events_select" ON material_shortage_events
+  FOR SELECT USING (factory_id = get_user_factory());
+
+-- Índices
+CREATE INDEX idx_stages_product ON product_stages(product_id, stage_order);
+CREATE INDEX idx_stage_components_stage ON stage_components(stage_id);
+CREATE INDEX idx_stage_components_component ON stage_components(component_id);
+CREATE INDEX idx_shortage_events_component ON material_shortage_events(component_id, event_at DESC);
+CREATE INDEX idx_shortage_events_level ON material_shortage_events(level, event_at DESC);
+CREATE INDEX idx_shortage_events_date ON material_shortage_events(event_at DESC);
+```
