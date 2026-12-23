@@ -468,6 +468,104 @@ END $$;
 *Próximo documento: `02-AUTHENTICATION-SECURITY.md`*
 
 
+## piece_cycle_observations (ciclos observados)
+
+```sql
+CREATE TABLE piece_cycle_observations (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  factory_id UUID NOT NULL REFERENCES factories(id),
+
+  -- Contexto
+  robot_id UUID REFERENCES robots(id),
+  table_id UUID REFERENCES cells(id),
+  piece_id UUID REFERENCES pieces(id),
+  operator_id UUID REFERENCES profiles(id),
+  session_id UUID,
+  program_version_id UUID,
+
+  -- Tempos
+  production_start_at TIMESTAMPTZ,        -- quando a peça começou
+  production_end_at TIMESTAMPTZ,           -- quando a peça terminou
+  production_duration_seconds INTEGER,     -- duração da fabricação
+
+  interval_start_at TIMESTAMPTZ,           -- fim da peça anterior
+  interval_end_at TIMESTAMPTZ,             -- início desta peça
+  interval_duration_seconds INTEGER,       -- tempo entre peças (preparação)
+
+  -- Classificação
+  is_valid_for_baseline BOOLEAN NOT NULL DEFAULT true,  -- pode atualizar referência?
+  invalid_reason VARCHAR(50),              -- 'breakdown', 'intentional_stop', 'material_low', 'maintenance', 'incomplete'
+
+  -- Fonte
+  source VARCHAR(20) NOT NULL DEFAULT 'manual',  -- 'manual', 'automatic', 'system'
+
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+COMMENT ON TABLE piece_cycle_observations IS 'Cada ciclo observado — separa tempo de produção de tempo de espera entre peças';
+
+ALTER TABLE piece_cycle_observations ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "admin_observations" ON piece_cycle_observations
+  FOR SELECT USING (
+    get_user_role() IN ('OWNER','CHEFE_FABRICA','SUPERVISOR')
+    AND factory_id = get_user_factory()
+  );
+
+CREATE INDEX idx_observations_piece ON piece_cycle_observations(piece_id, robot_id, created_at DESC);
+```
+
+## anomaly_baselines (referências aprendidas)
+
+```sql
+CREATE TABLE anomaly_baselines (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  factory_id UUID NOT NULL REFERENCES factories(id),
+
+  -- Chave de contexto
+  robot_id UUID REFERENCES robots(id),
+  piece_id UUID REFERENCES pieces(id),
+  program_version_id UUID,
+  process_config_hash VARCHAR(64),         -- hash da configuração do processo
+
+  -- Referência calculada
+  baseline_type VARCHAR(20) NOT NULL DEFAULT 'provisional',  -- 'provisional', 'stabilized', 'adaptative'
+  median_seconds INTEGER NOT NULL,          -- mediana dos últimos N ciclos
+  min_seconds INTEGER NOT NULL,             -- menor tempo válido
+  max_seconds INTEGER NOT NULL,             -- maior tempo válido
+  std_dev_seconds DECIMAL(8,2),             -- desvio padrão
+  sample_size INTEGER NOT NULL,             -- quantos ciclos compõem a referência
+  confidence_level DECIMAL(3,2),            -- 0.00 a 1.00 — nível de confiança
+
+  -- Tolerância
+  tolerance_seconds INTEGER NOT NULL DEFAULT 900,  -- 15 min default
+
+  -- Controle de versão
+  version INTEGER NOT NULL DEFAULT 1,
+  previous_baseline_id UUID REFERENCES anomaly_baselines(id),
+  valid_from TIMESTAMPTZ NOT NULL DEFAULT now(),
+  valid_until TIMESTAMPTZ,
+
+  -- Metadados
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+  UNIQUE(factory_id, robot_id, piece_id, program_version_id, version)
+);
+
+COMMENT ON TABLE anomaly_baselines IS 'Referências de tempo aprendidas — com versionamento e nível de confiança';
+
+ALTER TABLE anomaly_baselines ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "admin_baselines" ON anomaly_baselines
+  FOR ALL USING (
+    get_user_role() IN ('OWNER','CHEFE_FABRICA')
+    AND factory_id = get_user_factory()
+  );
+
+CREATE INDEX idx_baselines_context ON anomaly_baselines(robot_id, piece_id, baseline_type);
+```
+
 ## piece_anomaly_config (configuração de anomalia por peça)
 
 ```sql
