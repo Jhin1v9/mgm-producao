@@ -1,8 +1,8 @@
 {
   "project": "tasukete-robots",
   "version": "1.0.0",
-  "generated_at": "2026-12-21",
-  "total_documents": 56,
+  "generated_at": "2026-12-23",
+  "total_documents": 79,
   "folders": {
     "00-foundation": {
       "description": "Fundação do projeto — visão, decisões, glossário",
@@ -409,16 +409,5 @@
       "options": "A agora (recomendada), B fase 2"
     }
   ],
-  "known_conflicts": [
-    {
-      "between": [
-        "01-product/04-USER-FLOWS.md",
-        "01-product/05-BUSINESS-RULES.md"
-      ],
-      "topic": "Modo parceiro conta no OEE da factory ou é excluído totalmente?",
-      "recommendation": "Conta na factory (BR-TURNO-003 prevalece)",
-      "status": "pending-owner",
-      "documented_in": "CONFLICTS-RESOLUTION.md"
-    }
-  ]
+  "known_conflicts": []
 }
