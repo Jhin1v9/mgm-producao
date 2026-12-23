@@ -124,6 +124,25 @@
 | FM-08 | Sem controle de estoque | App não conta materiais, não estima esgotamento, não alerta estoque baixo — só comunicação | ✅ |
 | FM-09 | Fotografia obrigatória | Toda peça, etapa e componente precisa de foto no cadastro | ✅ |
 
+## Fluxo de Etapas (novo 2026-12-23)
+
+> Ver `02-experience/12-FLUXO-ETAPAS.md` pra especificação completa.
+
+| ID | Feature | Descrição | Status |
+|---|---|---|---|
+| FE-01 | Quatro conceitos | Produto (definição) / Peça fabricável (contador) / Etapa (operação) / Relacionamento (composição) | ✅ |
+| FE-02 | Contadores independentes | Cada peça fabricável tem contador próprio, incrementado via trigger transacional | ✅ |
+| FE-03 | Composição N níveis | Produto final contém subconjuntos e componentes básicos; subconjunto contém outros subconjuntos | ✅ |
+| FE-04 | Quantidade por subconjunto | `quantity_needed` com CHECK > 0 — quantas unidades entram no produto | ✅ |
+| FE-05 | Sem sequência rígida | Operador fabrica o que quiser, quando quiser — app não bloqueia | ✅ |
+| FE-06 | Saldo informativo | Mostra subconjuntos sobrando mas não impede operação | ✅ |
+| FE-07 | Origem interna/externa | Uso de componente registrado separadamente com origem | ✅ |
+| FE-08 | Retrabalho | Defeito antes não conta; defeito depois não apaga; reparo não duplica; substituta conta | ✅ |
+| FE-09 | Prevenção de ciclos | Trigger com CTE recursiva + `pg_advisory_xact_lock` | ✅ |
+| FE-10 | FKs compostas | Integridade de fábrica garantida no banco em todas as tabelas | ✅ |
+| FE-11 | Privilégio mínimo | Só `update_piece_counter` é `SECURITY DEFINER`; validações são `SECURITY INVOKER` | ✅ |
+| FE-12 | system_user | Role `NOLOGIN`, proprietária de `piece_counters` e da função privilegiada | ✅ |
+
 ## Backend (Supabase)
 
 | # | Feature | Descrição | Prioridade |
@@ -161,6 +180,11 @@
 | BE-31 | components | Componentes com foto, posição e código interno opcional | ✅ |
 | BE-32 | stage_components | Vínculo N:N etapa ↔ componente | ✅ |
 | BE-33 | material_shortage_events | Eventos de falta com 3 níveis + timestamps de resolução | ✅ |
+| BE-34 | fabricable_pieces | Peças fabricáveis (subconjunto/produto_final/componente_basico) | ✅ |
+| BE-35 | product_composition | Composição N:N com FKs compostas + triggers de validação | ✅ |
+| BE-36 | piece_productions | Registro de produção (fonte de verdade) + FK composta | ✅ |
+| BE-37 | piece_counters | Cache do total produzido (atualizado via trigger) | ✅ |
+| BE-38 | product_component_usage | Uso de componentes com origem interna/externa + 3 FKs compostas | ✅ |
 
 ## Métricas de aceite por feature
 
