@@ -10,7 +10,7 @@
 
 | Fase | Estado | Descrição |
 |---|---|---|
-| **Preparação** | ✅ CONCLUÍDA | Documentação funcional + contrato de qualidade + arquitetura |
+| **Preparação** | ✅ CONCLUÍDA | Documentação funcional + contrato de qualidade + arquitetura + migração 0001 criada (não validada por execução) |
 | **Execução Swarm** | ⏳ AGUARDANDO | Implementação automatizada ponta a ponta |
 | **Validação** | ⏳ PENDENTE | 40 testes + testes E2E + aceite do owner |
 
@@ -108,6 +108,21 @@ FASE 8: Validação final (QA + Architect)
 ---
 
 ## 5. Regras de trabalho do Swarm
+
+### Autonomia vs Aprovação
+
+| Ação | Autonomia do Swarm | Aprovação humana |
+|---|---|---|
+| Desenvolver código | ✅ Total | — |
+| Criar branches | ✅ Total | — |
+| Rodar testes locais | ✅ Total | — |
+| Commitar em branch | ✅ Total | — |
+| Abrir PR | ✅ Total | — |
+| Merge em `main` | — | ✅ Architect |
+| Deploy staging | — | ✅ Architect |
+| Deploy produção | — | ✅ Owner |
+| Alterar regra industrial | — | ✅ Owner |
+| Alterar credencial | — | ✅ Owner |
 
 ### Git
 
@@ -216,10 +231,13 @@ Comece pela FASE 1:
 1. Leia docs/03-architecture/00-PROPOSTA-IMPLEMENTACAO.md
 2. Leia docs/04-data-security/01-DATABASE-SCHEMA.md
 3. Leia docs/02-experience/12-FLUXO-ETAPAS.md
-4. Implemente supabase/migrations/20231223140000_roles.sql
+4. AUDITE a migração existente: supabase/migrations/20231223140000_roles.sql
+   - Verifique se está completa e correta
+   - Corrija se necessário (não crie versão duplicada)
 5. Execute localmente: supabase db reset
-6. Rode os testes pgTAP: supabase test db
-7. Apresente evidências (output dos testes)
+6. Verifique: tabelas, funções, roles, políticas RLS criadas
+7. Rode os testes pgTAP: supabase test db
+8. Apresente evidências (output dos testes + \d+ das tabelas)
 
 Não avance pra Fase 2 sem aprovação do Architect.
 ```
