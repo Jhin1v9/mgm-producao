@@ -1,6 +1,6 @@
 # 12-FLUXO-ETAPAS.md — Gestão de Produção e Fluxo Entre Etapas
 
-> **Status:** DRAFT v3 — 3 correções técnicas aplicadas (ordem SQL, origem componente, conceitos), aguardando aprovação final
+> **Status:** DRAFT v4 — 5 correções técnicas aplicadas (CHECK, trigger validação, contador transacional, RLS contadores, tipos)
 > **Última atualização:** 2026-12-23
 > **Brainstorm owner:** 2026-12-23
 
@@ -212,6 +212,8 @@ CREATE TABLE fabricable_pieces (
   photo_url TEXT NOT NULL,
   piece_type VARCHAR(20) NOT NULL
     CHECK (piece_type IN ('subconjunto','produto_final')),
+  -- 'subconjunto' = peça intermediária (lateral, base)
+  -- 'produto_final' = topo da cadeia (contenedor)
 
   is_active BOOLEAN NOT NULL DEFAULT true,
   created_by UUID REFERENCES profiles(id),
@@ -231,7 +233,8 @@ CREATE TABLE product_composition (
   product_id UUID NOT NULL REFERENCES fabricable_pieces(id),
   component_piece_id UUID NOT NULL REFERENCES fabricable_pieces(id),
 
-  quantity_needed INTEGER NOT NULL DEFAULT 1,
+  quantity_needed INTEGER NOT NULL DEFAULT 1
+    CHECK (quantity_needed > 0),
 
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
 
@@ -369,6 +372,13 @@ CREATE POLICY "productions_select" ON piece_productions
 CREATE POLICY "counters_select" ON piece_counters
   FOR SELECT USING (factory_id = get_user_factory());
 
+-- Contadores atualizados só via trigger (sistema)
+CREATE POLICY "counters_no_direct_insert" ON piece_counters
+  FOR INSERT WITH CHECK (false);
+
+CREATE POLICY "counters_no_direct_update" ON piece_counters
+  FOR UPDATE USING (false);
+
 CREATE POLICY "component_usage_insert" ON product_component_usage
   FOR INSERT WITH CHECK (
     auth.uid() = operator_id
@@ -377,9 +387,70 @@ CREATE POLICY "component_usage_insert" ON product_component_usage
 CREATE POLICY "component_usage_select" ON product_component_usage
   FOR SELECT USING (factory_id = get_user_factory());
 
+-- ═══════════════════════════════════════════════════════════
+-- TRIGGER: Validar composição (mesma fábrica + tipos corretos)
+-- ═══════════════════════════════════════════════════════════
+CREATE OR REPLACE FUNCTION validate_composition()
+RETURNS TRIGGER AS $$
+DECLARE
+  product_factory UUID;
+  component_factory UUID;
+  product_type VARCHAR(20);
+  component_type VARCHAR(20);
+BEGIN
+  -- Mesma fábrica
+  SELECT factory_id, piece_type INTO product_factory, product_type
+  FROM fabricable_pieces WHERE id = NEW.product_id;
+
+  SELECT factory_id, piece_type INTO component_factory, component_type
+  FROM fabricable_pieces WHERE id = NEW.component_piece_id;
+
+  IF product_factory != NEW.factory_id OR component_factory != NEW.factory_id THEN
+    RAISE EXCEPTION 'Produto e componente devem pertencer à mesma fábrica';
+  END IF;
+
+  -- Tipos válidos
+  IF product_type != 'produto_final' THEN
+    RAISE EXCEPTION 'Apenas produtos finais podem ter composição';
+  END IF;
+
+  IF component_type != 'subconjunto' THEN
+    RAISE EXCEPTION 'Apenas subconjuntos podem compor um produto final';
+  END IF;
+
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER composition_validate
+  BEFORE INSERT OR UPDATE ON product_composition
+  FOR EACH ROW EXECUTE FUNCTION validate_composition();
+
 -- Índices
 CREATE INDEX idx_composition_product ON product_composition(product_id);
 CREATE INDEX idx_composition_component ON product_composition(component_piece_id);
+-- ═══════════════════════════════════════════════════════════
+-- TRIGGER: Atualizar contador transacionalmente
+-- Usa ON CONFLICT pra evitar dupla contagem em operações simultâneas
+-- ═══════════════════════════════════════════════════════════
+CREATE OR REPLACE FUNCTION update_piece_counter()
+RETURNS TRIGGER AS $$
+BEGIN
+  INSERT INTO piece_counters (factory_id, piece_id, total_produced, last_produced_at, updated_at)
+  VALUES (NEW.factory_id, NEW.piece_id, NEW.quantity, NEW.produced_at, now())
+  ON CONFLICT (factory_id, piece_id)
+  DO UPDATE SET
+    total_produced = piece_counters.total_produced + NEW.quantity,
+    last_produced_at = NEW.produced_at,
+    updated_at = now();
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER production_counter_update
+  AFTER INSERT ON piece_productions
+  FOR EACH ROW EXECUTE FUNCTION update_piece_counter();
+
 CREATE INDEX idx_productions_piece ON piece_productions(piece_id, produced_at DESC);
 CREATE INDEX idx_productions_operator ON piece_productions(operator_id, produced_at DESC);
 CREATE INDEX idx_component_usage_product ON product_component_usage(product_id, used_at DESC);
@@ -422,6 +493,10 @@ CREATE INDEX idx_component_usage_component ON product_component_usage(component_
 | 13 | Uso de componente em tabela separada (`product_component_usage`) | ✅ Corrigido |
 | 14 | Produto é definição; peça fabricável é registro com contador | ✅ Esclarecido |
 | 15 | Views com fuso horário da fábrica (`Europe/Madrid`) | ✅ Corrigido |
+| 16 | `CHECK (quantity_needed > 0)` na composição | ✅ Corrigido |
+| 17 | Trigger valida mesma fábrica + tipos (`produto_final` compõe, `subconjunto` é composto) | ✅ Corrigido |
+| 18 | Contador atualizado via trigger transacional (`ON CONFLICT`) | ✅ Corrigido |
+| 19 | RLS bloqueia INSERT/UPDATE direto em `piece_counters` | ✅ Corrigido |
 
 ---
 
