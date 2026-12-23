@@ -1,6 +1,6 @@
 # 12-FLUXO-ETAPAS.md — Gestão de Produção e Fluxo Entre Etapas
 
-> **Status:** DRAFT v8 — validate_composition SECURITY DEFINER + IS DISTINCT FROM + FK compostas + GRANT CREATE
+> **Status:** DRAFT v9 — privilégio mínimo (só contador é DEFINER) + FKs compostas em todas as tabelas
 > **Última atualização:** 2026-12-23
 > **Brainstorm owner:** 2026-12-23
 
@@ -257,7 +257,8 @@ CREATE TABLE piece_productions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   factory_id UUID NOT NULL REFERENCES factories(id),
 
-  piece_id UUID NOT NULL REFERENCES fabricable_pieces(id),
+  -- FK composta: garante que peça pertence à mesma fábrica
+  piece_id UUID NOT NULL,
   operator_id UUID NOT NULL REFERENCES profiles(id),
   robot_id UUID REFERENCES robots(id),
   table_id UUID REFERENCES cells(id),
@@ -268,7 +269,13 @@ CREATE TABLE piece_productions (
 
   notes TEXT,
 
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+  -- UNIQUE implícito no PRIMARY KEY, mas explícito pra FK composta
+  UNIQUE(factory_id, id),
+
+  FOREIGN KEY (factory_id, piece_id)
+    REFERENCES fabricable_pieces(factory_id, id)
 );
 
 -- ═══════════════════════════════════════════════════════════
@@ -325,12 +332,18 @@ CREATE TABLE product_component_usage (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   factory_id UUID NOT NULL REFERENCES factories(id),
 
-  -- O produto montado
-  product_id UUID NOT NULL REFERENCES fabricable_pieces(id),
-  production_id UUID NOT NULL REFERENCES piece_productions(id),
+  -- FKs compostas: garantem que tudo pertence à mesma fábrica
+  product_id UUID NOT NULL,
+  production_id UUID NOT NULL,
+  component_piece_id UUID NOT NULL,
 
-  -- O componente utilizado
-  component_piece_id UUID NOT NULL REFERENCES fabricable_pieces(id),
+  FOREIGN KEY (factory_id, product_id)
+    REFERENCES fabricable_pieces(factory_id, id),
+  FOREIGN KEY (factory_id, production_id)
+    REFERENCES piece_productions(factory_id, id),
+  FOREIGN KEY (factory_id, component_piece_id)
+    REFERENCES fabricable_pieces(factory_id, id),
+
   quantity_used INTEGER NOT NULL DEFAULT 1
     CHECK (quantity_used > 0),
 
@@ -400,9 +413,11 @@ CREATE POLICY "component_usage_select" ON product_component_usage
 -- ═══════════════════════════════════════════════════════════
 -- TRIGGER: Validar composição (mesma fábrica + tipos corretos)
 -- ═══════════════════════════════════════════════════════════
+-- SECURITY INVOKER (padrão): executa com privilégios do usuário
+-- RLS garante que só vê peças da própria fábrica
+-- FKs compostas garantem integridade de fábrica no banco
 CREATE OR REPLACE FUNCTION validate_composition()
 RETURNS TRIGGER
-SECURITY DEFINER
 SET search_path = pg_catalog, public
 AS $$
 DECLARE
@@ -411,7 +426,7 @@ DECLARE
   product_type VARCHAR(20);
   component_type VARCHAR(20);
 BEGIN
-  -- Mesma fábrica (SECURITY DEFINER: bypassa RLS, vê todas as peças)
+  -- Mesma fábrica (RLS do usuário já filtra pela fábrica correta)
   SELECT factory_id, piece_type INTO product_factory, product_type
   FROM public.fabricable_pieces WHERE id = NEW.product_id;
 
@@ -419,7 +434,6 @@ BEGIN
   FROM public.fabricable_pieces WHERE id = NEW.component_piece_id;
 
   -- IS DISTINCT FROM: trata NULL corretamente
-  -- Se RLS esconder a peça, factory_id será NULL e IS DISTINCT FROM retorna TRUE
   IF product_factory IS DISTINCT FROM NEW.factory_id
      OR component_factory IS DISTINCT FROM NEW.factory_id THEN
     RAISE EXCEPTION 'Produto e componente devem pertencer à mesma fábrica';
@@ -450,9 +464,11 @@ $$ LANGUAGE plpgsql;
 -- TRIGGER: Prevenir ciclos na composição (CTE recursiva)
 -- Impede: A → B → A (circular)
 -- ═══════════════════════════════════════════════════════════
+-- SECURITY INVOKER: executa com privilégios do usuário
+-- RLS garante que só vê composição da própria fábrica
+-- pg_advisory_xact_lock serializa alterações por fábrica
 CREATE OR REPLACE FUNCTION prevent_composition_cycles()
 RETURNS TRIGGER
-SECURITY DEFINER
 SET search_path = pg_catalog, public
 AS $$
 DECLARE
@@ -543,11 +559,11 @@ GRANT INSERT, UPDATE ON piece_counters TO system_user;
 -- 4. Garantir privilégio CREATE no schema (necessário pra receber funções)
 GRANT CREATE ON SCHEMA public TO system_user;
 
--- 5. Definir proprietário das funções (executar DEPOIS de criar as funções)
+-- 5. Definir proprietário SÓ da função que precisa de privilégio elevado
+-- As funções de validação usam SECURITY INVOKER (privilégio mínimo)
 ALTER FUNCTION update_piece_counter() OWNER TO system_user;
-ALTER FUNCTION validate_composition() OWNER TO system_user;
-ALTER FUNCTION validate_component_usage() OWNER TO system_user;
-ALTER FUNCTION prevent_composition_cycles() OWNER TO system_user;
+-- validate_composition, validate_component_usage, prevent_composition_cycles
+-- executam como SECURITY INVOKER (usuário comum) — sem OWNER especial
 
 -- 5. search_path restritivo: pg_catalog primeiro, depois public
 -- Referências qualificadas: public.piece_counters, public.piece_productions
@@ -564,9 +580,10 @@ CREATE INDEX idx_productions_operator ON piece_productions(operator_id, produced
 -- - Produção deve corresponder ao produto informado
 -- - Produto, produção e componente da mesma fábrica
 -- ═══════════════════════════════════════════════════════════
+-- SECURITY INVOKER: executa com privilégios do usuário
+-- RLS garante que só vê produções/componentes da própria fábrica
 CREATE OR REPLACE FUNCTION validate_component_usage()
 RETURNS TRIGGER
-SECURITY DEFINER
 SET search_path = pg_catalog, public
 AS $$
 DECLARE
@@ -675,6 +692,9 @@ CREATE INDEX idx_component_usage_component ON product_component_usage(component_
 | 32 | `validate_composition` com `SECURITY DEFINER` + `IS DISTINCT FROM` (trata NULL) | ✅ Corrigido |
 | 33 | `GRANT CREATE ON SCHEMA public` pra `system_user` | ✅ Corrigido |
 | 34 | Chaves estrangeiras compostas `(factory_id, id)` garantem correspondência | ✅ Corrigido |
+| 35 | Privilégio mínimo: só `update_piece_counter` é `SECURITY DEFINER` | ✅ Corrigido |
+| 36 | Validações usam `SECURITY INVOKER` (RLS do usuário) | ✅ Corrigido |
+| 37 | FKs compostas em `piece_productions` e `product_component_usage` | ✅ Corrigido |
 
 ---
 
