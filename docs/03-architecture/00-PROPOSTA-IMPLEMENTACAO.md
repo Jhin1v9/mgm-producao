@@ -127,52 +127,22 @@ Arquivos pra mover pra `tools/` ou deletar:
 
 ---
 
-## 7. Primeiro passo concreto
+## 7. Primeiro passo concreto — CORRIGIDO E IMPLEMENTADO
 
-Criar `supabase/migrations/0001_roles.sql` com:
+**Arquivo:** `supabase/migrations/20231223140000_roles.sql` ✅ Commitado
 
-```sql
--- 0001_roles.sql
--- Roles, factories, profiles, system_user
+Correções aplicadas conforme revisão:
 
--- Role do sistema (NOLOGIN, protegida)
-CREATE ROLE system_user WITH NOLOGIN NOINHERIT;
-
--- Tabela de fábricas (multi-tenant)
-CREATE TABLE factories (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  name VARCHAR(100) NOT NULL,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-
--- Perfis (extende auth.users do Supabase)
-CREATE TABLE profiles (
-  id UUID PRIMARY KEY REFERENCES auth.users(id),
-  factory_id UUID NOT NULL REFERENCES factories(id),
-  role VARCHAR(20) NOT NULL CHECK (role IN (
-    'OWNER', 'CHEFE_FABRICA', 'SUPERVISOR',
-    'SOLDADOR', 'OPERARIO', 'MANTIMENTO'
-  )),
-  matricula VARCHAR(20) UNIQUE NOT NULL,
-  full_name VARCHAR(100) NOT NULL,
-  pin_hash VARCHAR(255),              -- pra login matrícula+PIN
-  photo_url TEXT,
-  is_active BOOLEAN NOT NULL DEFAULT true,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-
--- RLS
-ALTER TABLE factories ENABLE ROW LEVEL SECURITY;
-ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "factories_select" ON factories
-  FOR SELECT USING (true);  -- todas as fábricas visíveis (login precisa)
-
-CREATE POLICY "profiles_select" ON profiles
-  FOR SELECT USING (
-    factory_id = (SELECT factory_id FROM profiles WHERE id = auth.uid())
-  );
-```
+| # | Problema | Correção aplicada |
+|---|---|---|
+| 1 | RLS recursiva em profiles | `factory_memberships` separada + funções `get_user_factories()` / `get_user_factory()` |
+| 2 | SELECT livre em factories | Sem política livre — acesso via `get_user_factories()` que filtra por membership |
+| 3 | pin_hash exposto | Tabela `profile_pins` separada, SEM política SELECT — só Edge Functions acessam |
+| 4 | system_user incompleta | Documentado padrão Supabase: `service_role` pra Edge Functions, policies controladas |
+| 5 | Nomes de migração | Padrão Supabase CLI: `20231223140000_roles.sql` (timestamp_nome) |
+| 6 | RLS só na migração final | RLS aplicada desde a criação de cada tabela |
+| 7 | Single-factory em profiles | `factory_memberships` N:N — usuário pode ter várias fábricas |
+| 8 | Limpeza sem inventário | Pendente — fazer inventário antes de mover/deletar |
 
 ---
 
