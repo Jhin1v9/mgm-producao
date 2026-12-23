@@ -165,7 +165,7 @@
 - [x] Raiz do docs/ (INDEX, DECISIONS-PENDING, CONFLICTS-RESOLUTION, GLOSSARY-ES, manifest)
 - [x] Raiz do repo (README, AGENTS, CONTRIBUTING, CHANGELOG, .env.example)
 
-**Total: 56 documentos + 5 arquivos de raiz + 5 arquivos de raiz do docs/ = 66 arquivos**
+**Total: 57 documentos + 5 arquivos de raiz + 5 arquivos de raiz do docs/ = 67 arquivos**
 
 ---
 
