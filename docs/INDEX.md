@@ -126,6 +126,7 @@
 | Doc | O que é | Quando ler |
 |---|---|---|
 | [MASTER-PROMPT](07-agent-swarm/MASTER-PROMPT.md) | Prompt mestre pro swarm | INICIAR O SWARM |
+| [AGENT-EXECUTION-PLAN](07-agent-swarm/AGENT-EXECUTION-PLAN.md) | **Manual de execução do Swarm** — contrato completo | **ANTES DE INICIAR O SWARM** |
 | [01-AGENT-SWARM-ARCHITECTURE](07-agent-swarm/01-AGENT-SWARM-ARCHITECTURE.md) | Os 8 agentes | Entrar no swarm |
 | [02-AGENT-RESPONSIBILITIES](07-agent-swarm/02-AGENT-RESPONSIBILITIES.md) | Checklists por agente | Executar tarefa |
 | [03-AI-DEVELOPMENT-RULES](07-agent-swarm/03-AI-DEVELOPMENT-RULES.md) | 10 regras de ouro | SEMPRE |
@@ -165,7 +166,7 @@
 - [x] Raiz do docs/ (INDEX, DECISIONS-PENDING, CONFLICTS-RESOLUTION, GLOSSARY-ES, manifest)
 - [x] Raiz do repo (README, AGENTS, CONTRIBUTING, CHANGELOG, .env.example)
 
-**Total: 57 documentos + 5 arquivos de raiz + 5 arquivos de raiz do docs/ = 67 arquivos**
+**Total: 58 documentos + 5 arquivos de raiz + 5 arquivos de raiz do docs/ = 68 arquivos**
 
 ---
 
