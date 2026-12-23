@@ -83,6 +83,11 @@
 | 5.6 | Resolver solicitação (timestamp + nota) | Operator Dev | 5.5 | Resolução registrada |
 | 5.7 | Notificações (push + feed Supervisor) | Integration | 5.5 | Notificações chegam |
 | 5.8 | Métricas de tempo (resposta/resolução/total) | Supervisor Dev | 5.6 | Métricas no dashboard |
+| 5.9 | Cálculo média móvel de ciclo por peça | Backend Dev | 2.2 | Média calculada |
+| 5.10 | Detecção automática de parada inusual | Backend Dev | 5.9 | Anomalia detectada |
+| 5.11 | Alertas ATENÇÃO/ALERTA/CRÍTICO | Operator Dev | 5.10 | Alertas disparam |
+| 5.12 | Tela de resposta do operário | Operator Dev | 5.11 | Operário responde |
+| 5.13 | Escalação automática pro mantimento | Integration | 5.11 | Escalação funciona |
 
 ### FASE 6 — Polish (Semana 7-8)
 
