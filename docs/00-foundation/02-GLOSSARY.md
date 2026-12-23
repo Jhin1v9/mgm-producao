@@ -26,6 +26,10 @@
 | **Mantimento** | Papel operacional — resolve problemas técnicos (máquina parada, material, etc.) | Manutenção, mecânico |
 | **Solicitação de mantimento** | Pedido de ajuda técnica feito pelo operário | Chamado, ticket |
 | **Rolê** | Turno/designação de trabalho (gíria brasileira) | Turno, shift |
+| **Tempo de ciclo** | Tempo entre produção de uma peça e a seguinte | Cycle time, takt time |
+| **Média móvel** | Média dos últimos N ciclos (janela deslizante) | Moving average |
+| **Parada inusual** | Tempo sem produzir acima do esperado pela média | Anomalia, parada anômala |
+| **Limiar de alerta** | Ponto onde o sistema dispara alerta de anomalia | Threshold, limite |
 | **Modo parceiro** | Fluxo de produção sem vínculo de turno (ver BR-TURNO-003) | Modo externo |
 | **Sync** | Sincronização de dados offline com Supabase | Sincronização |
 | **Sync ID** | UUID único por operação para idempotência | sync_id |
