@@ -744,8 +744,6 @@ CREATE TABLE stage_components (
   stage_id UUID NOT NULL REFERENCES product_stages(id) ON DELETE CASCADE,
   component_id UUID NOT NULL REFERENCES components(id),
 
-  quantity_per_unit NUMERIC(10,2) NOT NULL DEFAULT 1,
-
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
 
   UNIQUE(stage_id, component_id)
