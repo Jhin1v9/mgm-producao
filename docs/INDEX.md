@@ -75,6 +75,7 @@
 | [10-REVISAO-TECNICA-V2](02-experience/10-REVISAO-TECNICA-V2.md) | Revisão técnica sênior — estados, proteções, métricas | Validação da detecção |
 | [FLUXO-ANOMALIA](02-experience/FLUXO-ANOMALIA.md) | Fluxo confirmado SIM/NÃO + validação humana | Implementar detecção |
 | [11-FALTA-MATERIAL](02-experience/11-FALTA-MATERIAL.md) | Falta de material — identificação visual, biblioteca, fotos | Material acabou, componentes |
+| [12-FLUXO-ETAPAS](02-experience/12-FLUXO-ETAPAS.md) | Fluxo entre etapas — contadores independentes, composição, retrabalho | Produção entre etapas, subconjuntos |
 | [09-PROGRAM-INTELLIGENCE](02-experience/09-PROGRAM-INTELLIGENCE.md) | Editor FANUC + identificação de pontos + fotos | Program Intelligence, VS Code + Teach Pendant |
 | [10-LUNA-AI-SPEC](02-experience/10-LUNA-AI-SPEC.md) | **Especificação funcional completa** Luna AI + Owner Program Intelligence | **ESPECIFICAÇÃO OFICIAL** |
 
@@ -155,7 +156,7 @@
 
 - [x] Fundação (4 docs)
 - [x] Produto (6 docs)
-- [x] Experiência (12 docs — MANTIMENTO, DETECÇÃO ANOMALIA, REVISÃO TÉCNICA V2, FLUXO ANOMALIA, FALTA MATERIAL, LUNA AI)
+- [x] Experiência (13 docs — MANTIMENTO, DETECÇÃO ANOMALIA, REVISÃO TÉCNICA V2, FLUXO ANOMALIA, FALTA MATERIAL, FLUXO ETAPAS, LUNA AI)
 - [x] Arquitetura (6 docs)
 - [x] Dados/Segurança (7 docs)
 - [x] Operações (5 docs — incluindo FANUC-INTEGRATION)
@@ -164,7 +165,7 @@
 - [x] Raiz do docs/ (INDEX, DECISIONS-PENDING, CONFLICTS-RESOLUTION, GLOSSARY-ES, manifest)
 - [x] Raiz do repo (README, AGENTS, CONTRIBUTING, CHANGELOG, .env.example)
 
-**Total: 55 documentos + 5 arquivos de raiz + 5 arquivos de raiz do docs/ = 65 arquivos**
+**Total: 56 documentos + 5 arquivos de raiz + 5 arquivos de raiz do docs/ = 66 arquivos**
 
 ---
 
