@@ -2,200 +2,204 @@
 
 > **Status:** DRAFT — aguardando aprovação do owner
 > **Última atualização:** 2026-12-23
-> **Brainstorm owner:** 2026-12-23
+> **Brainstorm owner:** 2026-12-23 (refinamento da lógica)
 
 ---
 
 ## O que é
 
-O sistema aprende o **tempo médio de ciclo** de cada peça automaticamente. Quando o tempo desde a última peça produzida passa do esperado, dispara um alerta de **parada inusual** — sem ninguém apertar botão nenhum.
+O sistema aprende o **tempo padrão de ciclo** de cada peça a partir das primeiras produções. Quando o operário passa **15 minutos sem registrar uma peça**, o sistema detecta uma **parada sem explicação** e exige que o operário justifique — registrando quem respondeu, quando respondeu e quanto tempo levou pra voltar a produzir.
 
 ---
 
-## Como funciona
-
-### 1. Coleta de tempos de ciclo
-
-Cada vez que uma peça é registrada (`+1 BOA`), o sistema calcula:
-
-```
-tempo_ciclo = timestamp_atual - timestamp_ultima_peca
-```
-
-Exemplo de dados coletados:
-
-| Peça | Tempo de ciclo |
-|---|---|
-| ALSINA #1 | 2 min |
-| ALSINA #2 | 23 min |
-| ALSINA #3 | 44 min |
-| ALSINA #4 | 52 min |
-| ALSINA #5 | 63 min |
-| ALSINA #6 | 3 min |
-
-### 2. Cálculo da média móvel
-
-O sistema usa **média móvel adaptativa** — não uma média fixa:
-
-```typescript
-// Janela deslizante dos últimos N ciclos (padrão: 10)
-const ciclosRecentes = [2, 23, 44, 52, 63, 3, ...]  // últimos 10
-
-// Remove outliers (ciclos muito fora do padrão)
-const ciclosFiltrados = removeOutliers(ciclosRecentes)
-
-// Média móvel
-const mediaCiclo = calcularMedia(ciclosFiltrados)  // ex: 8 min
-
-// Desvio padrão
-const desvioPadrao = calcularDesvio(ciclosFiltrados)  // ex: 3 min
-
-// Limiar de alerta = média + 2 desvios (ou mínimo configurado)
-const limiarAlerta = Math.max(
-  mediaCiclo + 2 * desvioPadrao,   // estatístico
-  mediaCiclo * 2,                   // nunca menos que 2x a média
-  minimoAbsoluto                    // nunca menos que X min (config)
-)
-```
-
-### 3. Detecção de anomalia
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│  Última peça: 14:32                                        │
-│  Agora: 14:53                                              │
-│  Tempo sem produzir: 21 minutos                            │
-│                                                            │
-│  Média móvel da peça ALSINA: 8 min                        │
-│  Limiar de alerta: 16 min (média × 2)                     │
-│                                                            │
-│  21 min > 16 min → ⚠️ PARADA INUSUAL DETECTADA            │
-└─────────────────────────────────────────────────────────────┘
-```
-
-### 4. Níveis de alerta
-
-| Nível | Condição | Cor | Ação |
-|---|---|---|---|
-| **ATENÇÃO** | 2x média | Amarelo | Notifica operário: "Tá tudo bem aí?" |
-| **ALERTA** | 3x média | Laranja | Notifica operário + mostra no Supervisor |
-| **CRÍTICO** | 4x média ou 30+ min | Vermelho | Notifica Chefe de Fábrica + Supervisor |
-
----
-
-## Configuração por peça
-
-Cada peça pode ter sua configuração:
-
-| Config | Default | Descrição |
-|---|---|---|
-| `min_ciclos` | 5 | Mínimo de ciclos pra começar a detectar |
-| `multiplicador_alerta` | 2 | Vezes a média pra ATENÇÃO |
-| `multiplicador_critico` | 4 | Vezes a média pra CRÍTICO |
-| `minimo_absoluto` | 10 min | Nunca alerta antes disso |
-| `ignorar_parada_manual` | true | Se operário parou a mesa, não alerta |
-
----
-
-## Fluxo completo
+## Lógica do owner (refinada)
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│  1. OPERÁRIO REGISTRA PEÇA                                     │
-│     "+1 BOA" → timestamp salvo                                 │
-│     ↓                                                          │
-│  2. SISTEMA CALCULA TEMPO DE CICLO                             │
-│     tempo = agora - última peça                                │
-│     ↓                                                          │
-│  3. ATUALIZA MÉDIA MÓVEL                                       │
-│     adiciona à janela dos últimos 10 ciclos                    │
-│     recalcula média e desvio                                   │
-│     ↓                                                          │
-│  4. MONITORAÇÃO CONTÍNUA (a cada 30s)                          │
-│     tempo_sem_produzir = agora - última peça                   │
-│     ↓                                                          │
-│  5. DETECTA ANOMALIA                                           │
-│     se tempo_sem_produzir > limiar                             │
-│     ↓                                                          │
-│  6. DISPARA ALERTA                                             │
-│     ATENÇÃO → push pro operário                               │
-│     ALERTA → push operário + feed Supervisor                  │
-│     CRÍTICO → push Chefe de Fábrica + Supervisor              │
-│     ↓                                                          │
-│  7. RESOLUÇÃO                                                  │
-│     operário registra peça → alerta cancelado                 │
-│     ou operário marca "Parada intencional" → alerta cancelado │
-│     ou tempo expira → escala pro Chefe                        │
+│  EXEMPLO PRÁTICO — ALSINA                                      │
+│                                                                 │
+│  Peças produzidas: 10                                          │
+│  Tempos de ciclo: 2, 3, 4, 2, 5, 3, 2, 4, 3, 2 min           │
+│  Tempo padrão aprendido: 2-5 minutos (faixa normal)            │
+│                                                                 │
+│  Última peça: 14:32                                            │
+│  Agora: 14:47 (15 min depois)                                  │
+│                                                                 │
+│  15 min > tempo padrão (5 min) + tolerância (10 min)          │
+│  → PARADA SEM EXPLICAÇÃO DETECTADA                            │
+│                                                                 │
+│  Sistema: "Máquina parada há mais de 15 minutos.              │
+│           Aconteceu alguma coisa?"                            │
+│                                                                 │
+│  Operário escolhe:                                             │
+│  - "Gen quebrou" → registra motivo                           │
+│  - "Esqueci de marcar" → corrige, volta ao normal            │
+│  - "Parada intencional" → explica                            │
+│                                                                 │
+│  Tudo registrado: quem respondeu, quando, quanto tempo       │
+│  até voltar a produzir.                                        │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## Telas
+## Como funciona
 
-### Operário — Alerta ATENÇÃO
+### 1. Aprendizado do tempo padrão
+
+Após as **primeiras 10 peças** de cada combinação (peça + mesa + operário), o sistema estabelece a faixa normal:
+
+```typescript
+// Após 10 ciclos registrados
+const ciclos = [2, 3, 4, 2, 5, 3, 2, 4, 3, 2]  // minutos
+
+// Remove outliers (valores muito fora)
+const ciclosLimpes = removerOutliers(ciclos)
+
+// Tempo padrão = faixa entre percentil 10 e 90
+const tempoMin = percentil(ciclosLimpes, 10)   // ex: 2 min
+const tempoMax = percentil(ciclosLimpes, 90)     // ex: 5 min
+
+// Tolerância fixa de 15 minutos (configurável)
+const TOLERANCIA_PADRAO = 15  // minutos
+
+// Limiar de alerta = tempoMax + tolerância
+const limiarAlerta = tempoMax + TOLERANCIA_PADRAO  // ex: 5 + 15 = 20 min
+```
+
+### 2. Detecção de parada sem explicação
+
+A cada 30 segundos, o sistema verifica:
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│  Mesa 01 · ALSINA · Léo                                    │
+│                                                             │
+│  Última peça registrada: 14:32                             │
+│  Agora: 14:53                                               │
+│  Tempo sem produzir: 21 minutos                            │
+│                                                             │
+│  Tempo padrão da peça: 2-5 minutos                        │
+│  Tolerância: 15 minutos                                    │
+│  Limiar: 5 + 15 = 20 minutos                               │
+│                                                             │
+│  21 min > 20 min → ⚠️ PARADA SEM EXPLICAÇÃO               │
+└─────────────────────────────────────────────────────────────┘
+```
+
+### 3. Fluxo de resposta do operário
+
+Quando detectado, o **próprio app do operário** exibe um painel:
 
 ```
 ┌─────────────────────────┐
-│  ⚠️ TÁ TUDO BEM?        │
+│  ⚠️ MÁQUINA PARADA      │
 ├─────────────────────────┤
 │                         │
 │  Mesa 01 · ALSINA       │
 │                         │
-│  Última peça: 14:32     │
-│  Agora: 14:53           │
-│  Sem produzir: 21 min   │
+│  Parada há: 21 minutos  │
+│  Tempo normal: 2-5 min  │
 │                         │
-│  Média normal: 8 min    │
+│  Aconteceu alguma       │
+│  coisa?                 │
 │                         │
-│  [✅ TÔ PRODUZINDO]     │
-│  [🆘 PRECISO DE AJUDA]  │
-│  [⏸ PARADA INTENCIONAL] │
+│  ┌───────────────────┐  │
+│  │ 🔧 Gen quebrou    │  │
+│  └───────────────────┘  │
+│  ┌───────────────────┐  │
+│  │ 📦 Material acab. │  │
+│  └───────────────────┘  │
+│  ┌───────────────────┐  │
+│  │ 🔄 Troca de peça  │  │
+│  └───────────────────┘  │
+│  ┌───────────────────┐  │
+│  │ ⏸ Parada intenc.  │  │
+│  └───────────────────┘  │
+│  ┌───────────────────┐  │
+│  │ 📝 Outro          │  │
+│  └───────────────────┘  │
 │                         │
-└─────────────────────────┘
-```
-
-### Operário — Alerta CRÍTICO
-
-```
-┌─────────────────────────┐
-│  🔴 PARADA LONGA        │
-├─────────────────────────┤
+│  Detalhes (opcional):    │
+│  ┌───────────────────┐  │
+│  │                   │  │
+│  └───────────────────┘  │
 │                         │
-│  Mesa 01 · ALSINA       │
-│                         │
-│  Sem produzir: 35 min   │
-│  Média normal: 8 min    │
-│                         │
-│  Chefe de Fábrica       │
-│  foi notificado.        │
-│                         │
-│  [✅ VOLTEI A PRODUZIR] │
-│  [🆘 PRECISO DE AJUDA]  │
+│  [CONFIRMAR]            │
 │                         │
 └─────────────────────────┘
 ```
 
-### Supervisor — Feed de anomalias
+### 4. O que é registrado
+
+| Campo | Exemplo | Automático? |
+|---|---|---|
+| `operator_id` | Léo (0801) | ✅ |
+| `table_id` | Mesa 01 | ✅ |
+| `piece_id` | ALSINA | ✅ |
+| `last_piece_at` | 14:32 | ✅ |
+| `detected_at` | 14:53 | ✅ |
+| `elapsed_minutes` | 21 | ✅ |
+| `responded_at` | 14:55 | ✅ (quando operário confirma) |
+| `response_time_minutes` | 2 | ✅ (calculado) |
+| `reason` | gen_broken | ✅ (escolha do operário) |
+| `details` | "Gen da posição 3 quebrou, troquei" | 👤 (opcional) |
+| `resumed_at` | 15:10 | ✅ (quando volta a produzir) |
+| `total_downtime_minutes` | 38 | ✅ (14:32 → 15:10) |
+
+### 5. Notificações simultâneas
+
+Quando a parada é detectada (antes do operário responder):
+
+| Quem | O que recebe |
+|---|---|
+| **Operário** | Painel no app: "Máquina parada há X min. Aconteceu alguma coisa?" |
+| **Chefe de Fábrica** | Push: "Mesa 01 · ALSINA · parada há 15+ min sem explicação" |
+| **Owner** | Push: "Mesa 01 · ALSINA · Léo · parada anômala detectada" |
+
+Quando o operário responde:
+
+| Quem | O que recebe |
+|---|---|
+| **Chefe de Fábrica** | Feed: "Léo respondeu: Gen quebrou · Mesa 01 · 14:55" |
+| **Owner** | Feed: "Parada explicada · Mesa 01 · motivo: gen quebrou" |
+
+Quando volta a produzir:
+
+| Quem | O que recebe |
+|---|---|
+| **Chefe de Fábrica** | Feed: "Mesa 01 voltou a produzir · downtime total: 38 min" |
+| **Owner** | Feed: "Parada resolvida · Mesa 01 · 38 min total" |
+
+---
+
+## Painel do Supervisor (Chefe + Owner)
 
 ```
 ┌─────────────────────────────────────────────────────────┐
-│  ⚠️ PARADAS INUSUAIS                                    │
+│  ⚠️ PARADAS SEM EXPLICAÇÃO — HOJE                       │
 ├─────────────────────────────────────────────────────────┤
 │                                                         │
-│  🔴 Mesa 01 · ALSINA · Léo                             │
-│     35 min sem produzir (média: 8 min)                   │
-│     Desde: 14:32                                       │
-│     [VER] [MARCAR RESOLVIDO]                           │
+│  🔴 Mesa 01 · ALSINA · Léo          [AGUARDANDO]      │
+│     Detectada: 14:53 (21 min sem peça)                  │
+│     Tempo normal: 2-5 min                               │
+│     [VER DETALHES] [LIGAR PRO OPERÁRIO]               │
 │                                                         │
-│  🟡 Mesa 03 · CONTENEDOR · Carlos                        │
-│     18 min sem produzir (média: 6 min)                   │
-│     Desde: 14:15                                       │
-│     [VER] [MARCAR RESOLVIDO]                           │
+│  🟡 Mesa 03 · CONTENEDOR · Carlos     [RESPONDIDA]      │
+│     Detectada: 13:15                                    │
+│     Resposta: 13:18 (3 min) — "Material acabando"       │
+│     Voltou: 13:35 (downtime total: 20 min)              │
 │                                                         │
-│  ✅ Mesa 02 · PORTON · Felipe                           │
-│     Resolvido às 14:20 (era 14:05 — 15 min)             │
-│     Motivo: Troca de utillaje                          │
+│  ✅ Mesa 02 · PORTON · Felipe       [RESOLVIDA]         │
+│     Detectada: 11:02                                    │
+│     Resposta: 11:05 (3 min) — "Gen quebrou"             │
+│     Voltou: 11:22 (downtime total: 20 min)              │
+│                                                         │
+│  ─────────────────────────────────────────────────────  │
+│  Resumo do dia: 3 paradas anômalas detectadas           │
+│  Tempo médio de resposta: 3 min                         │
+│  Tempo médio de downtime: 26 min                        │
+│  Motivo mais comum: Gen quebrou (2x)                    │
 │                                                         │
 └─────────────────────────────────────────────────────────┘
 ```
@@ -211,19 +215,19 @@ CREATE TABLE piece_anomaly_config (
   factory_id UUID NOT NULL REFERENCES factories(id),
   piece_id UUID NOT NULL REFERENCES pieces(id),
 
-  min_ciclos INTEGER NOT NULL DEFAULT 5,
-  multiplicador_alerta DECIMAL(3,1) NOT NULL DEFAULT 2.0,
-  multiplicador_critico DECIMAL(3,1) NOT NULL DEFAULT 4.0,
-  minimo_absoluto_minutes INTEGER NOT NULL DEFAULT 10,
-  ignorar_parada_manual BOOLEAN NOT NULL DEFAULT true,
+  min_ciclos_aprendizado INTEGER NOT NULL DEFAULT 10,  -- ciclos pra aprender
+  tolerancia_minutos INTEGER NOT NULL DEFAULT 15,        -- tolerância fixa
+  percentil_inferior DECIMAL(3,1) NOT NULL DEFAULT 10.0, -- percentil 10
+  percentil_superior DECIMAL(3,1) NOT NULL DEFAULT 90.0, -- percentil 90
 
+  ativo BOOLEAN NOT NULL DEFAULT true,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
 
   UNIQUE(factory_id, piece_id)
 );
 
--- Alertas de anomalia disparados
+-- Registro de paradas anômalas
 CREATE TABLE anomaly_alerts (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   factory_id UUID NOT NULL REFERENCES factories(id),
@@ -237,20 +241,26 @@ CREATE TABLE anomaly_alerts (
   operator_matricula VARCHAR(10),
 
   -- Detecção
-  level VARCHAR(20) NOT NULL CHECK (level IN ('attention','alert','critical')),
   last_piece_at TIMESTAMPTZ NOT NULL,
   detected_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   elapsed_minutes INTEGER NOT NULL,
-  average_minutes DECIMAL(5,2) NOT NULL,
-  threshold_minutes DECIMAL(5,2) NOT NULL,
+  normal_range_min DECIMAL(5,2) NOT NULL,   -- ex: 2.0
+  normal_range_max DECIMAL(5,2) NOT NULL,   -- ex: 5.0
+  threshold_minutes INTEGER NOT NULL,        -- ex: 20
 
-  -- Resolução
-  status VARCHAR(20) NOT NULL DEFAULT 'active' CHECK (status IN ('active','resolved','escalated','false_positive')),
-  resolved_at TIMESTAMPTZ,
-  resolved_by UUID REFERENCES profiles(id),
-  resolution_type VARCHAR(50),  -- 'resumed_production', 'intentional_stop', 'help_requested', 'manual_override'
-  resolution_notes TEXT,
+  -- Resposta do operário
+  status VARCHAR(20) NOT NULL DEFAULT 'waiting_response' 
+    CHECK (status IN ('waiting_response', 'responded', 'resumed', 'false_positive')),
+  responded_at TIMESTAMPTZ,
+  response_time_minutes INTEGER,              -- responded_at - detected_at
+  reason VARCHAR(50),                          -- 'gen_broken', 'material_low', 'piece_change', 'intentional', 'other'
+  details TEXT,
 
+  -- Retomada
+  resumed_at TIMESTAMPTZ,
+  total_downtime_minutes INTEGER,             -- resumed_at - last_piece_at
+
+  -- Métricas
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -266,6 +276,11 @@ CREATE POLICY "admin_all" ON anomaly_alerts
     get_user_role() IN ('OWNER','CHEFE_FABRICA','SUPERVISOR')
     AND factory_id = get_user_factory()
   );
+
+-- Índices
+CREATE INDEX idx_anomaly_status ON anomaly_alerts(status, factory_id);
+CREATE INDEX idx_anomaly_detected ON anomaly_alerts(detected_at DESC);
+CREATE INDEX idx_anomaly_table ON anomaly_alerts(table_id, detected_at DESC);
 ```
 
 ---
@@ -274,41 +289,53 @@ CREATE POLICY "admin_all" ON anomaly_alerts
 
 | Métrica | Cálculo | Uso |
 |---|---|---|
-| Tempo médio de ciclo por peça | Média móvel dos últimos N ciclos | Baseline pra detecção |
-| Tempo médio de ciclo por operário | Média por operário | Comparar eficiência |
-| Tempo médio de ciclo por mesa | Média por mesa | Identificar gargalos |
-| Nº de anomalias por dia | Count de alerts | Detectar padrões |
-| Tempo médio de resolução | resolved_at - detected_at | Medir agilidade |
-| Falsos positivos | Count where resolution_type = 'false_positive' | Ajustar sensibilidade |
+| Tempo padrão de ciclo | Percentil 10-90 dos últimos N ciclos | Baseline |
+| Tempo médio de resposta | responded_at - detected_at | Agilidade do operário |
+| Tempo médio de downtime | resumed_at - last_piece_at | Impacto real |
+| Motivos mais comuns | Count group by reason | Padrões de problema |
+| Paradas por dia | Count por data | Frequência |
+| Falsos positivos | Count where status = 'false_positive' | Ajustar sensibilidade |
+| Peças com mais anomalias | Count group by piece_id | Problemas estruturais |
 
 ---
 
 ## Integração com Modo Rolê Mantimento
 
-Quando um alerta CRÍTICO dispara:
+Quando o operário responde **"Gen quebrou"** ou **"Material acabando"**:
 
 ```
-1. Sistema detecta: 30+ min sem produzir
-2. Dispara alerta CRÍTICO pro operário
-3. Se operário não responde em 5 min:
-   → Cria solicitação de mantimento AUTOMÁTICA
-   → Notifica Chefe de Fábrica
-   → Mantimento recebe na fila
+1. Sistema registra a resposta
+2. PERGUNTA: "Quer chamar o mantimento?"
+3. Se sim → cria solicitação de mantimento automática
+4. Mantimento recebe na fila
+5. Fluxo normal de aceite/resolução
 ```
 
-Ou seja: a detecção de anomalia pode **acionar o mantimento sozinha** quando ninguém responde.
+Ou seja: a detecção de anomalia **alimenta o modo mantimento** quando o problema é técnico.
+
+---
+
+## Configuração
+
+| Parâmetro | Default | Descrição |
+|---|---|---|
+| `min_ciclos_aprendizado` | 10 | Peças pra aprender o tempo padrão |
+| `tolerancia_minutos` | 15 | Tolerância fixa sobre o tempo máximo |
+| `percentil_inferior` | 10 | Percentil inferior da faixa normal |
+| `percentil_superior` | 90 | Percentil superior da faixa normal |
+| `check_interval_seconds` | 30 | Intervalo de verificação |
 
 ---
 
 ## Decisões pendentes
 
-| # | Decisão | Opções |
+| # | Decisão | Padrão proposto |
 |---|---|---|
-| 1 | Janela de média móvel | 5, 10, ou 20 ciclos? |
-| 2 | Mínimo de ciclos antes de detectar | 3, 5, ou 10? |
-| 3 | Multiplicador de alerta | 2x, 2.5x, ou 3x a média? |
-| 4 | Tempo de escalação | 5, 10, ou 15 min sem resposta? |
-| 5 | Pode desativar por peça? | Algumas peças têm ciclo muito variável |
+| 1 | Mínimo de peças pra aprender | 10 |
+| 2 | Tolerância fixa | 15 min |
+| 3 | Intervalo de verificação | 30 segundos |
+| 4 | Pode desativar por peça? | Sim (peças com ciclo muito variável) |
+| 5 | Escalação automática? | Se não responder em 5 min, notifica Chefe de novo |
 
 ---
 
