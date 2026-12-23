@@ -36,4 +36,3 @@ Modo parceiro **CONTA no OEE da factory** (BR-TURNO-003 prevalece), mas não apa
 | Data | Conflito | Resolução |
 |---|---|---|
 | 2026-12-22 | Modo parceiro no OEE | Conta na factory (BR-TURNO-003), não no ranking por turno |
-| — | — | Nenhum resolvido ainda |
