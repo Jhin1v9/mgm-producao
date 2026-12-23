@@ -28,6 +28,8 @@
 | OP-12 | Notificações push | "Sincronizado!", "Parada longa detectada" | 🔶 |
 | OP-13 | Pedir ajuda / Máquina parada | Botão de emergência, tela de solicitação com tipo + detalhes | ✅ |
 | OP-14 | Acompanhar solicitação | Ver status: pendente → aceito → resolvido | ✅ |
+| OP-15 | Detecção parada inusual | Alerta automático quando tempo sem produzir > média | ✅ |
+| OP-16 | Responder alerta anomalia | "Tô produzindo" / "Preciso de ajuda" / "Parada intencional" | ✅ |
 
 ## Admin (Desktop Web)
 
