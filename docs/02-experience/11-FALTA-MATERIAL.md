@@ -1,6 +1,6 @@
 # 11-FALTA-MATERIAL.md — Controle de Falta de Materiais + Estrutura de Produto
 
-> **Status:** DRAFT v2 — aguardando aprovação do owner
+> **Status:** ✅ CONFIRMADO — todas as decisões do owner fechadas
 > **Última atualização:** 2026-12-23
 > **Brainstorm owner:** 2026-12-23 (v1 + refinamentos v2)
 
@@ -637,11 +637,17 @@ CREATE INDEX idx_shortage_events_date ON material_shortage_events(event_at DESC)
 
 > Toda peça, etapa e componente **precisa de foto** no cadastro. Sem foto, não salva. A identificação visual é a base do módulo — sem ela, o operador não consegue escolher rápido na biblioteca.
 
-## 14. Decisões pendentes
+## 14. Decisões do owner (código interno)
 
-| # | Decisão | Pergunta |
+| # | Decisão | Status |
 |---|---|---|
-| 1 | Código interno | Existe na fábrica? É usado? Se sim, obrigatório no cadastro? |
+| 9 | **Código interno opcional** — campo livre, sem validação, sem obrigatoriedade | ✅ Confirmado |
+
+> Se o operador souber o código, preenche. Se não souber, deixa vazio. O app não valida nem sugere nada — é só um campo de texto opcional.
+
+---
+
+**Módulo de Falta de Material — TODAS as decisões fechadas ✅**
 
 ---
 
