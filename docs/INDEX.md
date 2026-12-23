@@ -70,6 +70,11 @@
 | [05-OPERATOR-MESAS](02-experience/05-OPERATOR-MESAS.md) | Interface por mesa + defeitos | Multi-mesa, peça boa/ruim |
 | [06-SOLDADOR-APP](02-experience/06-SOLDADOR-APP.md) | App completo do soldador | Soldador, utillajes, biblioteca |
 | [07-CHEFE-DE-FABRICA-APP](02-experience/07-CHEFE-DE-FABRICA-APP.md) | App completo do chefe de fábrica | chefe de fábrica, pedidos, prioridades |
+| [08-MANTIMENTO](02-experience/08-MANTIMENTO.md) | Modo Rolê Mantimento — solicitação, aceite, resolução | Máquina parada, pedido de ajuda |
+| [09-DETECCAO-ANOMALIA](02-experience/09-DETECCAO-ANOMALIA.md) | Detecção de parada inusual — aprendizado adaptativo | Alertas de parada, referência móvel |
+| [10-REVISAO-TECNICA-V2](02-experience/10-REVISAO-TECNICA-V2.md) | Revisão técnica sênior — estados, proteções, métricas | Validação da detecção |
+| [FLUXO-ANOMALIA](02-experience/FLUXO-ANOMALIA.md) | Fluxo confirmado SIM/NÃO + validação humana | Implementar detecção |
+| [11-FALTA-MATERIAL](02-experience/11-FALTA-MATERIAL.md) | Falta de material — identificação visual, biblioteca, fotos | Material acabou, componentes |
 | [09-PROGRAM-INTELLIGENCE](02-experience/09-PROGRAM-INTELLIGENCE.md) | Editor FANUC + identificação de pontos + fotos | Program Intelligence, VS Code + Teach Pendant |
 | [10-LUNA-AI-SPEC](02-experience/10-LUNA-AI-SPEC.md) | **Especificação funcional completa** Luna AI + Owner Program Intelligence | **ESPECIFICAÇÃO OFICIAL** |
 
@@ -150,7 +155,7 @@
 
 - [x] Fundação (4 docs)
 - [x] Produto (6 docs)
-- [x] Experiência (7 docs — OPERATOR-MESAS, SOLDADOR-APP, CHEFE_FABRICA-APP)
+- [x] Experiência (12 docs — MANTIMENTO, DETECÇÃO ANOMALIA, REVISÃO TÉCNICA V2, FLUXO ANOMALIA, FALTA MATERIAL, LUNA AI)
 - [x] Arquitetura (6 docs)
 - [x] Dados/Segurança (7 docs)
 - [x] Operações (5 docs — incluindo FANUC-INTEGRATION)
@@ -159,7 +164,7 @@
 - [x] Raiz do docs/ (INDEX, DECISIONS-PENDING, CONFLICTS-RESOLUTION, GLOSSARY-ES, manifest)
 - [x] Raiz do repo (README, AGENTS, CONTRIBUTING, CHANGELOG, .env.example)
 
-**Total: 50 documentos + 5 arquivos de raiz + 5 arquivos de raiz do docs/ = 60 arquivos**
+**Total: 55 documentos + 5 arquivos de raiz + 5 arquivos de raiz do docs/ = 65 arquivos**
 
 ---
 
