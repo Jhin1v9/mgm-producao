@@ -1,6 +1,6 @@
 # 12-FLUXO-ETAPAS.md — Gestão de Produção e Fluxo Entre Etapas
 
-> **Status:** DRAFT v9 — privilégio mínimo (só contador é DEFINER) + FKs compostas em todas as tabelas
+> **Status:** ✅ APROVADO — 37 decisões congeladas, pronto pra implementação
 > **Última atualização:** 2026-12-23
 > **Brainstorm owner:** 2026-12-23
 
@@ -564,6 +564,9 @@ GRANT CREATE ON SCHEMA public TO system_user;
 ALTER FUNCTION update_piece_counter() OWNER TO system_user;
 -- validate_composition, validate_component_usage, prevent_composition_cycles
 -- executam como SECURITY INVOKER (usuário comum) — sem OWNER especial
+
+-- 6. Revogar CREATE após transferência (segurança: role não cria mais nada)
+REVOKE CREATE ON SCHEMA public FROM system_user;
 
 -- 5. search_path restritivo: pg_catalog primeiro, depois public
 -- Referências qualificadas: public.piece_counters, public.piece_productions
