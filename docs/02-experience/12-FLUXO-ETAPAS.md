@@ -1,6 +1,6 @@
 # 12-FLUXO-ETAPAS.md — Gestão de Produção e Fluxo Entre Etapas
 
-> **Status:** DRAFT v4 — 5 correções técnicas aplicadas (CHECK, trigger validação, contador transacional, RLS contadores, tipos)
+> **Status:** DRAFT v5 — 4 correções críticas aplicadas (SECURITY DEFINER, CHECK quantidades, validação uso, composição N níveis)
 > **Última atualização:** 2026-12-23
 > **Brainstorm owner:** 2026-12-23
 
@@ -211,9 +211,10 @@ CREATE TABLE fabricable_pieces (
   description TEXT,
   photo_url TEXT NOT NULL,
   piece_type VARCHAR(20) NOT NULL
-    CHECK (piece_type IN ('subconjunto','produto_final')),
-  -- 'subconjunto' = peça intermediária (lateral, base)
+    CHECK (piece_type IN ('subconjunto','produto_final','componente_basico')),
+  -- 'subconjunto' = peça intermediária fabricável (lateral, base)
   -- 'produto_final' = topo da cadeia (contenedor)
+  -- 'componente_basico' = material básico (ferro, pezinho) — do módulo Falta de Material
 
   is_active BOOLEAN NOT NULL DEFAULT true,
   created_by UUID REFERENCES profiles(id),
@@ -255,7 +256,8 @@ CREATE TABLE piece_productions (
   table_id UUID REFERENCES cells(id),
 
   produced_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  quantity INTEGER NOT NULL DEFAULT 1,
+  quantity INTEGER NOT NULL DEFAULT 1
+    CHECK (quantity > 0),
 
   notes TEXT,
 
@@ -322,7 +324,8 @@ CREATE TABLE product_component_usage (
 
   -- O componente utilizado
   component_piece_id UUID NOT NULL REFERENCES fabricable_pieces(id),
-  quantity_used INTEGER NOT NULL DEFAULT 1,
+  quantity_used INTEGER NOT NULL DEFAULT 1
+    CHECK (quantity_used > 0),
 
   -- Origem: de onde veio o componente
   origin VARCHAR(20) NOT NULL CHECK (origin IN ('internal','external')),
@@ -409,13 +412,18 @@ BEGIN
     RAISE EXCEPTION 'Produto e componente devem pertencer à mesma fábrica';
   END IF;
 
-  -- Tipos válidos
-  IF product_type != 'produto_final' THEN
-    RAISE EXCEPTION 'Apenas produtos finais podem ter composição';
+  -- Tipos válidos (composição em N níveis)
+  -- produto_final pode conter: subconjuntos E/OU componentes básicos
+  -- subconjunto pode conter: outros subconjuntos E/OU componentes básicos
+  -- Não permitir: produto_final dentro de produto_final (sem sentido)
+  IF product_type = 'produto_final' AND component_type = 'produto_final' THEN
+    RAISE EXCEPTION 'Produto final não pode conter outro produto final';
   END IF;
 
-  IF component_type != 'subconjunto' THEN
-    RAISE EXCEPTION 'Apenas subconjuntos podem compor um produto final';
+  -- Componente deve ser subconjunto (peça fabricável intermediária)
+  -- ou um componente básico (material do módulo de Falta de Material)
+  IF component_type NOT IN ('subconjunto', 'componente_basico') THEN
+    RAISE EXCEPTION 'Componente deve ser subconjunto ou componente básico';
   END IF;
 
   RETURN NEW;
@@ -433,8 +441,14 @@ CREATE INDEX idx_composition_component ON product_composition(component_piece_id
 -- TRIGGER: Atualizar contador transacionalmente
 -- Usa ON CONFLICT pra evitar dupla contagem em operações simultâneas
 -- ═══════════════════════════════════════════════════════════
+-- SECURITY DEFINER: executa com privilégios do proprietário (sistema)
+-- Necessário porque RLS bloqueia INSERT/UPDATE direto em piece_counters
+-- search_path fixo evita hijacking de schema
 CREATE OR REPLACE FUNCTION update_piece_counter()
-RETURNS TRIGGER AS $$
+RETURNS TRIGGER
+SECURITY DEFINER
+SET search_path = public
+AS $$
 BEGIN
   INSERT INTO piece_counters (factory_id, piece_id, total_produced, last_produced_at, updated_at)
   VALUES (NEW.factory_id, NEW.piece_id, NEW.quantity, NEW.produced_at, now())
@@ -447,12 +461,51 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+-- Proprietário deve ter privilégios em piece_counters (bypassa RLS)
+-- ALTER FUNCTION update_piece_counter() OWNER TO postgres;
+
 CREATE TRIGGER production_counter_update
   AFTER INSERT ON piece_productions
   FOR EACH ROW EXECUTE FUNCTION update_piece_counter();
 
 CREATE INDEX idx_productions_piece ON piece_productions(piece_id, produced_at DESC);
 CREATE INDEX idx_productions_operator ON piece_productions(operator_id, produced_at DESC);
+-- ═══════════════════════════════════════════════════════════
+-- TRIGGER: Validar uso de componentes
+-- - Produção deve corresponder ao produto informado
+-- - Produto, produção e componente da mesma fábrica
+-- ═══════════════════════════════════════════════════════════
+CREATE OR REPLACE FUNCTION validate_component_usage()
+RETURNS TRIGGER
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  production_piece_id UUID;
+  production_factory UUID;
+BEGIN
+  -- Buscar dados da produção
+  SELECT piece_id, factory_id INTO production_piece_id, production_factory
+  FROM piece_productions WHERE id = NEW.production_id;
+
+  -- Produção deve ser do produto informado
+  IF production_piece_id != NEW.product_id THEN
+    RAISE EXCEPTION 'Registro de produção não corresponde ao produto informado';
+  END IF;
+
+  -- Mesma fábrica
+  IF production_factory != NEW.factory_id THEN
+    RAISE EXCEPTION 'Produção e uso de componente devem ser da mesma fábrica';
+  END IF;
+
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER component_usage_validate
+  BEFORE INSERT OR UPDATE ON product_component_usage
+  FOR EACH ROW EXECUTE FUNCTION validate_component_usage();
+
 CREATE INDEX idx_component_usage_product ON product_component_usage(product_id, used_at DESC);
 CREATE INDEX idx_component_usage_component ON product_component_usage(component_piece_id, used_at DESC);
 ```
@@ -497,6 +550,10 @@ CREATE INDEX idx_component_usage_component ON product_component_usage(component_
 | 17 | Trigger valida mesma fábrica + tipos (`produto_final` compõe, `subconjunto` é composto) | ✅ Corrigido |
 | 18 | Contador atualizado via trigger transacional (`ON CONFLICT`) | ✅ Corrigido |
 | 19 | RLS bloqueia INSERT/UPDATE direto em `piece_counters` | ✅ Corrigido |
+| 20 | Trigger `SECURITY DEFINER` + `search_path` fixo (bypassa RLS corretamente) | ✅ Corrigido |
+| 21 | `CHECK (quantity > 0)` em produções e `CHECK (quantity_used > 0)` em usos | ✅ Corrigido |
+| 22 | Trigger valida uso: produção corresponde ao produto + mesma fábrica | ✅ Corrigido |
+| 23 | Composição em N níveis (subconjunto pode conter subconjuntos/componentes básicos) | ✅ Corrigido |
 
 ---
 
