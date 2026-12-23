@@ -1,0 +1,403 @@
+# 10-REVISAO-TECNICA-V2.md — Revisão Técnica das Funcionalidades de Manutenção e Anomalia
+
+> **Status:** DRAFT — aguardando aprovação do owner
+> **Última atualização:** 2026-12-23
+> **Origem:** Análise técnica profunda das funcionalidades 08-MANTIMENTO e 09-DETECCAO-ANOMALIA
+> **Princípio:** O TASUKETE começa manual mas deve estar pronto para dados automáticos dos robôs no futuro
+
+---
+
+## 1. Modo Rolê Mantimento — Melhorias
+
+### 1.1 Classificação inteligente de solicitações
+
+Nem todos os pedidos são iguais. Cada solicitação deve ter categoria e prioridade:
+
+| Categoria | Exemplo | Prioridade inicial |
+|---|---|---|
+| **Avaria** | Robô não funciona | Alta |
+| **Segurança** | Proteção ou interbloqueio | **Crítica** |
+| **Soldadura** | Fonte não inicia arco | Alta |
+| **Material** | Falta de material | Normal |
+| **Utillaje** | Peça não encaixa corretamente | Normal |
+| **Qualidade** | Problema recorrente de soldadura | Alta |
+| **Dúvida** | Operador precisa de orientação | Normal |
+
+**Regra de segurança:** ocorrência de segurança segue o procedimento da fábrica. O TASUKETE **não substitui** circuitos de segurança, **não autoriza** contornar proteções, **não incentiva** trabalhar em condição insegura.
+
+A prioridade pode ser ajustada pelo responsável autorizado.
+
+### 1.2 Estados mais completos
+
+Fluxo atual: `pending → accepted → resolved | ignored`
+
+Fluxo proposto:
+
+```
+PENDING → ACCEPTED → IN_PROGRESS → WAITING → RESOLVED → CLOSED
+                ↓           ↓
+            CANCELLED   (volta pra IN_PROGRESS)
+            (motivo obrigatório)
+```
+
+| Estado | Significado |
+|---|---|
+| **PENDING** | Pedido criado, ninguém assumiu |
+| **ACCEPTED** | Responsável assumiu a ocorrência |
+| **IN_PROGRESS** | Intervenção efetivamente iniciada |
+| **WAITING** | Aguardando peça, material, autorização ou recurso |
+| **RESOLVED** | Problema resolvido, com descrição da solução |
+| **CLOSED** | Encerrada após validação ou regra de fecho |
+| **CANCELLED** | Cancelada com motivo obrigatório e histórico preservado |
+
+**Por quê:** distinguir quem **aceitou** de quem **realmente começou a reparar**. Tempo de espera não conta como trabalho técnico ativo.
+
+### 1.3 Histórico técnico do equipamento
+
+Cada robô, mesa e equipamento acumula histórico próprio de manutenção.
+
+**Exemplo — Robô 2:**
+
+| Métrica | Valor (ilustrativo) |
+|---|---|
+| Total de ocorrências | 12 |
+| Soldadura | 4 |
+| Posicionamento/utillaje | 3 |
+| Elétricas | 2 |
+| Outras | 3 |
+
+**Futuro:** a Luna AI identifica equipamentos com ocorrências repetidas e sugere inspeção preventiva — **sem declarar causa técnica sem evidências**.
+
+### 1.4 Melhorias adicionais
+
+- [ ] Atribuir ocorrência a técnico específico
+- [ ] Transferir para outro responsável
+- [ ] Comentários e fotos durante a intervenção
+- [ ] Registrar peças de substituição utilizadas
+- [ ] **Causa identificada** e **solução aplicada** registradas separadamente
+- [ ] Reabrir ocorrência
+- [ ] Associar ocorrências repetidas à mesma família de problema
+- [ ] Mostrar ao operador se alguém já está tratando do pedido
+- [ ] Indicadores de tempo de resposta e tempo de reparação
+- [ ] Períodos de espera registrados separadamente do trabalho técnico
+
+---
+
+## 2. Detecção de Parada Inusual — Análise Profunda
+
+### 2.1 Aprendizagem individual por peça, robô E configuração
+
+A referência não deve ser só por peça e robô. Deve considerar a **configuração real do processo**:
+
+| Peça | Robô | Programa/versão | Tempo de referência |
+|---|---|---|---|
+| Suporte A | Robô 1 | V1 | 4 min |
+| Suporte A | Robô 2 | V1 | 7 min |
+| Suporte A | Robô 1 | V2 | 5 min |
+| Suporte B | Robô 1 | V1 | 9 min |
+
+*Valores ilustrativos.*
+
+**Chave de referência:**
+```
+Factory + Robot + Piece + Program Version + Process Configuration
+```
+
+Na fase manual (sem programa identificado), usar referência **provisória** por peça e robô, deixando explícito o **nível de confiança**.
+
+### 2.2 Não usar apenas a média
+
+A média pode ser distorcida por outliers.
+
+**Exemplo:** média = 4 min, mas mediana = 3 min.
+
+**Recomendação:**
+- **Mediana** como referência inicial
+- Guardar mínimo, máximo e dispersão
+- Identificar ciclos anormalmente longos
+- **Não excluir** ciclos longos automaticamente — podem revelar problema real
+- Permitir **revisão da referência** pelo Chefe de Fábrica ou responsável autorizado
+
+### 2.3 Separar ciclo produtivo de intervalo entre peças
+
+**Ponto crítico:** o tempo entre duas peças concluídas **não é** o tempo de ciclo do robô.
+
+O intervalo pode incluir:
+- Retirada da peça
+- Colocação de material
+- Preparação de utillaje
+- Inspeção de qualidade
+- Troca de referência
+- Tempo de soldadura
+- Espera do operador
+
+**Dois indicadores distintos:**
+
+| Indicador | Definição |
+|---|---|
+| **Tempo de ciclo produtivo** | Início → conclusão de uma peça (quando ambos são conhecidos) |
+| **Intervalo entre peças** | Conclusão de uma peça → conclusão da seguinte |
+
+Na fase manual, medimos o **intervalo entre peças** — mas não devemos apresentá-lo como tempo puro de ciclo do robô.
+
+### 2.4 Regra dos 15 minutos — corrigida
+
+Não eliminar a tolerância fixa — ela absorve variações normais. Mas precisa de regra única e inequívoca:
+
+| Etapa | Regra | Ação |
+|---|---|---|
+| **Normal** | Dentro do intervalo esperado | Sem alerta |
+| **Pré-alerta** | 15 min sem peça | Perguntar ao operador |
+| **Anomalia** | Ultrapassado o limite calculado | Notificar responsáveis |
+| **Crítica** | Paragem prolongada ou motivo crítico | Escalonamento imediato |
+
+**Limiar calculado:**
+```
+T_anomalia = T_referência + 15 minutos
+```
+
+Exemplo com referência de 5 min:
+- 15 min → pré-alerta
+- 20 min → anomalia confirmada
+
+**O valor de 15 min não é obrigatório para todas as peças.** Peça com processo demorado precisa de limite diferente.
+
+### 2.5 Aprendizagem em 3 etapas
+
+Não parar nas primeiras 10 peças.
+
+| Etapa | Nome | O que acontece |
+|---|---|---|
+| **1** | Referência provisória | Primeiras 10 peças válidas. Mediana calculada. Referência marcada como provisória. |
+| **2** | Referência estabilizada | Acumula mais ciclos, analisa dispersão, identifica variações. |
+| **3** | Aprendizagem contínua | Atualiza referência com ciclos válidos, preservando versões anteriores e detectando mudanças de comportamento. |
+
+**Regra de ouro:** se uma máquina começar a demorar mais por causa de um defeito, **não queremos que o sistema aprenda que o desempenho degradado é o novo normal**. A atualização deve considerar ciclos válidos, ocorrências associadas, mudanças de programa e validações.
+
+### 2.6 Pergunta ao operador — com contexto
+
+Opções ampliadas:
+
+| Opção | Quando usar |
+|---|---|
+| Avaria no robô ou equipamento | Robô não funciona, algo quebrou |
+| Problema na soldadura | Arco não inicia, solda defeituosa |
+| Falta de material | Material acabando ou esgotado |
+| Troca ou preparação de peça | Mudando de peça, preparando utillaje |
+| Problema de utillaje | Peça não encaixa, utillaje solto |
+| Controle de qualidade ou retrabalho | Inspecionando, reparando peça |
+| Parada planeada | Pausa programada, almoço, fim de turno |
+| Ainda estou a trabalhar na peça | Peça em andamento, não parou |
+| Já voltei a produzir | Já registrou a próxima peça |
+| Não sei / preciso de ajuda | Não sabe o que aconteceu |
+| Outro | Texto livre |
+
+**Regras:**
+- Não obrigar o operador a escolher causa técnica quando não sabe
+- Permitir **corrigir a resposta posteriormente** sem apagar a original
+- Registrar **quem respondeu, quando e o que mudou**
+
+### 2.7 Três níveis de monitorização
+
+| Nível | O que monitora |
+|---|---|
+| **Robô** | Atividade de produção associada ao robô |
+| **Mesa** | Atividade da estação, incluindo preparação e intervenção humana |
+| **Produção** | Estado geral da ordem ou sessão |
+
+Na fase manual, o sistema só sabe o que o operador registra. Deve identificar a fonte como **manual** — não fingir que monitora o controlador FANUC diretamente.
+
+---
+
+## 3. Integração entre Mantimento e Anomalia
+
+As duas funcionalidades **compartilham informações** mas **não são a mesma coisa**.
+
+```
+Produção registrada
+    ↓
+Motor de detecção de anomalias
+    ↓
+Compara intervalo com referência aprendida
+    ↓
+    ┌─────────────┬──────────────┐
+    ▼             ▼              ▼
+ Pré-alerta    Anomalia       Crítica
+    ↓             ↓              ↓
+ Pergunta     Notifica       Notifica
+ operador    responsáveis   Chefe imediato
+    ↓             ↓              ↓
+    └─────────────┴──────────────┘
+                  ↓
+         Precisa de assistência?
+                  ↓ sim
+         Encaminha pro Mantimento
+                  ↓
+         Intervenção e recuperação
+         (responsável, solução, tempos)
+```
+
+### Regra anti-duplicação
+
+Se já existir solicitação de manutenção **aberta** para a mesma ocorrência, a detecção de anomalia **não cria outra**. Atualiza a existente com:
+- Tempo adicional sem produção
+- Nova informação do operador
+- Mudança de gravidade
+- Registro de recuperação
+
+---
+
+## 4. Novas Métricas
+
+| Indicador | O que mede |
+|---|---|
+| **MTTA** | Tempo médio até alguém aceitar a solicitação |
+| **MTTR** | Tempo médio de reparação (definição consistente) |
+| **Downtime** | Tempo total de indisponibilidade |
+| **Reincidência** | Problemas que voltam a acontecer |
+| **Taxa de resolução** | Ocorrências resolvidas no período |
+| **Tempo de espera** | Tempo parado aguardando recursos |
+| **Anomalias confirmadas** | Paragens que ultrapassaram limiar |
+| **Falsos alertas** | Alertas sem paragem real confirmada |
+| **Disponibilidade** | Tempo disponível face ao tempo planeado |
+
+**Observação:** MTTR pode significar reparação ou resolução — o TASUKETE deve definir claramente o que mede. **Não misturar tempo de espera com trabalho técnico.**
+
+**OEE não deve ser calculado** apenas com base em intervalos entre registos manuais. Precisa de tempos planeados, estados operacionais e critérios consistentes.
+
+---
+
+## 5. Melhorias na Base de Dados
+
+### Estrutura proposta
+
+| Tabela | Responsabilidade |
+|---|---|
+| `piece_anomaly_config` | Configurações e limites por contexto |
+| `piece_cycle_observations` | Ciclos e intervalos observados |
+| `anomaly_baselines` | Referências aprendidas e versões |
+| `anomaly_alerts` | Alertas detectados |
+| `anomaly_responses` | Respostas e justificações do operador |
+| `maintenance_requests` | Solicitações de manutenção |
+| `maintenance_interventions` | Intervenções técnicas e resultados |
+
+### Por que separar respostas de alertas?
+
+Um alerta pode:
+- Existir sem resposta
+- Ter várias atualizações
+- Receber correção posterior
+
+**Não perder o histórico** quando o operador altera a explicação.
+
+### Campos obrigatórios em todos os eventos
+
+```sql
+source VARCHAR(20) NOT NULL,           -- 'manual', 'automatic', 'system'
+created_at TIMESTAMPTZ NOT NULL,
+recorded_at TIMESTAMPTZ NOT NULL,       -- quando foi efetivamente gravado
+robot_id UUID,
+table_id UUID,
+piece_id UUID,
+session_id UUID,
+program_version_id UUID,               -- quando disponível
+correlation_id UUID,                   -- relacionar ocorrências
+changed_by UUID,                       -- quem fez a alteração
+```
+
+Essencial para a futura integração com controladores FANUC.
+
+---
+
+## 6. Painel de Situação da Fábrica
+
+Com as duas funcionalidades, surge uma terceira: **painel de situação em tempo real**.
+
+```
+┌─────────────────────────────────────────────────────────┐
+│  SITUAÇÃO DA FÁBRICA — AGORA                            │
+├─────────────────────────────────────────────────────────┤
+│                                                         │
+│  A produzir: 2    Parados: 1    Manutenção: 2    Anomalias: 1 │
+│                                                         │
+│  ESTADO POR ROBÔ                                        │
+│  ┌────────┐ ┌────────┐ ┌────────┐                      │
+│  │ Robô 1 │ │ Robô 2 │ │ Robô 3 │                      │
+│  │   ✅   │ │   🔴   │ │   ⬜   │                      │
+│  │Produção│ │Paragem │ │  N/D   │                      │
+│  │ALSINA  │ │CONTEN. │ │        │                      │
+│  │14:32   │ │13:15   │ │        │                      │
+│  └────────┘ └────────┘ └────────┘                      │
+│                                                         │
+│  ÚLTIMA PEÇA POR MESA                                   │
+│  Mesa 01: 14:32 (21 min) — ALSINA — Léo               │
+│  Mesa 02: 14:20 (5 min)  — PORTON  — Felipe            │
+│  Mesa 03: 13:15 (1h 38m) — CONTEN. — Carlos 🔴        │
+│                                                         │
+│  MANUTENÇÃO ABERTA                                      │
+│  🔴 Mesa 03 · Material acabando · Carlos · 13:18      │
+│  🟡 Mesa 01 · Aguardando peça · Léo · 14:55           │
+│                                                         │
+└─────────────────────────────────────────────────────────┘
+```
+
+**Futuro:** quando FANUC estiver integrado, parte dos estados será preenchida automaticamente.
+
+---
+
+## 7. Prioridades de Implementação
+
+| Prioridade | Melhoria |
+|---|---|
+| **P0** | Corrigir limiares e separar ciclo de intervalo entre peças |
+| **P0** | Aprendizagem individual por peça e robô |
+| **P0** | Distinguir paragem, pausa planeada e troca de peça |
+| **P0** | Histórico auditável e proteção contra duplicações |
+| **P1** | Estados completos de manutenção |
+| **P1** | Referência estatística robusta e aprendizagem contínua |
+| **P1** | Escalonamento inteligente de alertas |
+| **P1** | Painel geral da fábrica |
+| **P2** | Análise de reincidências pela Luna AI |
+| **P2** | Integração automática FANUC e Fronius |
+
+---
+
+## 8. Ideias para o Futuro
+
+### A. Previsão de manutenção preventiva
+
+Robô 2 apresenta repetidamente o mesmo tipo de ocorrência → Luna AI identifica tendência e sugere inspeção.
+
+### B. Detecção de degradação gradual
+
+Não esperar a máquina parar. Se os tempos de produção aumentam progressivamente, o sistema detecta deterioração do desempenho.
+
+### C. Análise de causa recorrente
+
+Cruzar manutenção, qualidade e produção. Se uma peça apresenta retrabalho e surgem ocorrências na fonte de soldadura simultaneamente, o sistema indica possível relação para investigação — **nunca afirma causalidade sem confirmação técnica**.
+
+---
+
+## 9. Regra Fundamental
+
+> **O TASUKETE nunca deve penalizar o operador automaticamente por uma parada. Os alertas servem para identificar problemas de produção, não para presumir responsabilidade individual.**
+
+Isso mantém o foco na melhoria do processo industrial.
+
+---
+
+## 10. Avaliação Final
+
+| Funcionalidade | Avaliação |
+|---|---|
+| Modo Rolê Mantimento | Muito relevante |
+| Detecção de Parada Inusual | Muito relevante |
+| Aprendizagem produtiva | Grande potencial |
+| Integração com Luna AI | Evolução futura |
+| Integração FANUC / Fronius | Evolução futura |
+
+> **Não construir apenas um sistema que avisa quando a máquina está parada. Construir um sistema que compreende o contexto da produção, aprende o comportamento normal, identifica desvios, procura explicações e acompanha a resolução.**
+
+---
+
+*Documento vivo. Mudanças via PR + aprovação do owner.*
