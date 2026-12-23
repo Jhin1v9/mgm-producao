@@ -65,7 +65,7 @@
 |---|---|---|
 | [01-DESIGN-SYSTEM](02-experience/01-DESIGN-SYSTEM.md) | Tokens CSS, componentes | Qualquer UI |
 | [02-OPERATOR-PWA](02-experience/02-OPERATOR-PWA.md) | Telas mobile | Feature do Operator |
-| [03-SUPERVISOR-DESKTOP](02-experience/03-SUPERVISOR-DESKTOP.md) | Telas desktop | Feature do Admin |
+| [03-ADMIN-DESKTOP](02-experience/03-ADMIN-DESKTOP.md) | Telas desktop | Feature do Admin |
 | [04-I18N-ACCESSIBILITY](02-experience/04-I18N-ACCESSIBILITY.md) | i18n + a11y | Strings novas |
 | [05-OPERATOR-MESAS](02-experience/05-OPERATOR-MESAS.md) | Interface por mesa + defeitos | Multi-mesa, peça boa/ruim |
 | [06-SOLDADOR-APP](02-experience/06-SOLDADOR-APP.md) | App completo do soldador | Soldador, utillajes, biblioteca |
@@ -157,16 +157,16 @@
 
 - [x] Fundação (4 docs)
 - [x] Produto (6 docs)
-- [x] Experiência (13 docs — MANTIMENTO, DETECÇÃO ANOMALIA, REVISÃO TÉCNICA V2, FLUXO ANOMALIA, FALTA MATERIAL, FLUXO ETAPAS ✅ APROVADO, LUNA AI)
-- [x] Arquitetura (6 docs)
+- [x] Experiência (15 docs)
+- [x] Arquitetura (7 docs)
 - [x] Dados/Segurança (7 docs)
-- [x] Operações (5 docs — incluindo FANUC-INTEGRATION)
+- [x] Operações (5 docs)
 - [x] Qualidade (4 docs)
-- [x] Agent Swarm (16 docs — incluindo MASTER-PROMPT, QUICK-START, TROUBLESHOOTING, FAQ, EXAMPLES, REVIEW, SEED, INITIAL-SETUP)
+- [x] Agent Swarm (17 docs)
 - [x] Raiz do docs/ (INDEX, DECISIONS-PENDING, CONFLICTS-RESOLUTION, GLOSSARY-ES, manifest)
 - [x] Raiz do repo (README, AGENTS, CONTRIBUTING, CHANGELOG, .env.example)
 
-**Total: 58 documentos + 5 arquivos de raiz + 5 arquivos de raiz do docs/ = 68 arquivos**
+**Total: 79 documentos Markdown + 5 outros arquivos em docs/ = 84 arquivos**
 
 ---
 
@@ -174,8 +174,6 @@
 
 | Arquivo | Descrição |
 |---|---|
-| [mock/app.html](./mock/app.html) | **App completo** — Todas as telas, enterprise, SVGs |
-| [mock/index.html](./mock/index.html) | Teach Pendant Virtual — 3 robôs FANUC com animações |
 
 **Acesso:** Abrir `docs/mock/app.html` no navegador ou via GitHub Pages
 
