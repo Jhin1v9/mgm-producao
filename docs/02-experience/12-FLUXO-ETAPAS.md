@@ -1,6 +1,6 @@
 # 12-FLUXO-ETAPAS.md — Gestão de Produção e Fluxo Entre Etapas
 
-> **Status:** DRAFT v7 — configuração system_user completa + serialização de ciclos + search_path seguro
+> **Status:** DRAFT v8 — validate_composition SECURITY DEFINER + IS DISTINCT FROM + FK compostas + GRANT CREATE
 > **Última atualização:** 2026-12-23
 > **Brainstorm owner:** 2026-12-23
 
@@ -221,7 +221,8 @@ CREATE TABLE fabricable_pieces (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
 
-  UNIQUE(factory_id, name)
+  UNIQUE(factory_id, name),
+  UNIQUE(factory_id, id)  -- necessário pra FK composta em product_composition
 );
 
 -- ═══════════════════════════════════════════════════════════
@@ -231,8 +232,14 @@ CREATE TABLE product_composition (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   factory_id UUID NOT NULL REFERENCES factories(id),
 
-  product_id UUID NOT NULL REFERENCES fabricable_pieces(id),
-  component_piece_id UUID NOT NULL REFERENCES fabricable_pieces(id),
+  -- Chave estrangeira composta: garante que factory_id corresponde aos IDs
+  product_id UUID NOT NULL,
+  component_piece_id UUID NOT NULL,
+
+  FOREIGN KEY (factory_id, product_id)
+    REFERENCES fabricable_pieces(factory_id, id),
+  FOREIGN KEY (factory_id, component_piece_id)
+    REFERENCES fabricable_pieces(factory_id, id),
 
   quantity_needed INTEGER NOT NULL DEFAULT 1
     CHECK (quantity_needed > 0),
@@ -394,21 +401,27 @@ CREATE POLICY "component_usage_select" ON product_component_usage
 -- TRIGGER: Validar composição (mesma fábrica + tipos corretos)
 -- ═══════════════════════════════════════════════════════════
 CREATE OR REPLACE FUNCTION validate_composition()
-RETURNS TRIGGER AS $$
+RETURNS TRIGGER
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $$
 DECLARE
   product_factory UUID;
   component_factory UUID;
   product_type VARCHAR(20);
   component_type VARCHAR(20);
 BEGIN
-  -- Mesma fábrica
+  -- Mesma fábrica (SECURITY DEFINER: bypassa RLS, vê todas as peças)
   SELECT factory_id, piece_type INTO product_factory, product_type
   FROM public.fabricable_pieces WHERE id = NEW.product_id;
 
   SELECT factory_id, piece_type INTO component_factory, component_type
   FROM public.fabricable_pieces WHERE id = NEW.component_piece_id;
 
-  IF product_factory != NEW.factory_id OR component_factory != NEW.factory_id THEN
+  -- IS DISTINCT FROM: trata NULL corretamente
+  -- Se RLS esconder a peça, factory_id será NULL e IS DISTINCT FROM retorna TRUE
+  IF product_factory IS DISTINCT FROM NEW.factory_id
+     OR component_factory IS DISTINCT FROM NEW.factory_id THEN
     RAISE EXCEPTION 'Produto e componente devem pertencer à mesma fábrica';
   END IF;
 
@@ -527,7 +540,10 @@ ALTER TABLE piece_counters OWNER TO system_user;
 -- 3. Garantir privilégios SQL
 GRANT INSERT, UPDATE ON piece_counters TO system_user;
 
--- 4. Definir proprietário das funções (executar DEPOIS de criar as funções)
+-- 4. Garantir privilégio CREATE no schema (necessário pra receber funções)
+GRANT CREATE ON SCHEMA public TO system_user;
+
+-- 5. Definir proprietário das funções (executar DEPOIS de criar as funções)
 ALTER FUNCTION update_piece_counter() OWNER TO system_user;
 ALTER FUNCTION validate_composition() OWNER TO system_user;
 ALTER FUNCTION validate_component_usage() OWNER TO system_user;
@@ -656,6 +672,9 @@ CREATE INDEX idx_component_usage_component ON product_component_usage(component_
 | 29 | `system_user` configurado: `NOLOGIN`, proprietário da tabela, `ALTER FUNCTION OWNER` na migração | ✅ Corrigido |
 | 30 | `pg_advisory_xact_lock` serializa validação de ciclos por fábrica | ✅ Corrigido |
 | 31 | `search_path = pg_catalog, public` + referências qualificadas (`public.table`) | ✅ Corrigido |
+| 32 | `validate_composition` com `SECURITY DEFINER` + `IS DISTINCT FROM` (trata NULL) | ✅ Corrigido |
+| 33 | `GRANT CREATE ON SCHEMA public` pra `system_user` | ✅ Corrigido |
+| 34 | Chaves estrangeiras compostas `(factory_id, id)` garantem correspondência | ✅ Corrigido |
 
 ---
 
