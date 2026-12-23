@@ -1,7 +1,7 @@
 # INDEX.md — Índice da Documentação Tasukete Robots
 
 > **Ponto de entrada.** Toda a documentação linka daqui.
-> **Última atualização:** 2026-12-22 (2)
+> **Última atualização:** 2026-12-23
 
 ---
 
