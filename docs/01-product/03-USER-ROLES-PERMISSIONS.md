@@ -1,7 +1,7 @@
 # 03-USER-ROLES-PERMISSIONS.md — Papéis e Permissões
 
 > **Status:** DRAFT
-> **Última atualização:** 2026-12-21
+> **Última atualização:** 2026-12-23
 
 ---
 
@@ -81,7 +81,10 @@ Na prática:
 | Analisar defeitos | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ |
 | Marcar falso positivo | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
 | Palavra final na qualidade | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ |
-| Criar peças e utillajes | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ |
+| Criar peças e utillajes | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ |
+| Criar produtos | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
+| Criar etapas de fabricação | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
+| Criar componentes/materiais | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
 | Criar solicitação mantimento | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
 | Aceitar solicitação mantimento | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ |
 | Resolver solicitação mantimento | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ |
