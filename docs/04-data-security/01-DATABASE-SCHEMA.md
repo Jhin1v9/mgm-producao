@@ -846,3 +846,45 @@ CREATE INDEX idx_shortage_events_component ON material_shortage_events(component
 CREATE INDEX idx_shortage_events_level ON material_shortage_events(level, event_at DESC);
 CREATE INDEX idx_shortage_events_date ON material_shortage_events(event_at DESC);
 ```
+
+
+---
+
+## Pedido Colaborativo de Reposição
+
+> Ver `02-experience/11-FALTA-MATERIAL.md` seção 12.
+
+```sql
+-- Pedidos colaborativos de reposição
+CREATE TABLE restock_requests (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  factory_id UUID NOT NULL REFERENCES factories(id),
+
+  shortage_event_id UUID NOT NULL REFERENCES material_shortage_events(id),
+
+  accepted_by UUID REFERENCES profiles(id),
+  accepted_at TIMESTAMPTZ,
+
+  status VARCHAR(20) NOT NULL DEFAULT 'open'
+    CHECK (status IN ('open','accepted','completed','cancelled')),
+
+  completed_at TIMESTAMPTZ,
+  completed_by UUID REFERENCES profiles(id),
+
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE restock_requests ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "restock_select" ON restock_requests
+  FOR SELECT USING (factory_id = get_user_factory());
+
+CREATE POLICY "restock_accept" ON restock_requests
+  FOR UPDATE USING (
+    factory_id = get_user_factory()
+    AND status = 'open'
+  );
+
+CREATE INDEX idx_restock_event ON restock_requests(shortage_event_id);
+CREATE INDEX idx_restock_status ON restock_requests(status, factory_id);
+```
