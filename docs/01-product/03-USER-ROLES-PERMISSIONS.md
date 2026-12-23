@@ -33,6 +33,7 @@ operários da mesma mesa (ex: Léo e Carlos dividem Mesa 03).
 | **CHEFE_FABRICA** | Operacional | Comanda a operação de solda, palavra final na qualidade | Supervisor (tudo) | v1 |
 | **SUPERVISOR** | Operacional | Subordinado ao chefe de fábrica, gerencia turnos | Supervisor (turno) | v1 |
 | **SOLDADOR** | Operacional | Solda manual, análise de dúvidas, cria peças/utillajes | Operator (Soldador app) | v1 |
+| **MANTIMENTO** | Operacional | Resolve problemas técnicos — máquina parada, material, qualidade | Operator (view Mantimento) | v1 |
 | **OPERARIO** | Operacional | Trabalhador de chão de fábrica | Operator | v1 |
 | **PARCEIRO** | Relacional | Não é cargo — relação entre operários da mesma mesa | Operator (modo parceiro) | v1 |
 | **GERENTE_TURNO** | Operacional | Gerente de turno (futuro) | Supervisor (turno) | Phase 2 |
@@ -81,6 +82,9 @@ Na prática:
 | Marcar falso positivo | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
 | Palavra final na qualidade | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ |
 | Criar peças e utillajes | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ |
+| Criar solicitação mantimento | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
+| Aceitar solicitação mantimento | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ |
+| Resolver solicitação mantimento | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ |
 | Criar pedidos | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
 
 ### Permissões de execução (chão de fábrica)
