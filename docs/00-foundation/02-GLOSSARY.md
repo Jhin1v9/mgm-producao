@@ -34,6 +34,17 @@
 | **Sync** | Sincronização de dados offline com Supabase | Sincronização |
 | **Sync ID** | UUID único por operação para idempotência | sync_id |
 
+| **Produto** | Peça completa que a fábrica entrega (ex: Container de basura) | Produto final |
+| **Etapa de fabricação** | Operação que produz parte do produto (ex: Lateral esquerda) | Etapa, fase |
+| **Componente** | Material individual usado numa etapa (ex: Pezinho) | Material, peça componente |
+| **Falta de material** | Registro de que um componente acabou ou está acabando | Escassez, falta |
+| **Aviso preventivo** | Operador avisa que material está acabando (nível 1) | Acabando, running low |
+| **Reposição urgente** | Material acabou, pedido com prioridade maior (nível 2) | Acabou, urgent restock |
+| **Parada crítica** | Produção parada por falta de material (nível 3) | Critical stop |
+| **Biblioteca visual** | Cards com foto dos componentes cadastrados | Galeria, catálogo visual |
+| **Código interno** | Código opcional que identifica um componente | Internal code, SKU interno |
+| **Ocorrência** | Registro individual de falta de material (1 componente pode ter N ocorrências) | Evento, registro |
+
 ## Termos técnicos
 
 | Termo | Definição |
