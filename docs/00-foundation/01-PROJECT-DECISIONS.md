@@ -97,7 +97,7 @@ mgm-producao/
 
 **Decisão:** `apps/operator` (mobile-first, touch targets grandes, fluxo linear de produção), `apps/soldador` (mobile-first, solda manual, utillajes, biblioteca) e `apps/supervisor` (desktop-first, dashboards densos, tabelas complexas, gráficos). ZERO CSS responsivo entre elas — cada uma tem seu design system próprio.
 
-**Consequências:** Dois builds, dois deploys (Vercel: `operator.tasukete.app` + `admin.tasukete.app`), manutenção dobrada de componentes UI (mitigado por `packages/shared` mínimo).
+**Consequências:** Três builds, três deploys (Vercel: `operator.tasukete.app` + `soldador.tasukete.app` + `supervisor.tasukete.app`), manutenção triplicada de componentes UI (mitigado por `packages/shared` mínimo).
 
 **Alternativas rejeitadas:** App único responsivo (experiência medíocre nos dois), adaptive design (ainda compartilha código demais).
 
