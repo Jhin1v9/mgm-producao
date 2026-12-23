@@ -1,6 +1,6 @@
 # 12-FLUXO-ETAPAS.md — Gestão de Produção e Fluxo Entre Etapas
 
-> **Status:** DRAFT v6 — 5 correções de integridade aplicadas (OWNER, fábrica componente, ciclos, tipo básico, validação composição)
+> **Status:** DRAFT v7 — configuração system_user completa + serialização de ciclos + search_path seguro
 > **Última atualização:** 2026-12-23
 > **Brainstorm owner:** 2026-12-23
 
@@ -403,10 +403,10 @@ DECLARE
 BEGIN
   -- Mesma fábrica
   SELECT factory_id, piece_type INTO product_factory, product_type
-  FROM fabricable_pieces WHERE id = NEW.product_id;
+  FROM public.fabricable_pieces WHERE id = NEW.product_id;
 
   SELECT factory_id, piece_type INTO component_factory, component_type
-  FROM fabricable_pieces WHERE id = NEW.component_piece_id;
+  FROM public.fabricable_pieces WHERE id = NEW.component_piece_id;
 
   IF product_factory != NEW.factory_id OR component_factory != NEW.factory_id THEN
     RAISE EXCEPTION 'Produto e componente devem pertencer à mesma fábrica';
@@ -440,24 +440,29 @@ $$ LANGUAGE plpgsql;
 CREATE OR REPLACE FUNCTION prevent_composition_cycles()
 RETURNS TRIGGER
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public
 AS $$
 DECLARE
   cycle_found BOOLEAN;
 BEGIN
+  -- Serializar alterações de composição por fábrica
+  -- Evita race condition: duas transações simultâneas não podem
+  -- validar a estrutura ao mesmo tempo (ex: A→B e B→A concorrentes)
+  PERFORM pg_advisory_xact_lock(hashtext(NEW.factory_id::text));
+
   -- Verificar se NEW.component_piece_id já é ancestral de NEW.product_id
   -- (se sim, adicionar criaria ciclo)
   WITH RECURSIVE ancestry AS (
     -- Base: todos os componentes diretos do product_id
     SELECT component_piece_id, 1 as depth
-    FROM product_composition
+    FROM public.product_composition
     WHERE product_id = NEW.component_piece_id
 
     UNION ALL
 
     -- Recursivo: subir a árvore
     SELECT pc.component_piece_id, a.depth + 1
-    FROM product_composition pc
+    FROM public.product_composition pc
     JOIN ancestry a ON pc.product_id = a.component_piece_id
     WHERE a.depth < 100  -- limite de segurança
   )
@@ -478,8 +483,6 @@ CREATE TRIGGER composition_no_cycles
   BEFORE INSERT OR UPDATE ON product_composition
   FOR EACH ROW EXECUTE FUNCTION prevent_composition_cycles();
 
--- OWNER: system_user
--- Executar na migração: ALTER FUNCTION prevent_composition_cycles() OWNER TO system_user;
 
 CREATE TRIGGER composition_validate
   BEFORE INSERT OR UPDATE ON product_composition
@@ -498,10 +501,10 @@ CREATE INDEX idx_composition_component ON product_composition(component_piece_id
 CREATE OR REPLACE FUNCTION update_piece_counter()
 RETURNS TRIGGER
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public
 AS $$
 BEGIN
-  INSERT INTO piece_counters (factory_id, piece_id, total_produced, last_produced_at, updated_at)
+  INSERT INTO public.piece_counters (factory_id, piece_id, total_produced, last_produced_at, updated_at)
   VALUES (NEW.factory_id, NEW.piece_id, NEW.quantity, NEW.produced_at, now())
   ON CONFLICT (factory_id, piece_id)
   DO UPDATE SET
@@ -512,12 +515,27 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- Proprietário com privilégios pra bypassar RLS em piece_counters
--- Executar na migração: ALTER FUNCTION update_piece_counter() OWNER TO system_user;
--- system_user = role do sistema com GRANT INSERT, UPDATE ON piece_counters
+-- ═══════════════════════════════════════════════════════════
+-- CONFIGURAÇÃO OBRIGATÓRIA DO system_user (executar na migração)
+-- ═══════════════════════════════════════════════════════════
+-- 1. Criar role protegida (não pode ser assumida por usuários comuns)
+CREATE ROLE system_user WITH NOLOGIN NOINHERIT;
 
--- search_path restritivo: só public, sem schemas extras
+-- 2. Tornar proprietário da tabela (bypassa RLS automaticamente)
+ALTER TABLE piece_counters OWNER TO system_user;
+
+-- 3. Garantir privilégios SQL
+GRANT INSERT, UPDATE ON piece_counters TO system_user;
+
+-- 4. Definir proprietário das funções (executar DEPOIS de criar as funções)
+ALTER FUNCTION update_piece_counter() OWNER TO system_user;
+ALTER FUNCTION validate_composition() OWNER TO system_user;
+ALTER FUNCTION validate_component_usage() OWNER TO system_user;
+ALTER FUNCTION prevent_composition_cycles() OWNER TO system_user;
+
+-- 5. search_path restritivo: pg_catalog primeiro, depois public
 -- Referências qualificadas: public.piece_counters, public.piece_productions
+-- Isso evita hijacking de schema via search_path
 
 CREATE TRIGGER production_counter_update
   AFTER INSERT ON piece_productions
@@ -533,7 +551,7 @@ CREATE INDEX idx_productions_operator ON piece_productions(operator_id, produced
 CREATE OR REPLACE FUNCTION validate_component_usage()
 RETURNS TRIGGER
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public
 AS $$
 DECLARE
   production_piece_id UUID;
@@ -542,11 +560,11 @@ DECLARE
 BEGIN
   -- Buscar dados da produção
   SELECT piece_id, factory_id INTO production_piece_id, production_factory
-  FROM piece_productions WHERE id = NEW.production_id;
+  FROM public.piece_productions WHERE id = NEW.production_id;
 
   -- Buscar fábrica do componente
   SELECT factory_id INTO component_factory
-  FROM fabricable_pieces WHERE id = NEW.component_piece_id;
+  FROM public.fabricable_pieces WHERE id = NEW.component_piece_id;
 
   -- Produção deve ser do produto informado
   IF production_piece_id != NEW.product_id THEN
@@ -565,7 +583,7 @@ BEGIN
 
   -- Componente deve estar na composição do produto
   IF NOT EXISTS (
-    SELECT 1 FROM product_composition
+    SELECT 1 FROM public.product_composition
     WHERE product_id = NEW.product_id
       AND component_piece_id = NEW.component_piece_id
   ) THEN
@@ -577,8 +595,6 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- OWNER: system_user (mesmo role do trigger de contadores)
--- Executar na migração: ALTER FUNCTION validate_component_usage() OWNER TO system_user;
 
 CREATE TRIGGER component_usage_validate
   BEFORE INSERT OR UPDATE ON product_component_usage
@@ -637,6 +653,9 @@ CREATE INDEX idx_component_usage_component ON product_component_usage(component_
 | 26 | Trigger `prevent_composition_cycles` com CTE recursiva | ✅ Corrigido |
 | 27 | `componente_basico` não pode receber componentes | ✅ Corrigido |
 | 28 | Uso valida se componente está na composição do produto | ✅ Corrigido |
+| 29 | `system_user` configurado: `NOLOGIN`, proprietário da tabela, `ALTER FUNCTION OWNER` na migração | ✅ Corrigido |
+| 30 | `pg_advisory_xact_lock` serializa validação de ciclos por fábrica | ✅ Corrigido |
+| 31 | `search_path = pg_catalog, public` + referências qualificadas (`public.table`) | ✅ Corrigido |
 
 ---
 
