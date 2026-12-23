@@ -1,7 +1,7 @@
 # 10-REVISAO-TECNICA-V2.md — Revisão Técnica das Funcionalidades de Manutenção e Anomalia
 
 > **Status:** DRAFT — aguardando aprovação do owner
-> **Última atualização:** 2026-12-23
+> **Última atualização:** 2026-12-23 (2)
 > **Origem:** Análise técnica profunda das funcionalidades 08-MANTIMENTO e 09-DETECCAO-ANOMALIA
 > **Princípio:** O TASUKETE começa manual mas deve estar pronto para dados automáticos dos robôs no futuro
 
@@ -206,6 +206,227 @@ Opções ampliadas:
 | **Produção** | Estado geral da ordem ou sessão |
 
 Na fase manual, o sistema só sabe o que o operador registra. Deve identificar a fonte como **manual** — não fingir que monitora o controlador FANUC diretamente.
+
+
+---
+
+## 2A. Dois Contadores — Lógica Refinada do Owner
+
+### O conceito
+
+Dois contadores independentes, mas relacionados:
+
+| Contador | O que mede | Exemplo |
+|---|---|---|
+| **Contador individual da peça** | Tempo real de cada peça, do início da produção até a conclusão | 04:32 |
+| **Contador geral de referência** | Aprende com os tempos das peças concluídas e atualiza continuamente o tempo esperado | 05:18 |
+
+```
+Comparação:
+  Tempo individual:  04:32
+  Tempo geral:       05:18
+  Status:            Dentro do esperado ✅
+```
+
+*Números ilustrativos.*
+
+### Como funciona na prática
+
+Robô 1 produzindo a mesma peça:
+
+| Peça | Tempo individual | Referência atualizada |
+|---|---|---|
+| 1 | 5 min | 5 min |
+| 2 | 6 min | 5.5 min |
+| 3 | 4 min | 5 min |
+| 4 | 7 min | 5.5 min |
+| 5 | 5 min | 5.4 min |
+
+O contador geral atualiza **depois de cada peça válida**. Não precisa programar previamente que a peça demora 5 minutos — **o sistema aprende com a realidade**.
+
+### Detecção de demora anormal
+
+```
+T_individual > T_geral + tolerância
+
+Exemplo:
+  Referência geral:  5 minutos
+  Tolerância:        15 minutos
+  Limite:            20 minutos
+  Peça atual:        21 minutos
+
+  → ANOMALIA IDENTIFICADA
+  → TASUKETE pergunta ao operador o que aconteceu
+```
+
+### Referência adaptativa (preferida)
+
+O contador geral **não substitui** o valor anterior pelo último tempo individual — isso faria a referência oscilar demais.
+
+**Fórmula:**
+```
+R_n = Mediana(T_{n-9}, ..., T_n)
+```
+
+Usa os **últimos 10 tempos válidos**, atualizando a referência sempre que chega uma nova peça.
+
+**Referências separadas por:**
+- Robô
+- Peça
+- Programa e versão (quando conhecidos)
+- Configuração do processo
+
+Se o operador mudar de peça, o contador geral passa para a referência daquela peça e daquele robô.
+
+### Dois relógios, sem misturar
+
+| Relógio | Começa | Termina |
+|---|---|---|
+| **Tempo de produção da peça** | Quando a produção da peça começa | Quando a peça termina |
+| **Tempo de espera entre peças** | Quando uma peça termina | Quando a próxima começa |
+
+Uma peça pode demorar 5 minutos a fabricar, mas o operador pode levar mais 10 minutos preparando a próxima. **Os 10 minutos de preparação não contaminam o tempo de fabricação.**
+
+### Regra de ouro — atualização da referência
+
+> **A referência de tempo só pode ser atualizada por uma peça concluída em condições normais de produção.**
+
+**Não atualizar por:**
+- Avaria
+- Paragem intencional
+- Falta de material
+- Intervenção de manutenção
+- Interrupção ou ciclo incompleto
+
+### Se operador disser que não houve problema
+
+O registro **continua a existir**. Não se apaga a anomalia só porque o operador respondeu que não.
+
+**Duas fontes de informação relacionadas, mas independentes:**
+
+| Fonte | O que faz |
+|---|---|
+| **Inteligência de produção** | Aprende os tempos reais e identifica desvios |
+| **Gestão de ocorrências** | Registra explicações, avarias, paragens, intervenções e tempos de resolução |
+
+Isso permite ao OWNER e Chefe de Fábrica perceber **não apenas quanto se produziu, mas também por que razão a produção demorou, quem foi chamado e quanto tempo a fábrica perdeu em cada ocorrência.**
+
+---
+
+## 2B. Fluxo de Detecção — Passo a Passo
+
+### Passo 1: Sistema detecta anomalia
+
+```
+Maior tempo histórico:     5 minutos
+Tolerância dinâmica:      10 minutos
+Limite de anomalia:       15 minutos
+Peça atual:               21 minutos → ULTRAPASSOU
+```
+
+**Tela do operador:**
+
+```
+┌─────────────────────────┐
+│  ⚠️ POSSÍVEL ANOMALIA   │
+│     DE PRODUÇÃO         │
+├─────────────────────────┤
+│                         │
+│  O tempo desta peça     │
+│  ultrapassou o limite   │
+│  habitual.              │
+│                         │
+│  Tempo da peça: 21 min  │
+│  Tempo normal:  2-5 min │
+│                         │
+│  Aconteceu alguma       │
+│  coisa? Existe algum    │
+│  problema?              │
+│                         │
+│  [SIM, ACONTECEU ALGO]  │
+│  [NÃO, SEM PROBLEMA]    │
+│                         │
+└─────────────────────────┘
+```
+
+### Passo 2A: Se responder SIM
+
+O sistema **não usa** aquele tempo para aumentar o máximo histórico.
+
+**Operador identifica a situação:**
+
+| Opção | Descrição |
+|---|---|
+| Avaria do robô | Robô não funciona, algo quebrou |
+| Problema na soldadura | Arco não inicia, solda defeituosa |
+| Falta de material | Material acabando ou esgotado |
+| Troca ou preparação de peça | Mudando de peça, preparando utillaje |
+| Paragem intencional | Pausa programada |
+| Problema de equipamento | Utillaje, fixação, posicionamento |
+| Outro motivo | Texto livre |
+
+**Se selecionar AVARIA, aparecem duas opções:**
+
+```
+┌─────────────────────────┐
+│  🔧 COMO PRETENDE       │
+│     RESOLVER?           │
+├─────────────────────────┤
+│                         │
+│  [🔧 RESOLVER SOZINHO]  │
+│  Operador assume a      │
+│  resolução e registra   │
+│  o resultado            │
+│                         │
+│  [📞 CHAMAR MANUTENÇÃO] │
+│  Cria pedido no Modo    │
+│  Mantimento com o       │
+│  contexto da ocorrência │
+│                         │
+└─────────────────────────┘
+```
+
+**Atenção:** escolher "resolver sozinho" **não significa** que o operador pode intervir em sistemas para os quais não está autorizado. As regras de segurança da fábrica continuam a prevalecer.
+
+### Passo 2B: Se responder NÃO
+
+O sistema **não assume** que está tudo bem e **não altera** automaticamente o máximo histórico.
+
+Pergunta o motivo do tempo excedido e registra como **anomalia sem avaria identificada**.
+
+Isso é importante porque pode existir uma anomalia de produção **sem existir uma avaria técnica**.
+
+### Passo 3: Visibilidade para OWNER e Chefe de Fábrica
+
+Todas as ocorrências ficam disponíveis para os dois responsáveis, **independentemente da resposta do operador**.
+
+| Informação | Registro |
+|---|---|
+| Robô e mesa | Identificação |
+| Peça e programa | Contexto de produção |
+| Tempo máximo histórico | Referência anterior |
+| Tempo da ocorrência | Duração observada |
+| Operador | Quem respondeu |
+| Resposta | Sim ou não |
+| Motivo | Explicação selecionada |
+| Manutenção | Solicitada ou não |
+| Resolução | Quem resolveu e como |
+| Duração da paragem | Tempo total |
+| Histórico | Datas e alterações |
+
+**Também devem receber avisos das avarias registradas no Modo Robô Parado**, mesmo quando não foram originadas por detecção automática de anomalia.
+
+---
+
+## 2C. Decisão Confirmada — Referência Adaptativa
+
+| Opção | Descrição | Status |
+|---|---|---|
+| A — Referência móvel | Últimos 10 tempos, recalcula continuamente | ❌ Não escolhida |
+| B — Histórico acumulado | Todas as peças desde o início | ❌ Não escolhida |
+| **C — Referência adaptativa** | Aprende com histórico, dá mais peso aos tempos recentes | ✅ **PREFERIDA** |
+
+**Razão:** o TASUKETE acompanha a evolução real da produção sem ficar preso aos primeiros tempos aprendidos.
 
 ---
 
