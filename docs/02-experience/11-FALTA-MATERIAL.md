@@ -315,9 +315,11 @@ Cada evento registra:
 │  ➕ NOVO COMPONENTE     │
 ├─────────────────────────┤
 │                         │
-│  📷 [Tirar foto]        │
+│  📷 [Tirar foto] *      │
 │     ou                  │
 │     [Escolher da galeria]│
+│                         │
+│  * Obrigatório          │
 │                         │
 │  Nome:                  │
 │  ┌───────────────────┐  │
@@ -627,12 +629,19 @@ CREATE INDEX idx_shortage_events_date ON material_shortage_events(event_at DESC)
 
 > **O aplicativo não decide quando está acabando.** Quem conhece a situação real do material é o operador ou soldador. O app é canal de comunicação, não sistema de inventário.
 
-## 13. Decisões pendentes
+## 13. Decisões do owner (fotografia)
+
+| # | Decisão | Status |
+|---|---|---|
+| 8 | **Fotografia obrigatória** no registro de componente | ✅ Confirmado |
+
+> Toda peça, etapa e componente **precisa de foto** no cadastro. Sem foto, não salva. A identificação visual é a base do módulo — sem ela, o operador não consegue escolher rápido na biblioteca.
+
+## 14. Decisões pendentes
 
 | # | Decisão | Pergunta |
 |---|---|---|
 | 1 | Código interno | Existe na fábrica? É usado? Se sim, obrigatório no cadastro? |
-| 2 | Foto obrigatória | Sempre ou opcional pra componentes? |
 
 ---
 
