@@ -120,38 +120,50 @@ async function exportSyncQueue(): Promise<string> {
 
   // Metadados de validação
   const exportData = {
-    version: 1,                    // versão do formato
+    version: 1,
     exportedAt: new Date().toISOString(),
-    factoryId: await getCurrentFactoryId(),  // validação de fábrica
-    profileId: await getCurrentProfileId(),  // validação de usuário
+    expiresAt: new Date(Date.now() + 10 * 60 * 1000).toISOString(), // 10 minutos
+    factoryId: await getCurrentFactoryId(),
+    profileId: await getCurrentProfileId(),
     deviceId: await getDeviceId(),
     operationCount: ops.length,
     operations: ops.map(op => ({
-      syncId: op.syncId,           // ID único — preservado
+      syncId: op.syncId,
       type: op.type,
       payload: op.payload,
-      retryCount: op.retryCount, // metadados de retry
+      retryCount: op.retryCount,
       lastError: op.lastError,
-      createdAt: op.createdAt,   // ordem preservada
-      alertSent: op.alertSent
+      createdAt: op.createdAt,
+      alertSent: op.alertSent,
+      // Preservar dependências se existirem
+      dependsOn: op.dependsOn || null  // syncId da operação anterior, se houver
     }))
   }
 
-  // Serializa + comprime + checksum
+  // Serializa o envelope completo
   const json = JSON.stringify(exportData)
-  const compressed = await gzipCompress(json)
   const checksum = await calculateChecksum(json)
 
-  return base64Encode(compressed + '|' + checksum)
+  // Envelope com campos separados — NÃO concatena binário com texto
+  const envelope = {
+    version: 1,
+    compressedData: await gzipCompress(json),  // dados comprimidos
+    checksum: checksum,                         // checksum separado
+    encoding: 'gzip+base64'
+  }
+
+  return base64Encode(JSON.stringify(envelope))
 }
 ```
 
 **Garantias da exportação:**
 - ✅ Preserva todos os IDs (`syncId`)
 - ✅ Preserva ordem (`createdAt`)
+- ✅ Preserva dependências (`dependsOn`)
 - ✅ Preserva metadados de retry (`retryCount`, `lastError`)
 - ✅ **NÃO apaga dados originais** — fila permanece no celular antigo
 - ✅ Inclui checksum de integridade
+- ✅ Inclui `expiresAt` (10 minutos)
 - ✅ Inclui `factoryId` e `profileId` para validação
 
 ---
@@ -159,79 +171,223 @@ async function exportSyncQueue(): Promise<string> {
 ### Importação (celular novo)
 
 ```ts
-// Importa fila — idempotente, valida antes de processar
+interface ImportResult {
+  success: boolean
+  imported?: number
+  skipped?: number
+  totalOperations?: number
+  error?: string
+  message?: string
+}
+
+// Importa fila — idempotente, valida TUDO antes de escrever
 async function importSyncQueue(code: string): Promise<ImportResult> {
-  // 1. Decodifica e valida checksum
-  const decoded = base64Decode(code)
-  const [compressed, checksum] = decoded.split('|')
-  const json = await gzipDecompress(compressed)
+  // ═══════════════════════════════════════════════════════════
+  // FASE 1: DECODIFICAÇÃO E VALIDAÇÃO ESTRUTURAL
+  // ═══════════════════════════════════════════════════════════
 
-  if (await calculateChecksum(json) !== checksum) {
-    return { success: false, error: 'Arquivo corrompido — checksum inválido' }
+  let envelope: any
+  try {
+    envelope = JSON.parse(base64Decode(code))
+  } catch {
+    return { success: false, error: 'Código inválido — não é um envelope válido' }
   }
 
-  const data = JSON.parse(json)
+  // Valida estrutura do envelope
+  if (!envelope.version || !envelope.compressedData || !envelope.checksum) {
+    return { success: false, error: 'Envelope incompleto — campos obrigatórios ausentes' }
+  }
 
-  // 2. Valida versão do formato
+  if (envelope.version !== 1) {
+    return { success: false, error: `Versão do envelope não suportada: ${envelope.version}` }
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // FASE 2: DECOMPRESSÃO E VALIDAÇÃO DE INTEGRIDADE
+  // ═══════════════════════════════════════════════════════════
+
+  let data: any
+  try {
+    const json = await gzipDecompress(envelope.compressedData)
+
+    // Valida checksum ANTES de parsear
+    if (await calculateChecksum(json) !== envelope.checksum) {
+      return { success: false, error: 'Checksum inválido — arquivo corrompido ou alterado' }
+    }
+
+    data = JSON.parse(json)
+  } catch {
+    return { success: false, error: 'Falha ao descomprimir — dados corrompidos' }
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // FASE 3: VALIDAÇÃO SEMÂNTICA COMPLETA (antes de escrever)
+  // ═══════════════════════════════════════════════════════════
+
+  // 3.1: Valida metadados obrigatórios
+  if (!data.version || !data.exportedAt || !data.expiresAt || !data.factoryId || !data.profileId) {
+    return { success: false, error: 'Metadados obrigatórios ausentes' }
+  }
+
   if (data.version !== 1) {
-    return { success: false, error: `Versão não suportada: ${data.version}` }
+    return { success: false, error: `Versão do formato não suportada: ${data.version}` }
   }
 
-  // 3. Valida identidade — SÓ processa se for o MESMO usuário e MESMA fábrica
+  // 3.2: Valida expiração (10 minutos)
+  const now = new Date()
+  const expiresAt = new Date(data.expiresAt)
+  if (now > expiresAt) {
+    const expiredMinutes = Math.floor((now.getTime() - expiresAt.getTime()) / 60000)
+    return { success: false, error: `Código expirado há ${expiredMinutes} minutos — gere um novo` }
+  }
+
+  // 3.3: Valida identidade — SÓ processa se for o MESMO usuário e MESMA fábrica
   const currentFactoryId = await getCurrentFactoryId()
   const currentProfileId = await getCurrentProfileId()
 
   if (data.factoryId !== currentFactoryId) {
-    return { success: false, error: 'Fábrica diferente — não pode importar' }
+    return { success: false, error: 'Fábrica diferente — não pode importar dados de outra fábrica' }
   }
 
   if (data.profileId !== currentProfileId) {
-    return { success: false, error: 'Usuário diferente — não pode importar' }
+    return { success: false, error: 'Usuário diferente — não pode importar dados de outro usuário' }
   }
 
-  // 4. Importa idempotentemente — ignora duplicatas por syncId
+  // 3.4: Valida operationCount
+  if (!Array.isArray(data.operations) || data.operations.length !== data.operationCount) {
+    return { 
+      success: false, 
+      error: `operationCount (${data.operationCount}) não corresponde ao número real de operações (${data.operations?.length || 0})` 
+    }
+  }
+
+  // 3.5: Valida TODAS as operações antes de importar
+  const seenSyncIds = new Set<string>()
+  const validationErrors: string[] = []
+
+  for (let i = 0; i < data.operations.length; i++) {
+    const op = data.operations[i]
+    const prefix = `Operação ${i + 1}:`
+
+    // Campos obrigatórios
+    if (!op.syncId || typeof op.syncId !== 'string') {
+      validationErrors.push(`${prefix} syncId ausente ou inválido`)
+    }
+    if (!op.type || typeof op.type !== 'string') {
+      validationErrors.push(`${prefix} type ausente ou inválido`)
+    }
+    if (!op.payload || typeof op.payload !== 'object') {
+      validationErrors.push(`${prefix} payload ausente ou inválido`)
+    }
+    if (typeof op.retryCount !== 'number') {
+      validationErrors.push(`${prefix} retryCount deve ser número`)
+    }
+    if (!op.createdAt || isNaN(new Date(op.createdAt).getTime())) {
+      validationErrors.push(`${prefix} createdAt inválido`)
+    }
+
+    // syncId único dentro do arquivo
+    if (op.syncId && seenSyncIds.has(op.syncId)) {
+      validationErrors.push(`${prefix} syncId duplicado no arquivo: ${op.syncId}`)
+    }
+    seenSyncIds.add(op.syncId)
+
+    // Valida dependência se existir
+    if (op.dependsOn !== null && op.dependsOn !== undefined) {
+      if (typeof op.dependsOn !== 'string') {
+        validationErrors.push(`${prefix} dependsOn deve ser string ou null`)
+      } else if (!data.operations.some((o: any) => o.syncId === op.dependsOn)) {
+        validationErrors.push(`${prefix} dependência não encontrada: ${op.dependsOn}`)
+      }
+    }
+  }
+
+  // Se qualquer operação for inválida, rejeita o arquivo INTEIRO
+  if (validationErrors.length > 0) {
+    return { 
+      success: false, 
+      error: `Arquivo inválido — ${validationErrors.length} erro(s) encontrado(s)`,
+      details: validationErrors.slice(0, 5)  // mostra até 5 erros
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // FASE 4: IMPORTAÇÃO EM TRANSAÇÃO ÚNICA (atomicidade)
+  // ═══════════════════════════════════════════════════════════
+
   let imported = 0
   let skipped = 0
 
-  for (const op of data.operations) {
-    const exists = await db.syncQueue.get(op.syncId)
-    if (exists) {
-      skipped++  // já existe — não duplica
-      continue
-    }
+  try {
+    await db.transaction('rw', db.syncQueue, async () => {
+      for (const op of data.operations) {
+        const exists = await db.syncQueue.get(op.syncId)
+        if (exists) {
+          skipped++
+          continue
+        }
 
-    await db.syncQueue.add({
-      ...op,
-      importedAt: new Date().toISOString(),  // marca como importado
-      originalDeviceId: data.deviceId        // rastreabilidade
+        await db.syncQueue.add({
+          ...op,
+          importedAt: new Date().toISOString(),
+          originalDeviceId: data.deviceId
+        })
+        imported++
+      }
     })
-    imported++
+  } catch (err) {
+    // Falha na transação — NENHUMA operação foi importada
+    return { 
+      success: false, 
+      error: 'Falha na importação — nenhuma operação foi importada. Tente novamente.' 
+    }
   }
 
-  // 5. NÃO processa automaticamente — retorna resumo e aguarda confirmação
+  // ═══════════════════════════════════════════════════════════
+  // FASE 5: RETORNO — NÃO processa automaticamente
+  // ═══════════════════════════════════════════════════════════
+
   return {
     success: true,
     imported,
     skipped,
     totalOperations: data.operationCount,
-    message: `${imported} operações importadas. Revise antes de sincronizar.`
+    message: `${imported} operações importadas, ${skipped} já existiam. Revise antes de sincronizar.`
   }
 }
 
-// Processamento manual após revisão
+// Processamento manual após revisão do usuário
 async function confirmAndSync(): Promise<void> {
+  // Usuário confirma que revisou os dados importados
   await syncEngine.processQueue()
 }
 ```
 
 **Garantias da importação:**
+- ✅ **Atomicidade** — transação única IndexedDB, tudo ou nada
+- ✅ **Validação integral** — todos os campos antes de escrever
 - ✅ **Idempotente** — ignora `syncId` já existentes
-- ✅ **Valida checksum** — rejeita arquivo corrompido
-- ✅ **Valida versão** — rejeita formato desconhecido
-- ✅ **Valida identidade** — só importa se MESMO usuário + MESMA fábrica
-- ✅ **Preserva ordem** — `createdAt` mantido
-- ✅ **NÃO processa automaticamente** — aguarda confirmação do usuário
+- ✅ **Valida checksum** — rejeita arquivo corrompido ou alterado
+- ✅ **Valida expiração** — rejeita código com mais de 10 minutos
+- ✅ **Valida identidade** — só mesmo usuário + mesma fábrica
+- ✅ **Valida dependências** — `dependsOn` deve existir no arquivo
+- ✅ **Valida operationCount** — deve corresponder ao número real
+- ✅ **NÃO processa automaticamente** — aguarda confirmação
 - ✅ **NÃO apaga originais** — celular antigo mantém dados
+
+---
+
+### Limitação de segurança: checksum não é autenticação
+
+> **Nota importante:** SHA-256 detecta corrupção acidental, mas **não impede adulteração intencional**. Um atacante pode modificar o conteúdo e recalcular o checksum.
+
+**Mitigações adicionais:**
+- Validação rigorosa de identidade (`factoryId`, `profileId`) no servidor
+- Idempotência no servidor via `UNIQUE(sync_id)` no PostgreSQL
+- Autorização verificada no Edge Function (não só no cliente)
+- Registro de auditoria de operações importadas
+
+---
 
 ---
 
