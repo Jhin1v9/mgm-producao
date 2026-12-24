@@ -92,8 +92,11 @@ const ciclos = [2, 3, 4, 2, 5, 3, 2, 4, 3, 2]  // minutos
 // Remove outliers (valores muito fora)
 const ciclosLimpes = removerOutliers(ciclos)
 
-// T_máximo_válido = maior tempo de ciclo válido já registrado
-const T_maximo_valido = Math.max(...ciclosLimpes)  // ex: 5 min
+// T_máximo_válido = maior tempo de ciclo VÁLIDO já registrado
+// SEM remover outliers — um ciclo válido não é excluído por ser extremo
+// Apenas ciclos REJEITADOS (avaria, parada intencional, etc.) são excluídos
+const ciclosHistoricosValidos = ciclos.filter(c => c.isValido && c.isAprovado)
+const T_maximo_valido = Math.max(...ciclosHistoricosValidos.map(c => c.tempo))  // ex: 5 min
 
 // Fórmula do limite (decisão owner aprovada)
 const T_limite = T_maximo_valido * 3  // ex: 5 × 3 = 15 min
@@ -101,6 +104,8 @@ const T_limite = T_maximo_valido * 3  // ex: 5 × 3 = 15 min
 // Anomalia: tempo individual > limite (estritamente maior)
 const isAnomalia = (tempoIndividual) => tempoIndividual > T_limite
 ```
+
+> **Nota:** Ciclos com avaria, parada intencional, falta de material ou intervenção de manutenção são **excluídos** da referência. Ciclos válidos **nunca** são removidos por critérios estatísticos (outliers).
 
 ### 2. Detecção de parada sem explicação
 
