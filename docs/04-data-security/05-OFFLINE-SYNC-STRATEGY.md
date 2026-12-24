@@ -183,15 +183,26 @@ async function handleRetry(syncId: string, error: string) {
   const newRetryCount = op.retryCount + 1
 
   if (newRetryCount > 5) {
-    // Desiste — marca pra revisão manual no Admin
+    // POLÍTICA OBRIGATÓRIA (D1): NUNCA remover da fila
+    // Manter na fila + alertar operador + marcar pra revisão
     await db.productions
       .where('syncId')
       .equals(syncId)
       .modify({ 
         needsReview: true, 
-        reviewReason: `Sync failed after 5 retries: ${error}` 
+        reviewReason: `Sync failed after 5 retries: ${error}`,
+        syncAlerted: true  -- flag pra não alertar duplicado
       })
-    await db.syncQueue.delete(syncId)
+
+    // Mantém na fila — NÃO remove
+    await db.syncQueue.update(syncId, { 
+      retryCount: newRetryCount,
+      lastError: error,
+      alertSent: true 
+    })
+
+    // Alerta o operador (notificação local)
+    await notifyOperator(`Problema de sincronização — ${error}. O registro foi salvo e será enviado depois.`)
   } else {
     // Agenda retry com backoff exponencial
     const delayMs = Math.min(1000 * 2 ** newRetryCount, 60000) // max 1 min
