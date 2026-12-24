@@ -218,48 +218,95 @@ serve(async (req) => {
 
 ## Claims de autorização (Custom Access Token Hook)
 
-Os claims de autorização (`app_role`, `factory_id`, `profile_id`) são adicionados ao JWT via **Custom Access Token Hook**, não via `options.data` no `generateLink`.
+O Supabase permite modificar o JWT antes da emissão via **Custom Access Token Hook** — uma função PostgreSQL configurada no Dashboard.
 
-### Configuração no Supabase Dashboard
+### Configuração no Dashboard
 
 1. Authentication → Hooks → Custom Access Token Hook
-2. Apontar para Edge Function `custom-access-token`
-3. A hook é chamada a cada emissão/renovação de token
+2. Habilitar e selecionar a função `custom_access_token_hook`
+3. Aplicar em: Access Token (JWT)
 
-### Edge Function: custom-access-token
+### Função PostgreSQL
 
-```ts
-// supabase/functions/custom-access-token/index.ts
-import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
+```sql
+-- Função chamada pelo Supabase Auth antes de emitir o JWT
+-- Entrada: user_id, claims, authentication_method
+-- Saída: claims modificados (deve incluir app_metadata)
 
-serve(async (req) => {
-  const payload = await req.json()
-  const { user } = payload
+CREATE OR REPLACE FUNCTION custom_access_token_hook(event JSONB)
+RETURNS JSONB
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $$
+DECLARE
+  v_user_id UUID;
+  v_claims JSONB;
+  v_profile_id UUID;
+  v_app_role TEXT;
+  v_factory_id UUID;
+BEGIN
+  -- Extrai dados do evento
+  v_user_id := (event ->> 'user_id')::UUID;
+  v_claims := event -> 'claims';
 
-  // Busca profile vinculado ao auth user
-  const supabase = createClient(
-    Deno.env.get('SUPABASE_URL')!,
-    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-  )
+  -- Busca profile vinculado ao auth user (mesmo UUID)
+  SELECT p.id, p.role INTO v_profile_id, v_app_role
+  FROM profiles p
+  WHERE p.id = v_user_id;
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('id, role, factory_memberships!inner(factory_id)')
-    .eq('id', user.id)  // auth.users.id = profiles.id
-    .single()
+  -- Se não encontrou profile, retorna claims sem modificação
+  IF v_profile_id IS NULL THEN
+    RETURN v_claims;
+  END IF;
 
-  if (!profile) {
-    return jsonResponse({ app_metadata: {} })
-  }
+  -- Busca fábrica (mesma regra do login: default → primeira)
+  SELECT factory_id INTO v_factory_id
+  FROM factory_memberships
+  WHERE profile_id = v_profile_id
+  ORDER BY is_default DESC, joined_at ASC
+  LIMIT 1;
 
-  return jsonResponse({
-    app_metadata: {
-      app_role: profile.role,
-      factory_id: profile.factory_memberships[0]?.factory_id,
-      profile_id: profile.id
-    }
-  })
-})
+  -- Se não tem fábrica, não adiciona claims de fábrica
+  -- (login vai falhar antes de chegar aqui, mas defensivo)
+
+  -- Adiciona claims em app_metadata
+  v_claims := jsonb_set(
+    v_claims,
+    '{app_metadata}',
+    COALESCE(v_claims -> 'app_metadata', '{}'::jsonb) || jsonb_build_object(
+      'app_role', v_app_role,
+      'factory_id', v_factory_id,
+      'profile_id', v_profile_id
+    )
+  );
+
+  RETURN v_claims;
+END;
+$$;
+
+-- Permissão: só o Supabase Auth pode executar
+GRANT EXECUTE ON FUNCTION custom_access_token_hook(JSONB) TO supabase_auth_admin;
+REVOKE EXECUTE ON FUNCTION custom_access_token_hook(JSONB) FROM authenticated, anon, public;
+```
+
+### Estrutura do evento de entrada
+
+```json
+{
+  "user_id": "uuid-do-auth-user",
+  "claims": {
+    "sub": "uuid-do-auth-user",
+    "role": "authenticated",
+    "aud": "authenticated",
+    "exp": 1703500800,
+    "iat": 1703497200,
+    "email": "0801@tasukete.internal",
+    "app_metadata": {}
+  },
+  "authentication_method": "magiclink"
+}
 ```
 
 ### JWT resultante
@@ -268,6 +315,10 @@ serve(async (req) => {
 {
   "sub": "uuid-do-auth-user",
   "role": "authenticated",
+  "aud": "authenticated",
+  "exp": 1703500800,
+  "iat": 1703497200,
+  "email": "0801@tasukete.internal",
   "app_metadata": {
     "app_role": "OPERARIO",
     "factory_id": "uuid-da-factory",
@@ -275,6 +326,17 @@ serve(async (req) => {
   }
 }
 ```
+
+### Claims preservados automaticamente
+
+O Supabase Auth preserva automaticamente:
+- `sub` (subject = user_id)
+- `role` (role PostgreSQL: `authenticated` ou `anon`)
+- `aud` (audience)
+- `exp`, `iat` (timestamps)
+- `email` (se presente)
+
+Nossa função só **adiciona** em `app_metadata`, nunca remove claims obrigatórias.
 
 ---
 
