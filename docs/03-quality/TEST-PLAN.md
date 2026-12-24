@@ -245,7 +245,7 @@
 | AST-01 | OPERARIO registra problema novo | Sem entrada na biblioteca | Problema + ocorrência nº 1 criados; status `aberto`; snapshot salvo | P0 |
 | AST-02 | SOLDADOR reutiliza problema existente | Entrada na biblioteca selecionada | Ocorrência nº 2 no mesmo problema; descrição pré-preenchida | P0 |
 | AST-03 | Snapshot preservado | Editar descrição do problema na biblioteca depois | Ocorrências antigas mantêm `description_snapshot` original | P0 |
-| AST-04 | MANTIMENTO recebe notificação | Nova ocorrência criada | MANTIMENTO notificado; OWNER/Chefe de Fábrica **não** recebem | P0 |
+| AST-04 | MANTIMENTO recebe notificação | Nova ocorrência criada | MANTIMENTO notificado; OWNER e CHEFE_FABRICA veem o evento **em tempo real** no painel (Realtime) | P0 |
 | AST-05 | Solicitante avisado no aceite | Ocorrência `aberto` | Após aceite, solicitante é notificado | P0 |
 | AST-06 | MANTIMENTO aceita → responsável | Ocorrência `aberto` | Status `em_atendimento`; `accepted_by`/`accepted_at` registrados | P0 |
 | AST-07 | Dois MANTIMENTO aceitam concorrentemente | Mesma ocorrência simultânea | 1 vence; outro falha (`FOR UPDATE` + UNIQUE em `occurrence_id`) | P0 |
@@ -256,6 +256,7 @@
 | AST-12 | Semelhante em outra máquina não mistura | Mesma descrição em Robô 1/Mesa 1 | Entrada separada na busca; contadores e históricos independentes | P0 |
 | AST-13 | Papéis fora da allowlist não registram | SUPERVISOR ou PARCEIRO | ❌ "Papel não autorizado" | P0 |
 | AST-14 | Duplicado exato exige confirmação | Descrição idêntica na mesma máquina | Aviso mostrado; sem bloqueio por UNIQUE; entrada distinta permitida após confirmação | P1 |
+| AST-15 | Eventos em tempo real sem refresh | OWNER/CHEFE_FABRICA com painel aberto | Evento da RPC aparece imediatamente via Supabase Realtime, respeitando RLS | P0 |
 
 ---
 
@@ -320,9 +321,9 @@ npm run test:e2e         # Testes end-to-end (Playwright)
 | 12 — Anomalias | 6 | 0 | 0 | ⏳ Não executado |
 | 13 — Aplicativos | 5 | 0 | 0 | ⏳ Não executado |
 | 14 — Auditoria | 4 | 0 | 0 | ⏳ Não executado |
-| 15 — Assistência Técnica | 14 | 0 | 0 | ⏳ Não executado |
+| 15 — Assistência Técnica | 15 | 0 | 0 | ⏳ Não executado |
 
-**Total: 115 testes**
+**Total: 116 testes**
 
 ---
 
