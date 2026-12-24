@@ -37,7 +37,7 @@ Brainstorming é obrigatório antes de implementar qualquer coisa não trivial.
 
 ## O SISTEMA — 3 APPS
 
-TASUKETE ROBOTS é um sistema de gestão de produção para uma fábrica de solda robotizada FANUC em Sabadell, Espanha.
+TASUKETE ROBOTS é um sistema de gestão de produção para uma fábrica de solda robotizada FANUC em Martorelles, Barcelona, Espanha.
 
 ### Operator (Mobile PWA)
 Quem usa: Operários de chão de fábrica (~10-20 pessoas)
@@ -158,7 +158,7 @@ segurança, na ordem definida no AGENT-EXECUTION-PLAN:
    - Corrijam se necessário — **NÃO criem migração duplicada**
 5. Executem localmente: supabase db reset
 6. Verifiquem: tabelas, funções, roles, políticas RLS criadas
-7. Rodeem os testes pgTAP: supabase test db — com evidência de execução real
+7. Executem os testes pgTAP: supabase test db — com evidência de execução real
    (output completo anexado ao relatório)
 8. Apresentem evidências: output dos testes + \d+ das tabelas
 
