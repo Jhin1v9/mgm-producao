@@ -70,12 +70,14 @@ O **chefe de fábrica** tem palavra final junto com o soldador na aprovação de
 
 | Quem | Pode criar peça? |
 |---|---|
+| Operador | ✅ Sim |
 | Soldador | ✅ Sim |
 | Chefe de Fábrica | ✅ Sim |
 | Owner | ✅ Sim |
-| Operário | ❌ Não (só produz) |
 
-**Qualquer um dos autorizados pode criar:** foto + nome → criou, pronto.
+**Regra oficial (decisão owner 2026-12-24):** Qualquer operador/soldador pode criar peças — cadastro colaborativo. Não depende de autorização do OWNER ou do Chefe de Soldadura.
+
+**Como criar:** foto + nome → criou, pronto. Disponível pra todos imediatamente.
 
 ---
 
