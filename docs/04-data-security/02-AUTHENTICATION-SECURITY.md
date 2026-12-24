@@ -681,3 +681,48 @@ async function provisionOperator(profileId: string, matricula: string) {
 ---
 
 *Documento validado com documentação oficial Supabase (2026-12-24).*
+
+
+---
+
+## Segurança de `get_active_factory()`
+
+A função é `SECURITY DEFINER` — executa com privilégios do proprietário, não do chamador.
+
+### Por que SECURITY DEFINER?
+
+O Custom Access Token Hook (executado pelo Supabase Auth) precisa ler `factory_memberships` sem depender do RLS do usuário final. O RLS do usuário pode não ter acesso às memberships de outros perfis, mas o hook precisa ler a do usuário atual.
+
+### Proteções aplicadas
+
+| Proteção | Como |
+|---|---|
+| `search_path` fixo | `pg_catalog, public` — sem hijacking de schema |
+| Referências qualificadas | `public.factory_memberships` |
+| `REVOKE` de roles públicas | `PUBLIC`, `anon`, `authenticated` não executam |
+| `GRANT` só pra quem precisa | `service_role` (Edge Functions) e `supabase_auth_admin` (hook) |
+| Sem acesso direto via RPC | Client não pode chamar — só backend |
+
+### Quem pode executar
+
+| Contexto | Pode? | Por quê |
+|---|---|---|
+| Client (anon/authenticated) | ❌ | REVOKE aplicado |
+| Edge Function (service_role) | ✅ | GRANT explícito |
+| Supabase Auth (hook) | ✅ | GRANT explícito |
+| Usuário malicioso via RPC | ❌ | Sem privilégio |
+
+### Por que não usar SECURITY INVOKER?
+
+| | SECURITY INVOKER | SECURITY DEFINER |
+|---|---|---|
+| Executa como | Usuário chamador | Proprietário da função |
+| RLS aplica? | Sim | Não |
+| Hook funciona? | ❌ RLS pode bloquear | ✅ Sempre funciona |
+| Risco | Menor | Maior (mitigado com REVOKE) |
+
+O hook precisa ler dados independente do RLS do usuário, então `SECURITY DEFINER` é necessário. O risco é mitigado com `REVOKE` de todas as roles públicas.
+
+---
+
+*Documento validado com documentação oficial Supabase (2026-12-24).*
