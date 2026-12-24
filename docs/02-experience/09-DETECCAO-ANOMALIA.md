@@ -94,22 +94,36 @@ Após as **primeiras 10 peças** de cada combinação (fábrica + robô + peça 
 
 ```typescript
 // Após 10 ciclos registrados
-const ciclos = [2, 3, 4, 2, 5, 3, 2, 4, 3, 2]  // minutos
+// Ciclos como OBJETOS coerentes
+interface Ciclo {
+  tempo: number        // minutos
+  isValido: boolean    // false = avaria, parada intencional, falta material
+  isAprovado: boolean  // true = validado por humano (Chefe/Owner)
+}
 
-// Remove outliers (valores muito fora)
-const ciclosLimpes = removerOutliers(ciclos)
+const ciclos: Ciclo[] = [
+  { tempo: 2, isValido: true, isAprovado: true },
+  { tempo: 3, isValido: true, isAprovado: true },
+  { tempo: 4, isValido: true, isAprovado: true },
+  { tempo: 5, isValido: true, isAprovado: true },  // ← máximo válido
+  { tempo: 3, isValido: true, isAprovado: true },
+  { tempo: 2, isValido: true, isAprovado: true },
+]
 
-// T_máximo_válido = maior tempo de ciclo VÁLIDO já registrado
-// SEM remover outliers — um ciclo válido não é excluído por ser extremo
-// Apenas ciclos REJEITADOS (avaria, parada intencional, etc.) são excluídos
+// SEM removerOutliers — ciclo válido NUNCA é excluído por ser extremo
 const ciclosHistoricosValidos = ciclos.filter(c => c.isValido && c.isAprovado)
-const T_maximo_valido = Math.max(...ciclosHistoricosValidos.map(c => c.tempo))  // ex: 5 min
+
+// Tratar array vazio (sem ciclos válidos ainda)
+const T_maximo_valido = ciclosHistoricosValidos.length > 0
+  ? Math.max(...ciclosHistoricosValidos.map(c => c.tempo))
+  : null  // Sem referência — não detectar anomalia até ter ciclos válidos
 
 // Fórmula do limite (decisão owner aprovada)
-const T_limite = T_maximo_valido * 3  // ex: 5 × 3 = 15 min
+const T_limite = T_maximo_valido !== null ? T_maximo_valido * 3 : null
 
 // Anomalia: tempo individual > limite (estritamente maior)
-const isAnomalia = (tempoIndividual) => tempoIndividual > T_limite
+const isAnomalia = (tempoIndividual: number) => 
+  T_limite !== null && tempoIndividual > T_limite
 ```
 
 > **Nota:** Ciclos com avaria, parada intencional, falta de material ou intervenção de manutenção são **excluídos** da referência. Ciclos válidos **nunca** são removidos por critérios estatísticos (outliers).
@@ -290,9 +304,14 @@ CREATE TABLE anomaly_alerts (
   last_piece_at TIMESTAMPTZ NOT NULL,
   detected_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   elapsed_minutes INTEGER NOT NULL,
-  normal_range_min DECIMAL(5,2) NOT NULL,   -- ex: 2.0
-  normal_range_max DECIMAL(5,2) NOT NULL,   -- ex: 5.0
-  threshold_minutes INTEGER NOT NULL,        -- ex: 20
+  -- Métricas informativas (NÃO determinam detecção)
+  normal_range_min DECIMAL(5,2),            -- percentil 10, informativo
+  normal_range_max DECIMAL(5,2),            -- percentil 90, informativo
+
+  -- Limite de anomalia — calculado: T_máximo_válido × 3
+  -- Ex: T_máximo_válido = 5 min → threshold = 15 min
+  t_maximo_valido DECIMAL(5,2) NOT NULL,     -- maior tempo válido registrado
+  threshold_minutes INTEGER GENERATED ALWAYS AS (t_maximo_valido * 3) STORED
 
   -- Resposta do operário
   status VARCHAR(20) NOT NULL DEFAULT 'waiting_response' 
@@ -335,7 +354,10 @@ CREATE INDEX idx_anomaly_table ON anomaly_alerts(table_id, detected_at DESC);
 
 | Métrica | Cálculo | Uso |
 |---|---|---|
-| Tempo padrão de ciclo | Percentil 10-90 dos últimos N ciclos | Baseline |
+| **T_máximo_válido** | Maior tempo de ciclo válido | **Determina T_limite** |
+| ~~Tempo padrão de ciclo~~ | ~~Percentil 10-90~~ | **REMOVIDO** — não determina limite |
+| Mediana móvel (últimos 10) | Mediana dos tempos recentes | Análise estatística apenas |
+| Percentis (10, 90) | Faixa de tempo típica | Análise estatística apenas |
 | Tempo médio de resposta | responded_at - detected_at | Agilidade do operário |
 | Tempo médio de downtime | resumed_at - last_piece_at | Impacto real |
 | Motivos mais comuns | Count group by reason | Padrões de problema |
