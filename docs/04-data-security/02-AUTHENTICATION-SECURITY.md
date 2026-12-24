@@ -711,6 +711,7 @@ A função é `SECURITY DEFINER` — executa com privilégios do proprietário (
 | BYPASSRLS | ❌ Não | `SELECT rolbypassrls FROM pg_roles WHERE rolname = 'app_runtime'` → `false` |
 | USAGE em `public` | ✅ Sim | `GRANT USAGE ON SCHEMA public TO app_runtime` |
 | SELECT em `factory_memberships` | ✅ Sim | `GRANT SELECT ON public.factory_memberships TO app_runtime` |
+| SELECT em `profiles` | ✅ Sim | `GRANT SELECT ON public.profiles TO app_runtime` |
 
 ### RLS e app_runtime
 
@@ -724,9 +725,17 @@ CREATE POLICY "app_runtime_read_memberships"
   FOR SELECT
   TO app_runtime
   USING (true);
+
+-- Política para o hook: app_runtime lê todos os profiles
+-- (o hook só acessa o profile do user_id do evento — não expõe dados de outros)
+CREATE POLICY "app_runtime_read_profiles"
+  ON public.profiles
+  FOR SELECT
+  TO app_runtime
+  USING (true);
 ```
 
-> **Nota:** Sem esta política, a função falha silenciosamente com RLS ativo — `SECURITY DEFINER` executa como `app_runtime`, e se o RLS bloquear `app_runtime`, o `SELECT` retorna zero linhas. A função precisa da política explícita.
+> **Nota:** Sem estas políticas, as funções falham silenciosamente com RLS ativo — `SECURITY DEFINER` executa como `app_runtime`, e se o RLS bloquear `app_runtime`, o `SELECT` retorna zero linhas. Cada função precisa da política explícita para cada tabela que consulta.
 
 ### Proteções aplicadas (B12-fix)
 
@@ -735,7 +744,7 @@ CREATE POLICY "app_runtime_read_memberships"
 | `search_path = ''` (vazio) | Impede hijacking de schema — todas as referências são qualificadas |
 | Referências qualificadas | `public.factory_memberships` (nunca sem schema) |
 | Owner de privilégios mínimos | `app_runtime` — sem LOGIN, sem SUPERUSER, sem BYPASSRLS |
-| Política RLS dedicada | `app_runtime_read_memberships` — leitura mínima necessária |
+| Políticas RLS dedicadas | `app_runtime_read_memberships` + `app_runtime_read_profiles` — leitura mínima necessária |
 | `REVOKE` de roles públicas | `PUBLIC`, `anon`, `authenticated` não executam |
 | `GRANT` só pra quem precisa | `service_role` (Edge Functions) e `supabase_auth_admin` (hook) |
 | `GRANT USAGE ON SCHEMA` | `supabase_auth_admin` precisa acessar o schema `public` para resolver a função |
@@ -803,7 +812,8 @@ WHERE proname = 'get_active_factory';
 | SEC-FUNC-09 | app_runtime sem LOGIN | `SELECT rolcanlogin FROM pg_roles WHERE rolname = 'app_runtime'` | `false` |
 | SEC-FUNC-10 | app_runtime sem SUPERUSER | `SELECT rolsuper FROM pg_roles WHERE rolname = 'app_runtime'` | `false` |
 | SEC-FUNC-11 | app_runtime sem BYPASSRLS | `SELECT rolbypassrls FROM pg_roles WHERE rolname = 'app_runtime'` | `false` |
-| SEC-FUNC-12 | Política RLS para app_runtime | `SELECT * FROM pg_policies WHERE tablename = 'factory_memberships' AND roles @> '{app_runtime}'` | Policy `app_runtime_read_memberships` existe |
+| SEC-FUNC-12 | Política RLS memberships | `SELECT * FROM pg_policies WHERE tablename = 'factory_memberships' AND roles @> '{app_runtime}'` | Policy `app_runtime_read_memberships` existe |
+| SEC-FUNC-16 | Política RLS profiles | `SELECT * FROM pg_policies WHERE tablename = 'profiles' AND roles @> '{app_runtime}'` | Policy `app_runtime_read_profiles` existe |
 | SEC-FUNC-13 | Hook: `search_path = ''` | `SELECT proconfig FROM pg_proc WHERE proname = 'custom_access_token_hook'` | Config contém `search_path=` |
 | SEC-FUNC-14 | Hook: REVOKE de PUBLIC | `has_function_privilege('public', 'public.custom_access_token_hook(jsonb)', 'EXECUTE')` | `false` |
 | SEC-FUNC-15 | Hook: GRANT só para supabase_auth_admin | `has_function_privilege('supabase_auth_admin', 'public.custom_access_token_hook(jsonb)', 'EXECUTE')` | `true` |
