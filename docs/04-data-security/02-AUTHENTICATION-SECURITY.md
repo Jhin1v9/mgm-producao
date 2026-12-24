@@ -1,32 +1,43 @@
 # 02-AUTHENTICATION-SECURITY.md — Autenticação e Segurança
 
-> **Status:** ✅ APROVADO — decisões técnicas validadas
+> **Status:** ✅ APROVADO — arquitetura validada com documentação oficial Supabase
 > **Última atualização:** 2026-12-24
 > **Decisão do owner:** PIN primeiro no MVP; WebAuthn na Fase 2 (não substitui PIN)
 
 ---
 
-## Decisões técnicas fundamentais
+## Arquitetura final escolhida
 
-| # | Decisão | Justificativa |
+| Aspecto | Decisão | Referência |
 |---|---|---|
-| 1 | **PIN validado server-side** (Edge Function) | Client nunca vê hash, nunca valida PIN |
-| 2 | **Sessão Supabase Auth emitida via `signInWithPassword()`** | Método oficial do Supabase, renovação automática |
-| 3 | **Claims em `app_metadata`** (não `user_metadata`) | `app_metadata` só é editável pelo admin (server-side) |
-| 4 | **JWT `role` = role PostgreSQL** (`authenticated` ou `anon`) | Claim `role` do Supabase é reservada — não sobrescrever |
-| 5 | **Claims custom em `app_metadata`** (`app_role`, `factory_id`, `profile_id`) | Lidas via `auth.jwt() -> 'app_metadata'` |
-| 6 | **service_role NUNCA no client** | Só em Edge Functions (server-side) |
-| 7 | **RLS usa `auth.jwt() -> 'app_metadata'`** | Identifica usuário, fábrica e papel corretamente |
+| **Validação do PIN** | Edge Function `login-operator` | Server-side only |
+| **Emissão de sessão** | `auth.admin.generateLink()` → `verifyOtp()` | [Supabase Auth Admin API](https://supabase.com/docs/reference/javascript/auth-admin-generatelink) |
+| **Renovação de sessão** | Automática via Supabase Client | [User Sessions](https://supabase.com/docs/guides/auth/sessions) |
+| **Claims de autorização** | Custom Access Token Hook | [Custom Access Token Hook](https://supabase.com/docs/guides/auth/custom-access-token-hook) |
+| **Armazenamento de PIN** | `profile_pins` (tabela separada) | Migração 0001 |
+| **Claims no JWT** | `app_metadata` (só admin edita) | [User Metadata vs App Metadata](https://supabase.com/docs/guides/auth/managing-user-data) |
 
 ---
 
-## Arquitetura de autenticação
+## Por que esta arquitetura?
+
+### Problema: PIN não é senha de email
+
+O Supabase Auth foi projetado para email/senha ou OAuth. Nosso PIN é um segredo curto (4-6 dígitos) que não funciona como senha de email diretamente.
+
+### Solução: Email interno + PIN como senha
+
+Cada operário tem um **email interno** gerado na migração: `{matricula}@tasukete.internal`. O PIN é a "senha" desse email interno. Isso permite usar o fluxo nativo do Supabase.
+
+---
+
+## Sequência completa: PIN → Sessão
 
 ```
-┌──────────┐     ┌──────────────────┐     ┌─────────────┐     ┌─────────────┐
-│  Client   │────▶│ Edge Function     │────▶│  PostgreSQL  │────▶│ Supabase    │
-│  (PWA)    │     │ login-operator    │     │              │     │ Auth        │
-└──────────┘     └──────────────────┘     └─────────────┘     └─────────────┘
+┌─────────┐     ┌──────────────────┐     ┌─────────────┐     ┌─────────────┐
+│  Client  │     │ Edge Function     │     │  PostgreSQL  │     │ Supabase    │
+│  (PWA)   │     │ login-operator    │     │              │     │ Auth        │
+└─────────┘     └──────────────────┘     └─────────────┘     └─────────────┘
      │                  │                    │                    │
      │ 1. matricula+pin │                    │                    │
      │─────────────────▶│                    │                    │
@@ -34,30 +45,37 @@
      │                  │    por matricula   │                    │
      │                  │───────────────────▶│                    │
      │                  │◀──────────────────│                    │
-     │                  │ 3. verify_pin()    │                    │
-     │                  │    (pgcrypto/bcrypt)│                    │
+     │                  │ 3. verify_pin()  │                    │
+     │                  │    (pgcrypto)    │                    │
      │                  │                    │                    │
-     │                  │ 4. handle_failed_  │                    │
-     │                  │    login() se erro │                    │
+     │                  │ 4. Se PIN inválido│                    │
+     │                  │    handle_failed_  │                    │
+     │                  │    login()         │                    │
      │                  │                    │                    │
      │                  │ 5. auth.admin.     │                    │
      │                  │    generateLink()  │                    │
-     │                  │    ou signInWith-  │                    │
-     │                  │    Password()      │                    │
      │                  │───────────────────────────────────────▶│
      │                  │◀───────────────────────────────────────│
-     │                  │ 6. Sessão válida   │                    │
-     │                  │    (access_token +  │                    │
-     │                  │    refresh_token)  │                    │
+     │                  │    action_link +   │                    │
+     │                  │    hashed_token    │                    │
      │                  │                    │                    │
-     │ 7. Tokens +       │                    │                    │
-     │    profile data   │                    │                    │
+     │                  │ 6. Extrai token_   │                    │
+     │                  │    hash do link    │                    │
+     │                  │                    │                    │
+     │                  │ 7. auth.verifyOtp│                    │
+     │                  │    (token_hash)   │                    │
+     │                  │───────────────────────────────────────▶│
+     │                  │◀───────────────────────────────────────│
+     │                  │    access_token +  │                    │
+     │                  │    refresh_token   │                    │
+     │                  │                    │                    │
+     │ 8. session       │                    │                    │
      │◀─────────────────│                    │                    │
 ```
 
 ---
 
-## Fluxo detalhado do login
+## Implementação detalhada
 
 ### Passo 1: Client envia matrícula + PIN
 
@@ -70,7 +88,7 @@ POST /functions/v1/login-operator
 }
 ```
 
-### Passo 2: Edge Function valida
+### Passo 2: Edge Function valida PIN
 
 ```ts
 // supabase/functions/login-operator/index.ts
@@ -80,7 +98,6 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 serve(async (req) => {
   const { matricula, pin, deviceFingerprint } = await req.json()
 
-  // Client com service_role (server-side only)
   const supabase = createClient(
     Deno.env.get('SUPABASE_URL')!,
     Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
@@ -89,30 +106,30 @@ serve(async (req) => {
   // 1. Busca profile por matrícula
   const { data: profile } = await supabase
     .from('profiles')
-    .select('id, matricula, full_name, role, is_active, factory_memberships!inner(factory_id, factories(name))')
+    .select('id, matricula, full_name, role, is_active')
     .eq('matricula', matricula)
     .eq('is_active', true)
     .single()
 
   if (!profile) {
-    // Não revelar se matrícula existe ou não
     return errorResponse('Credenciais inválidas', 401)
   }
 
-  // 2. Valida PIN (função SECURITY DEFINER no Postgres)
+  // 2. Valida PIN (função SECURITY DEFINER)
   const { data: pinValid } = await supabase.rpc('verify_pin', {
     p_profile_id: profile.id,
     p_pin_attempt: pin
   })
 
   if (!pinValid) {
-    // Incrementa tentativas, bloqueia se necessário
     const { data: lockResult } = await supabase.rpc('handle_failed_login', {
       p_profile_id: profile.id
     })
 
     if (lockResult?.locked) {
-      return errorResponse('Conta bloqueada temporariamente', 423, { retryAfter: lockResult.retryAfter })
+      return errorResponse('Conta bloqueada temporariamente', 423, { 
+        retryAfter: lockResult.retryAfter 
+      })
     }
 
     return errorResponse('Credenciais inválidas', 401, { 
@@ -120,73 +137,184 @@ serve(async (req) => {
     })
   }
 
-  // 3. Busca fábrica padrão
-  const factoryId = profile.factory_memberships[0]?.factory_id
-  if (!factoryId) {
+  // 3. Busca fábrica do usuário
+  const { data: membership } = await supabase
+    .from('factory_memberships')
+    .select('factory_id, is_default, factories(name)')
+    .eq('profile_id', profile.id)
+    .order('is_default', { ascending: false })
+    .limit(1)
+    .single()
+
+  if (!membership) {
     return errorResponse('Usuário sem fábrica associada', 403)
   }
 
   // 4. Registra log de acesso
   await supabase.from('access_logs').insert({
     profile_id: profile.id,
-    factory_id: factoryId,
+    factory_id: membership.factory_id,
     device_fingerprint: deviceFingerprint,
     action: 'login'
   })
 
-  // 5. Emite sessão Supabase Auth
-  // ESTRATÉGIA: criar usuário auth vinculado ao profile, depois signInWithPassword
-  // O usuário auth é criado na migração (não a cada login)
-  const { data: authData, error: authError } = await supabase.auth.admin.generateLink({
+  // 5. Gera link de autenticação
+  const { data: linkData, error: linkError } = await supabase.auth.admin.generateLink({
     type: 'magiclink',
-    email: `${profile.matricula}@tasukete.internal`, // email interno por matrícula
+    email: `${profile.matricula}@tasukete.internal`,
     options: {
-      data: {
-        app_role: profile.role,
-        factory_id: factoryId,
-        profile_id: profile.id
-      }
+      redirectTo: 'https://tasukete.app/auth/callback'
     }
   })
 
-  if (authError) {
-    return errorResponse('Erro ao gerar sessão', 500)
+  if (linkError || !linkData) {
+    return errorResponse('Erro ao gerar link de autenticação', 500)
   }
 
-  // 6. Retorna tokens + dados do profile
+  // 6. Extrai token_hash do action_link
+  // action_link formato: https://.../auth/v1/verify?token=TOKEN_HASH&type=magiclink
+  const actionUrl = new URL(linkData.action_link)
+  const tokenHash = actionUrl.searchParams.get('token')
+
+  if (!tokenHash) {
+    return errorResponse('Token não encontrado no link', 500)
+  }
+
+  // 7. Troca token_hash por sessão
+  const { data: sessionData, error: sessionError } = await supabase.auth.verifyOtp({
+    token_hash: tokenHash,
+    type: 'magiclink'
+  })
+
+  if (sessionError || !sessionData.session) {
+    return errorResponse('Erro ao validar token', 500)
+  }
+
+  // 8. Retorna sessão + dados do profile
   return jsonResponse({
-    session: authData, // contém access_token + refresh_token
+    session: {
+      access_token: sessionData.session.access_token,
+      refresh_token: sessionData.session.refresh_token,
+      expires_in: sessionData.session.expires_in,
+      expires_at: sessionData.session.expires_at
+    },
     profile: {
       id: profile.id,
       matricula: profile.matricula,
       fullName: profile.full_name,
       role: profile.role,
       factory: {
-        id: factoryId,
-        name: profile.factory_memberships[0]?.factories?.name
+        id: membership.factory_id,
+        name: membership.factories?.name
       }
     }
   })
 })
 ```
 
-> **Nota sobre `generateLink`:** A função `generateLink` gera um link mágico que pode ser trocado por uma sessão. Alternativa: usar `signInWithPassword` com email/senha internos. A escolha final depende da versão do Supabase — validar na implementação.
+> **Nota:** `generateLink()` retorna `action_link` e `hashed_token`. O `token_hash` é extraído do `action_link` e trocado por uma sessão via `verifyOtp()`. Isso é o fluxo oficial do Supabase para autenticação programática.
+
+---
+
+## Claims de autorização (Custom Access Token Hook)
+
+Os claims de autorização (`app_role`, `factory_id`, `profile_id`) são adicionados ao JWT via **Custom Access Token Hook**, não via `options.data` no `generateLink`.
+
+### Configuração no Supabase Dashboard
+
+1. Authentication → Hooks → Custom Access Token Hook
+2. Apontar para Edge Function `custom-access-token`
+3. A hook é chamada a cada emissão/renovação de token
+
+### Edge Function: custom-access-token
+
+```ts
+// supabase/functions/custom-access-token/index.ts
+import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
+
+serve(async (req) => {
+  const payload = await req.json()
+  const { user } = payload
+
+  // Busca profile vinculado ao auth user
+  const supabase = createClient(
+    Deno.env.get('SUPABASE_URL')!,
+    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+  )
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('id, role, factory_memberships!inner(factory_id)')
+    .eq('id', user.id)  // auth.users.id = profiles.id
+    .single()
+
+  if (!profile) {
+    return jsonResponse({ app_metadata: {} })
+  }
+
+  return jsonResponse({
+    app_metadata: {
+      app_role: profile.role,
+      factory_id: profile.factory_memberships[0]?.factory_id,
+      profile_id: profile.id
+    }
+  })
+})
+```
+
+### JWT resultante
+
+```json
+{
+  "sub": "uuid-do-auth-user",
+  "role": "authenticated",
+  "app_metadata": {
+    "app_role": "OPERARIO",
+    "factory_id": "uuid-da-factory",
+    "profile_id": "uuid-do-profile"
+  }
+}
+```
+
+---
+
+## Renovação, expiração e logout
+
+| Ação | Comportamento |
+|---|---|
+| **Renovação automática** | Supabase Client renova automaticamente quando `access_token` expira (usa `refresh_token`) |
+| **Expiração do refresh_token** | Sessão expira; usuário precisa logar novamente com PIN |
+| **Logout** | `supabase.auth.signOut()` — invalida sessão no cliente e no servidor |
+| **Revogação** | Admin pode revogar sessões via `auth.admin.signOut(userId)` |
+| **Múltiplos dispositivos** | Cada login gera nova sessão; logout em um não afeta outros |
+
+> **Nota:** Não implementamos mecanismo próprio de refresh. O Supabase Client gerencia automaticamente. Ver [User Sessions](https://supabase.com/docs/guides/auth/sessions).
+
+---
+
+## Multi-factory
+
+| Situação | Comportamento |
+|---|---|
+| Usuário com 1 fábrica | Usa essa fábrica automaticamente |
+| Usuário com várias fábricas, uma `is_default = true` | Usa a default |
+| Usuário com várias fábricas, nenhuma default | Usa a primeira (ordenação por `joined_at`) |
+| Troca de fábrica | Requer novo login ou seleção explícita (Fase 2) |
+
+> **MVP:** A maioria dos operários tem 1 fábrica. Multi-factory com seleção explícita é Fase 2.
 
 ---
 
 ## Hash de PIN (server-side)
 
 ```sql
--- Extensão pgcrypto (bcrypt)
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
--- Hash do PIN (usado na criação do usuário)
 CREATE OR REPLACE FUNCTION hash_pin(pin TEXT) 
 RETURNS TEXT AS $$
-  SELECT crypt(pin, gen_salt('bf', 10));  -- work factor 10
+  SELECT crypt(pin, gen_salt('bf', 10));
 $$ LANGUAGE sql;
 
--- Verificação do PIN (SECURITY DEFINER — bypassa RLS)
 CREATE OR REPLACE FUNCTION verify_pin(p_profile_id UUID, p_pin_attempt TEXT) 
 RETURNS BOOLEAN AS $$
 DECLARE
@@ -204,7 +332,6 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
--- Rate limiting: bloqueio após 5 tentativas
 CREATE OR REPLACE FUNCTION handle_failed_login(p_profile_id UUID)
 RETURNS JSONB AS $$
 DECLARE
@@ -231,51 +358,21 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 
 ---
 
-## Claims JWT (app_metadata)
-
-O token JWT do Supabase carrega claims custom no `app_metadata` (não `user_metadata`):
-
-```json
-{
-  "sub": "uuid-do-auth-user",
-  "role": "authenticated",           ← role PostgreSQL (reservada)
-  "app_metadata": {
-    "app_role": "OPERARIO",          ← papel da aplicação
-    "factory_id": "uuid-da-factory",
-    "profile_id": "uuid-do-profile",
-    "matricula": "0801"
-  }
-}
-```
-
-### Por que `app_metadata` e não `user_metadata`?
-
-| | `user_metadata` | `app_metadata` |
-|---|---|---|
-| Quem edita | Usuário (via client) | Admin (server-side only) |
-| Segurança | ❌ Inseguro pra roles | ✅ Seguro pra roles |
-| Uso | Preferências do usuário | Claims de autorização |
-
----
-
 ## Funções auxiliares RLS
 
 ```sql
--- Fábrica do usuário atual (lê de app_metadata)
 CREATE OR REPLACE FUNCTION auth.user_factory() 
 RETURNS UUID
 LANGUAGE sql STABLE AS $$
   SELECT (auth.jwt() -> 'app_metadata' ->> 'factory_id')::UUID;
 $$;
 
--- Papel do usuário atual
 CREATE OR REPLACE FUNCTION auth.user_role() 
 RETURNS TEXT
 LANGUAGE sql STABLE AS $$
   SELECT auth.jwt() -> 'app_metadata' ->> 'app_role';
 $$;
 
--- ID do profile atual
 CREATE OR REPLACE FUNCTION auth.user_profile_id() 
 RETURNS UUID
 LANGUAGE sql STABLE AS $$
@@ -285,68 +382,15 @@ $$;
 
 ---
 
-## RLS Policies (exemplos)
-
-```sql
--- Operário só vê suas próprias produções
-CREATE POLICY op_own_productions ON piece_productions
-  FOR SELECT TO authenticated
-  USING (
-    operator_id = auth.user_profile_id()
-    AND factory_id = auth.user_factory()
-  );
-
--- Admin vê tudo da factory
-CREATE POLICY admin_all_productions ON piece_productions
-  FOR ALL TO authenticated
-  USING (
-    auth.user_role() IN ('OWNER', 'CHEFE_FABRICA', 'SUPERVISOR')
-    AND factory_id = auth.user_factory()
-  );
-
--- Operário NUNCA insere direto (só via Edge Function)
-CREATE POLICY no_direct_insert ON piece_productions
-  FOR INSERT TO authenticated
-  WITH CHECK (false);
-```
-
----
-
-## Storage (fotos)
-
-```sql
--- Bucket privado
-INSERT INTO storage.buckets (id, name, public) 
-VALUES ('production-photos', 'production-photos', false);
-
--- Policy: só usuários da factory podem ler
-CREATE POLICY photo_access ON storage.objects
-  FOR SELECT TO authenticated
-  USING (
-    bucket_id = 'production-photos'
-    AND (storage.foldername(name))[1] = auth.user_factory()::TEXT
-  );
-```
-
-**URL assinada:** client nunca acessa foto diretamente. Edge Function gera URL assinada (24h):
-
-```ts
-const { data: signedUrl } = await supabase.storage
-  .from('production-photos')
-  .createSignedUrl(photoPath, 60 * 60 * 24)
-```
-
----
-
 ## Checklist de segurança
 
 | Item | Status | Como verificar |
 |---|---|---|
-| service_role nunca no client | ✅ | `grep -r SERVICE_ROLE apps/` deve retornar vazio |
+| service_role nunca no client | ✅ | `grep -r SERVICE_ROLE apps/` vazio |
 | RLS em 100% das tabelas | ⏳ | Query: `SELECT tablename FROM pg_tables WHERE rowsecurity = false` |
 | PIN nunca em plaintext | ✅ | bcrypt via pgcrypto |
 | PIN em `profile_pins` (tabela separada) | ✅ | Migração 0001 |
-| Claims em `app_metadata` | ✅ | Não `user_metadata` |
+| Claims via Custom Access Token Hook | ✅ | Hook configurado no dashboard |
 | Fotos em bucket privado | ✅ | `public = false` |
 | HTTPS-only | ✅ | Supabase default |
 | Rate limiting no login | ⏳ | Edge Function: max 5 req/min por IP |
@@ -359,12 +403,17 @@ const { data: signedUrl } = await supabase.storage
 
 > **Decisão do owner (2026-12-24):** WebAuthn será adicionado na Fase 2, depois do PIN, sem o substituir. PIN continua sendo o método primário.
 
-### Fluxo planejado (Fase 2)
+---
 
-1. Usuário loga com PIN (normal)
-2. App pergunta: "Ativar biometria?"
-3. Se sim, registra passkey no dispositivo
-4. Próximos logins: biometria + PIN como fallback
+## Referências oficiais Supabase
+
+| Tópico | Link |
+|---|---|
+| Auth Admin API (generateLink) | https://supabase.com/docs/reference/javascript/auth-admin-generatelink |
+| verifyOtp | https://supabase.com/docs/reference/javascript/auth-verifyotp |
+| User Sessions | https://supabase.com/docs/guides/auth/sessions |
+| Custom Access Token Hook | https://supabase.com/docs/guides/auth/custom-access-token-hook |
+| User Metadata vs App Metadata | https://supabase.com/docs/guides/auth/managing-user-data |
 
 ---
 
