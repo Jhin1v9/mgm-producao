@@ -8,7 +8,9 @@
 
 ## O que é
 
-O sistema aprende o **tempo padrão de ciclo** de cada peça a partir das primeiras produções. Quando o operário passa **15 minutos sem registrar uma peça**, o sistema detecta uma **parada sem explicação** e exige que o operário justifique — registrando quem respondeu, quando respondeu e quanto tempo levou pra voltar a produzir.
+O sistema aprende o **tempo padrão de ciclo** de cada peça a partir das primeiras produções. Quando o tempo desde a última peça excede **3× o tempo máximo válido** (`T_limite = T_máximo_válido × 3`), o sistema detecta uma **parada sem explicação** e exige que o operário justifique — registrando quem respondeu, quando respondeu e quanto tempo levou pra voltar a produzir.
+
+> **Referência oficial:** ver `docs/02-experience/FLUXO-ANOMALIA.md` para a definição completa da regra de detecção.
 
 ---
 
@@ -25,7 +27,9 @@ O sistema aprende o **tempo padrão de ciclo** de cada peça a partir das primei
 │  Última peça: 14:32                                            │
 │  Agora: 14:47 (15 min depois)                                  │
 │                                                                 │
-│  15 min > tempo padrão (5 min) + tolerância (10 min)          │
+│  T_máximo_válido = 5 min                                       │
+│  T_limite = 5 × 3 = 15 min                                     │
+│  15 min >= T_limite (15 min)                                   │
 │  → PARADA SEM EXPLICAÇÃO DETECTADA                            │
 │                                                                 │
 │  Sistema: "Máquina parada há mais de 15 minutos.              │
@@ -367,3 +371,23 @@ Ou seja: a detecção de anomalia **alimenta o modo mantimento** quando o proble
 ---
 
 *Documento vivo. Mudanças via PR + aprovação do owner.*
+
+---
+
+## Regra oficial de detecção
+
+> **Fórmula (decisão owner aprovada):** `T_limite = T_máximo_válido × 3`
+>
+> - `T_máximo_válido`: maior tempo de ciclo válido (sem avarias/paradas)
+> - Referência: mediana dos últimos 10 tempos válidos
+> - **NÃO usar tolerância fixa de 15 minutos** — a tolerância é proporcional ao tempo da peça
+
+| Peça | T_máximo | T_limite (×3) |
+|---|---|---|
+| Rápida (2 min) | 2 min | 6 min |
+| Média (5 min) | 5 min | 15 min |
+| Lenta (10 min) | 10 min | 30 min |
+
+---
+
+*Ver `FLUXO-ANOMALIA.md` para detalhes completos.*
