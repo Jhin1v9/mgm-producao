@@ -237,12 +237,13 @@ O Supabase permite modificar o JWT antes da emissão via **Custom Access Token H
 -- Entrada: user_id, claims, authentication_method
 -- Saída: claims modificados (deve incluir app_metadata)
 
-CREATE OR REPLACE FUNCTION custom_access_token_hook(event JSONB)
+-- Proprietário: app_runtime (mesma role de get_active_factory)
+CREATE OR REPLACE FUNCTION public.custom_access_token_hook(event JSONB)
 RETURNS JSONB
 LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
-SET search_path = pg_catalog, public
+SET search_path = ''
 AS $$
 DECLARE
   v_user_id UUID;
@@ -251,13 +252,12 @@ DECLARE
   v_app_role TEXT;
   v_factory_id UUID;
 BEGIN
-  -- Extrai dados do evento
   v_user_id := (event ->> 'user_id')::UUID;
   v_claims := event -> 'claims';
 
   -- Busca profile vinculado ao auth user (mesmo UUID)
   SELECT p.id, p.role INTO v_profile_id, v_app_role
-  FROM profiles p
+  FROM public.profiles AS p
   WHERE p.id = v_user_id;
 
   -- ERRO: profile não encontrado — não emitir JWT
@@ -266,8 +266,8 @@ BEGIN
       USING ERRCODE = 'P0001';
   END IF;
 
-  -- Busca fábrica ativa (mesma regra do login)
-  v_factory_id := get_active_factory(v_profile_id);
+  -- Busca fábrica ativa (mesma regra do login — função qualificada)
+  v_factory_id := public.get_active_factory(v_profile_id);
 
   -- ERRO: sem fábrica — não emitir JWT
   IF v_factory_id IS NULL THEN
@@ -292,8 +292,8 @@ BEGIN
 END;
 $$;
 
-GRANT EXECUTE ON FUNCTION custom_access_token_hook(JSONB) TO supabase_auth_admin;
-REVOKE EXECUTE ON FUNCTION custom_access_token_hook(JSONB) FROM authenticated, anon, public;
+GRANT EXECUTE ON FUNCTION public.custom_access_token_hook(JSONB) TO supabase_auth_admin;
+REVOKE EXECUTE ON FUNCTION public.custom_access_token_hook(JSONB) FROM authenticated, anon, public;
 ```
 
 ### Estrutura do evento de entrada
@@ -794,15 +794,19 @@ WHERE proname = 'get_active_factory';
 |---|---|---|---|
 | SEC-FUNC-01 | `search_path = ''` aplicado | `SELECT proconfig FROM pg_proc WHERE proname = 'get_active_factory'` | Config contém `search_path=` |
 | SEC-FUNC-02 | Referências qualificadas | Inspecionar código da função | Todas as tabelas com prefixo `public.` |
-| SEC-FUNC-03 | REVOKE de anon | `has_function_privilege('anon', 'public.get_active_factory(uuid)', 'EXECUTE')` | `false` |
-| SEC-FUNC-04 | REVOKE de authenticated | `has_function_privilege('authenticated', ...)` | `false` |
-| SEC-FUNC-05 | GRANT para service_role | `has_function_privilege('service_role', ...)` | `true` |
-| SEC-FUNC-06 | GRANT para supabase_auth_admin | `has_function_privilege('supabase_auth_admin', ...)` | `true` |
-| SEC-FUNC-07 | Owner é app_runtime | `SELECT proowner::regrole FROM pg_proc WHERE proname = 'get_active_factory'` | Retorna `app_runtime` |
-| SEC-FUNC-08 | app_runtime sem LOGIN | `SELECT rolcanlogin FROM pg_roles WHERE rolname = 'app_runtime'` | `false` |
-| SEC-FUNC-09 | app_runtime sem SUPERUSER | `SELECT rolsuper FROM pg_roles WHERE rolname = 'app_runtime'` | `false` |
-| SEC-FUNC-10 | app_runtime sem BYPASSRLS | `SELECT rolbypassrls FROM pg_roles WHERE rolname = 'app_runtime'` | `false` |
-| SEC-FUNC-11 | Política RLS para app_runtime | `SELECT * FROM pg_policies WHERE tablename = 'factory_memberships' AND roles @> '{app_runtime}'` | Policy `app_runtime_read_memberships` existe |
+| SEC-FUNC-03 | REVOKE de PUBLIC | `has_function_privilege('public', 'public.get_active_factory(uuid)', 'EXECUTE')` | `false` |
+| SEC-FUNC-04 | REVOKE de anon | `has_function_privilege('anon', 'public.get_active_factory(uuid)', 'EXECUTE')` | `false` |
+| SEC-FUNC-05 | REVOKE de authenticated | `has_function_privilege('authenticated', ...)` | `false` |
+| SEC-FUNC-06 | GRANT para service_role | `has_function_privilege('service_role', ...)` | `true` |
+| SEC-FUNC-07 | GRANT para supabase_auth_admin | `has_function_privilege('supabase_auth_admin', ...)` | `true` |
+| SEC-FUNC-08 | Owner é app_runtime | `SELECT proowner::regrole FROM pg_proc WHERE proname = 'get_active_factory'` | Retorna `app_runtime` |
+| SEC-FUNC-09 | app_runtime sem LOGIN | `SELECT rolcanlogin FROM pg_roles WHERE rolname = 'app_runtime'` | `false` |
+| SEC-FUNC-10 | app_runtime sem SUPERUSER | `SELECT rolsuper FROM pg_roles WHERE rolname = 'app_runtime'` | `false` |
+| SEC-FUNC-11 | app_runtime sem BYPASSRLS | `SELECT rolbypassrls FROM pg_roles WHERE rolname = 'app_runtime'` | `false` |
+| SEC-FUNC-12 | Política RLS para app_runtime | `SELECT * FROM pg_policies WHERE tablename = 'factory_memberships' AND roles @> '{app_runtime}'` | Policy `app_runtime_read_memberships` existe |
+| SEC-FUNC-13 | Hook: `search_path = ''` | `SELECT proconfig FROM pg_proc WHERE proname = 'custom_access_token_hook'` | Config contém `search_path=` |
+| SEC-FUNC-14 | Hook: REVOKE de PUBLIC | `has_function_privilege('public', 'public.custom_access_token_hook(jsonb)', 'EXECUTE')` | `false` |
+| SEC-FUNC-15 | Hook: GRANT só para supabase_auth_admin | `has_function_privilege('supabase_auth_admin', 'public.custom_access_token_hook(jsonb)', 'EXECUTE')` | `true` |
 
 ---
 
