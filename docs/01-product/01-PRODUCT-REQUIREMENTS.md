@@ -230,7 +230,7 @@ Sistema completo de gestão de produção para solda robotizada FANUC, com rastr
 - Controle de qualidade SPC
 - Notificações push (fase 2)
 - Relatórios avançados com ML
-- ~~Papel SOLDADOR~~ → JÁ IMPLEMENTADO (app próprio aprovado)
+- ~~Papel SOLDADOR~~ → Incluído e aprovado no escopo v1 — implementação pendente
 - Análise de defeitos por IA (fase 3)
 
 *Próximo documento: `02-FEATURES-CATALOG.md`*
