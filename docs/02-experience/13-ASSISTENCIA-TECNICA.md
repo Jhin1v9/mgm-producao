@@ -35,7 +35,7 @@ próprio — nunca reabrindo nem apagando o histórico antigo.
 | 2 | Entrada da biblioteca é por **fábrica + robô + mesa + descrição**. Problemas semelhantes em outras máquinas aparecem como entradas separadas na busca — **históricos nunca se misturam** |
 | 3 | **1 ocorrência = 1 atendimento.** Falha voltou depois de encerrada → nova ocorrência, novo atendimento |
 | 4 | Encerramento é **direto**, por MANTIMENTO **ou** pelo solicitante, com `closed_by_role` registrado |
-| 5 | Notificações: **MANTIMENTO recebe na criação**; **solicitante recebe quando alguém aceita**. OWNER e CHEFE_FABRICA **não** recebem notificação imediata |
+| 5 | Notificações: **MANTIMENTO recebe na criação**; **solicitante recebe quando alguém aceita**. **Correção (2026-12-25):** OWNER e CHEFE_FABRICA têm **visibilidade total em tempo real** de todos os eventos da fábrica — via Supabase Realtime, sem depender de notificação nem de refresh |
 | 6 | MVP **sem categorias obrigatórias** — descrição livre + máquina. Categorias entram depois, com analytics |
 | 7 | **Sem UNIQUE de descrição.** Sistema busca problemas semelhantes na mesma fábrica/robô/mesa e mostra em "Problemas anteriores". Duplicado exato → aviso + confirmação obrigatória, mas entrada distinta é permitida quando a falha for realmente diferente |
 
@@ -86,6 +86,41 @@ biblioteca seja atualizada depois.
    Ocorrência, atendimento e snapshot ficam arquivados para sempre.
    Se o problema voltar: nova ocorrência (nº N+1), mesmo problema histórico.
 ```
+
+---
+
+## Acompanhamento em tempo real (OWNER e CHEFE_FABRICA)
+
+OWNER e CHEFE_FABRICA têm **visibilidade total e em tempo real** de tudo o que
+acontece na fábrica. Não são apenas consumidores de relatórios — têm acompanhamento
+operacional contínuo. Na Assistência Técnica, acompanham:
+
+- Quem pediu ajuda e quando
+- Qual problema foi comunicado
+- Qual robô e mesa estão envolvidos
+- Quem do MANTIMENTO aceitou o chamado
+- Quem está responsável pelo atendimento
+- Quando começou e terminou a intervenção
+- Quem encerrou o atendimento
+- Se foi resolvido ou voltou a acontecer
+
+### Atividade recente (painel)
+
+```
+● Novo pedido de assistência      — Pendente · Operário solicitou ajuda · Robô 2 · Mesa 3
+● Chamado aceito                  — Trabalhador de MANTIMENTO assumiu a responsabilidade
+● Assistência iniciada            — Intervenção em andamento
+● Problema resolvido              — Atendimento encerrado e histórico atualizado
+```
+
+### Regra arquitetural
+
+Os eventos são **registados no backend** e disponibilizados por **Supabase Realtime**,
+respeitando as permissões (RLS por fábrica). A informação **não pode depender de
+alguém atualizar a página** — o painel reflete o estado atual do servidor em tempo real.
+
+> Esta visibilidade em tempo real é **transversal a todos os módulos** da fábrica
+> (produção, reposição, assistência, anomalias), não apenas da Assistência Técnica.
 
 ---
 
@@ -196,7 +231,7 @@ sem a biblioteca de problemas. Onde houver conflito, **este módulo (aprovado) p
 
 | Ponto | 08-MANTIMENTO.md (DRAFT) | Este módulo (APROVADO) |
 |---|---|---|
-| Notificação | Mantimento + Chefe de Fábrica | Só MANTIMENTO (solicitante avisado no aceite) |
+| Notificação | Mantimento + Chefe de Fábrica | MANTIMENTO notificado; solicitante avisado no aceite; OWNER + CHEFE_FABRICA com **visibilidade total em tempo real** (Realtime) |
 | Encerramento | Só o Mantimento marca resolvido | MANTIMENTO **ou** solicitante, com papel registrado |
 | Histórico | Pedido isolado, sem reutilização | Biblioteca com problema/ocorrência/atendimento |
 | Máquina | Mesa implícita | Fábrica + robô + mesa explícitos, com snapshot |
