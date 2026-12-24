@@ -34,8 +34,8 @@
 
 ### Configuração da geofence
 
-- **Endereço:** Carrer de la Carrerada 1, 08107 Martorelles, Barcelona (Ferros Planes / Planes Group)
-- **Centro:** 41.5526000, 2.2295000
+- **Endereço:** Carrerada 1, Polígon Industrial Roca, 08107 Martorelles (Ferros Planes / Planes Group)
+- **Centro:** 41.5352628, 2.2355347
 - **Raio:** 150 metros (área vermelha do mapa)
 - **Precisão mínima:** 50 metros (se pior, rejeita)
 - **Tabela:** `factory_geofences` (center_lat, center_lng, radius_meters)
@@ -48,18 +48,33 @@
 | GPS pode ser falsificado | Validação no servidor + registro da precisão |
 | Trabalhador pode enviar localização falsa | Registrar `start_geofence_result` para auditoria |
 
-### Filosofia: não ser chato
+### Filosofia: não ser chato (mas seguro)
 
 > **Regra do owner:** Se o trabalhador está na área, **conta**. Não precisa ser super preciso.
 
-| Situação | Como funciona |
-|---|---|
-| Está na área vermelha | ✅ Conta, pronto |
-| GPS com margem de erro | ✅ Se cair na área, conta |
-| GPS impreciso mas perto | ✅ Se cair na área, conta |
-| Fora da área | ⚠️ Marca pra revisão, não bloqueia tudo |
+#### Início do turno — REGRA OBRIGATÓRIA
 
-**O sistema não é pra irritar o trabalhador.** É pra garantir que ele está na fábrica, não pra rastrear cada metro.
+| Situação | Resultado |
+|---|---|
+| Dentro da geofence | ✅ Turno inicia |
+| Fora da geofence | ❌ **Bloqueado** — não inicia |
+| GPS indisponível | 🔄 Pede nova leitura |
+| GPS continua indisponível | ❌ **Bloqueado** — não inicia |
+| GPS impreciso mas cai na área | ✅ Conta |
+
+#### Registro de produção — AUDITORIA
+
+| Situação | Resultado |
+|---|---|
+| Dentro da geofence | ✅ Salvo normalmente |
+| Fora da geofence | ⚠️ Salvo com flag `outside` pra revisão |
+| GPS indisponível | ⚠️ Salvo com flag `insufficient_accuracy` |
+
+**Distinção importante:**
+- **Início do turno:** garante presença — bloqueia se fora
+- **Registro de produção:** audita — salva com flag, não bloqueia
+
+**O sistema não é pra irritar o trabalhador.** É pra garantir que ele está na fábrica quando inicia o turno, não pra rastrear cada metro durante o expediente.
 
 ### O que NÃO é
 
