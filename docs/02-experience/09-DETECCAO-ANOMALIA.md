@@ -311,7 +311,7 @@ CREATE TABLE anomaly_alerts (
   -- Limite de anomalia — calculado: T_máximo_válido × 3
   -- Ex: T_máximo_válido = 5 min → threshold = 15 min
   t_maximo_valido DECIMAL(5,2) NOT NULL,     -- maior tempo válido registrado
-  threshold_minutes INTEGER GENERATED ALWAYS AS (t_maximo_valido * 3) STORED
+  threshold_minutes DECIMAL(7,2) GENERATED ALWAYS AS (t_maximo_valido * 3) STORED,
 
   -- Resposta do operário
   status VARCHAR(20) NOT NULL DEFAULT 'waiting_response' 
