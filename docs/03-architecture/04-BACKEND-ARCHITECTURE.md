@@ -67,16 +67,25 @@ serve(async (req) => {
     factory_id: operator.factory_id
   })
 
-  // 4. Gera JWT custom (Supabase Auth signIn com custom claims)
-  const { data: { user }, error } = await supabase.auth.admin.createUser({
-    user_metadata: {
-      role: 'OPERARIO',
-      factory_id: operator.factory_id,
-      operator_id: operator.id
+  // 4. Emite sessão Supabase Auth (usuário auth criado na migração, não a cada login)
+  // Estratégia: generateLink com app_metadata custom
+  const { data: authData, error: authError } = await supabase.auth.admin.generateLink({
+    type: 'magiclink',
+    email: `${operator.matricula}@tasukete.internal`,
+    options: {
+      data: {
+        app_role: operator.role,
+        factory_id: operator.factory_id,
+        profile_id: operator.id
+      }
     }
   })
 
-  return jsonResponse({ token: user, operator })
+  if (authError) {
+    return errorResponse('Erro ao gerar sessão', 500)
+  }
+
+  return jsonResponse({ session: authData, operator })
 })
 ```
 
