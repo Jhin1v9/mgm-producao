@@ -250,9 +250,16 @@ SELECT id, 'PARCEIRO', '00:00', '23:59', true FROM factories;
 ```sql
 CREATE TABLE operator_shifts (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  operator_id UUID NOT NULL REFERENCES operators(id),
+  operator_id UUID NOT NULL REFERENCES profiles(id),
   shift_id UUID NOT NULL REFERENCES shifts(id),
   work_date DATE NOT NULL,
+
+  -- Geolocalização no início do turno (regra obrigatória 2026-12-24)
+  start_latitude DECIMAL(10, 7),
+  start_longitude DECIMAL(10, 7),
+  start_accuracy_meters DECIMAL(8, 2),   -- precisão do GPS
+  start_geofence_result VARCHAR(20),     -- 'inside', 'outside', 'insufficient_accuracy'
+
   is_override BOOLEAN DEFAULT false,  -- troca manual pelo admin
   override_reason TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -260,6 +267,20 @@ CREATE TABLE operator_shifts (
   -- Um operário, um turno por dia (BR-TURNO-001)
   UNIQUE(operator_id, work_date)
 );
+
+-- Geofence da fábrica (configurável por factory)
+CREATE TABLE factory_geofences (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  factory_id UUID NOT NULL UNIQUE REFERENCES factories(id),
+  center_latitude DECIMAL(10, 7) NOT NULL,
+  center_longitude DECIMAL(10, 7) NOT NULL,
+  radius_meters INTEGER NOT NULL DEFAULT 200,
+  is_active BOOLEAN NOT NULL DEFAULT true,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Índice geoespacial (se PostGIS disponível) ou simples
+CREATE INDEX idx_factory_geofences_factory ON factory_geofences(factory_id);
 
 CREATE INDEX idx_operator_shifts_date ON operator_shifts(work_date);
 ```
