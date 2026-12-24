@@ -16,6 +16,47 @@
 
 ---
 
+## Regra obrigatória: validação de localização para iniciar turno
+
+> **Decisão owner (2026-12-24):** O trabalhador só pode iniciar o turno quando estiver fisicamente nas instalações da Ferros Planes.
+
+### Como funciona
+
+| Etapa | Comportamento |
+|---|---|
+| 1. Trabalhador toca "Iniciar turno" | App solicita permissão de localização |
+| 2. App captura GPS | Latitude, longitude, precisão (metros) |
+| 3. Envio ao servidor | Validação **no servidor**, não só no cliente |
+| 4. Servidor compara com geofence | Fábrica tem área geográfica configurada |
+| 5. Dentro da área | Turno inicia normalmente |
+| 6. Fora da área | Início bloqueado, mensagem clara |
+| 7. GPS indisponível ou impreciso | **Não assume que está na fábrica** — bloqueia |
+
+### Configuração da geofence
+
+- **Endereço referência:** Carrer de la Carrerada 1, Mollet del Vallès (Ferros Planes)
+- **Raio padrão:** 200 metros (ajustável por factory)
+- **Precisão mínima:** 50 metros (se pior, rejeita)
+- **Tabela:** `factory_geofences` (center_lat, center_lng, radius_meters)
+
+### Limitações honestas
+
+| Limitação | Mitigação |
+|---|---|
+| GPS pode ter margem de erro | Geofence generoso (200m) + precisão mínima |
+| GPS pode ser falsificado | Validação no servidor + registro da precisão |
+| Trabalhador pode enviar localização falsa | Registrar `start_geofence_result` para auditoria |
+
+### O que NÃO é
+
+- ❌ Rastreamento contínuo durante o expediente
+- ❌ Exigir app aberto o tempo todo
+- ❌ Coletar localização após o início do turno
+
+> A validação ocorre **apenas no momento de iniciar o turno**. Depois disso, nenhuma localização é coletada.
+
+---
+
 ## Telas (Operator)
 
 ### T1: Splash / Loading
