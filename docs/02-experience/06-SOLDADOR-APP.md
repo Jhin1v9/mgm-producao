@@ -445,65 +445,70 @@
 ## Schema adicional (novas tabelas)
 
 ```sql
--- Peças (criadas pelo soldador)
-CREATE TABLE pieces (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  factory_id UUID REFERENCES factories(id),
-  name TEXT NOT NULL,              -- 'ALSINA', 'CONTENEDOR'
-  photo_path TEXT NOT NULL,        -- foto da peça
-  project_path TEXT,               -- PDF/fotos do projeto (opcional)
-  created_by UUID REFERENCES operators(id),  -- soldador que criou
-  target_quantity INT,             -- meta total (ex: 8000)
-  deadline DATE,                   -- prazo (chefe de fábrica define)
-  details TEXT,                    -- detalhes opcionais
-  created_at TIMESTAMPTZ DEFAULT now()
-);
+-- Modelo oficial: fabricable_pieces (12-FLUXO-ETAPAS.md)
+-- O soldador cria peças — cadastro colaborativo (decisão owner aprovada)
+-- Campos específicos do soldador (project_path, target_quantity, deadline)
+-- são armazenados em notes JSONB ou via ALTER TABLE
 
--- Utillajes
+-- Utillajes (ferramentas/moldes do soldador)
 CREATE TABLE utillajes (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  factory_id UUID REFERENCES factories(id),
-  piece_id UUID REFERENCES pieces(id),  -- vinculado à peça
-  photo_path TEXT,                 -- foto do utillaje (se pronto)
-  project_path TEXT,               -- PDF de como construir
+  factory_id UUID NOT NULL REFERENCES factories(id),
+  piece_id UUID NOT NULL,
+  photo_path TEXT,
+  project_path TEXT,
   status TEXT CHECK (status IN ('criando', 'pronto', 'quebrado')),
-  created_by UUID REFERENCES operators(id),
-  created_at TIMESTAMPTZ DEFAULT now()
+  created_by UUID NOT NULL REFERENCES profiles(id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  FOREIGN KEY (factory_id, piece_id)
+    REFERENCES fabricable_pieces(factory_id, id)
 );
 
--- Produção manual (soldador sem máquina)
-CREATE TABLE manual_productions (
+-- Produção: manual (robot_id NULL) ou robotizada
+-- Modelo oficial: piece_productions (12-FLUXO-ETAPAS.md)
+-- sync_id: idempotência offline — gerado no dispositivo
+-- quality: boa | retrabalho | ruim | em_duvida (decisão owner 2026-12-24)
+CREATE TABLE piece_productions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  sync_id UUID UNIQUE NOT NULL,
-  piece_id UUID REFERENCES pieces(id),
-  operator_id UUID REFERENCES operators(id),  -- soldador
-  factory_id UUID REFERENCES factories(id),
-  quantity INT NOT NULL,
-  status TEXT CHECK (status IN ('boa', 'ruim')),
-  photo_path TEXT,                 -- opcional
-  created_at TIMESTAMPTZ DEFAULT now()
+  factory_id UUID NOT NULL REFERENCES factories(id),
+  sync_id UUID NOT NULL UNIQUE,
+  piece_id UUID NOT NULL,
+  operator_id UUID NOT NULL REFERENCES profiles(id),
+  robot_id UUID REFERENCES robots(id),
+  table_id UUID REFERENCES cells(id),
+  produced_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  quantity INTEGER NOT NULL DEFAULT 1 CHECK (quantity > 0),
+  quality VARCHAR(20) CHECK (quality IN ('boa','retrabalho','ruim','em_duvida')),
+  photo_url TEXT,
+  notes TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE(factory_id, id),
+  FOREIGN KEY (factory_id, piece_id)
+    REFERENCES fabricable_pieces(factory_id, id)
 );
 
--- Análises de dúvida
+-- Análises de dúvida (complementar à classificação em_duvida)
 CREATE TABLE doubt_analyses (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  production_defect_id UUID REFERENCES production_defects(id),
-  analyst_id UUID REFERENCES operators(id),  -- soldador que analisou
+  production_id UUID NOT NULL,
+  analyst_id UUID NOT NULL REFERENCES profiles(id),
   decision TEXT CHECK (decision IN ('boa', 'ruim', 'reparada')),
-  created_at TIMESTAMPTZ DEFAULT now()
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  FOREIGN KEY (factory_id, production_id)
+    REFERENCES piece_productions(factory_id, id)
 );
 
 -- Ações (máquina parada, consertando, etc)
 CREATE TABLE actions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   sync_id UUID UNIQUE NOT NULL,
-  operator_id UUID REFERENCES operators(id),
-  factory_id UUID REFERENCES factories(id),
-  type TEXT NOT NULL,              -- 'maquina_parada', 'consertando', 'utillaje_quebrou'...
+  operator_id UUID NOT NULL REFERENCES profiles(id),
+  factory_id UUID NOT NULL REFERENCES factories(id),
+  type TEXT NOT NULL,
   description TEXT,
-  table_id UUID REFERENCES tables(id),  -- mesa afetada
-  status TEXT DEFAULT 'active',    -- 'active', 'resolved'
-  resolved_by UUID REFERENCES operators(id),
+  table_id UUID REFERENCES cells(id),
+  status TEXT DEFAULT 'active',
+  resolved_by UUID REFERENCES profiles(id),
   resolved_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ DEFAULT now()
 );
@@ -511,12 +516,14 @@ CREATE TABLE actions (
 -- Estimativas de tempo
 CREATE TABLE time_estimates (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  piece_id UUID REFERENCES pieces(id),
-  operator_id UUID REFERENCES operators(id),
-  table_id UUID REFERENCES tables(id),
-  total_time_sec INT NOT NULL,     -- tempo total da peça
-  estimated_per_day INT,           -- peças por dia calculadas
-  created_at TIMESTAMPTZ DEFAULT now()
+  piece_id UUID NOT NULL,
+  operator_id UUID NOT NULL REFERENCES profiles(id),
+  factory_id UUID NOT NULL REFERENCES factories(id),
+  estimated_seconds INTEGER NOT NULL,
+  actual_seconds INTEGER,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  FOREIGN KEY (factory_id, piece_id)
+    REFERENCES fabricable_pieces(factory_id, id)
 );
 ```
 
