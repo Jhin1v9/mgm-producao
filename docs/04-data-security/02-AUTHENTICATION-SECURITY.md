@@ -440,7 +440,7 @@ if (!factoryId) {
 
 ```sql
 -- Dentro de custom_access_token_hook:
-v_factory_id := get_active_factory(v_profile_id);
+v_factory_id := public.get_active_factory(v_profile_id);
 
 -- Se NULL, não adiciona factory_id (mas login já teria falhado)
 IF v_factory_id IS NOT NULL THEN
@@ -814,6 +814,7 @@ WHERE proname = 'get_active_factory';
 | SEC-FUNC-11 | app_runtime sem BYPASSRLS | `SELECT rolbypassrls FROM pg_roles WHERE rolname = 'app_runtime'` | `false` |
 | SEC-FUNC-12 | Política RLS memberships | `SELECT * FROM pg_policies WHERE tablename = 'factory_memberships' AND roles @> '{app_runtime}'` | Policy `app_runtime_read_memberships` existe |
 | SEC-FUNC-16 | Política RLS profiles | `SELECT * FROM pg_policies WHERE tablename = 'profiles' AND roles @> '{app_runtime}'` | Policy `app_runtime_read_profiles` existe |
+| SEC-FUNC-17 | SELECT efetivo em profiles | `SELECT has_table_privilege('app_runtime', 'public.profiles', 'SELECT')` | `true` |
 | SEC-FUNC-13 | Hook: `search_path = ''` | `SELECT proconfig FROM pg_proc WHERE proname = 'custom_access_token_hook'` | Config contém `search_path=` |
 | SEC-FUNC-14 | Hook: REVOKE de PUBLIC | `has_function_privilege('public', 'public.custom_access_token_hook(jsonb)', 'EXECUTE')` | `false` |
 | SEC-FUNC-15 | Hook: GRANT só para supabase_auth_admin | `has_function_privilege('supabase_auth_admin', 'public.custom_access_token_hook(jsonb)', 'EXECUTE')` | `true` |
