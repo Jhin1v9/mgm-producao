@@ -642,24 +642,28 @@ CREATE TABLE requests (
 -- Prioridades de peças
 CREATE TABLE piece_priorities (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  factory_id UUID REFERENCES factories(id),
-  piece_id UUID REFERENCES pieces(id),
-  priority INT NOT NULL,  -- 1 = mais alta
-  set_by UUID REFERENCES operators(id),  -- chefe de fábrica
-  created_at TIMESTAMPTZ DEFAULT now(),
-  UNIQUE(factory_id, piece_id)
+  factory_id UUID NOT NULL REFERENCES factories(id),
+  piece_id UUID NOT NULL,
+  priority INT NOT NULL,
+  set_by UUID NOT NULL REFERENCES profiles(id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE(factory_id, piece_id),
+  FOREIGN KEY (factory_id, piece_id)
+    REFERENCES fabricable_pieces(factory_id, id)
 );
 
 -- Agendamento de produção
 CREATE TABLE production_schedule (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  factory_id UUID REFERENCES factories(id),
+  factory_id UUID NOT NULL REFERENCES factories(id),
   date DATE NOT NULL,
-  table_id UUID REFERENCES tables(id),
-  piece_id UUID REFERENCES pieces(id),
-  operator_id UUID REFERENCES operators(id),
-  created_by UUID REFERENCES operators(id),
-  created_at TIMESTAMPTZ DEFAULT now()
+  table_id UUID REFERENCES cells(id),
+  piece_id UUID NOT NULL,
+  operator_id UUID NOT NULL REFERENCES profiles(id),
+  created_by UUID NOT NULL REFERENCES profiles(id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  FOREIGN KEY (factory_id, piece_id)
+    REFERENCES fabricable_pieces(factory_id, id)
 );
 
 -- Checklists
