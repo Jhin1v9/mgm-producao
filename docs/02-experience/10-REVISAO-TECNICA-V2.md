@@ -168,15 +168,25 @@ Exemplo com T_máximo_válido = 5 min:
 
 ### 2.5 Aprendizagem em 3 etapas
 
-Não parar nas primeiras 10 peças.
+> **Nota importante:** Esta seção descreve métricas estatísticas para análise. A **detecção de anomalia** usa exclusivamente: `T_limite = T_máximo_válido × 3`.
 
 | Etapa | Nome | O que acontece |
 |---|---|---|
-| **1** | Referência provisória | Primeiras 10 peças válidas. Mediana calculada. Referência marcada como provisória. |
-| **2** | Referência estabilizada | Acumula mais ciclos, analisa dispersão, identifica variações. |
-| **3** | Aprendizagem contínua | Atualiza referência com ciclos válidos, preservando versões anteriores e detectando mudanças de comportamento. |
+| **1** | Referência provisória | Primeiras 10 peças válidas. **T_máximo_válido** estabelecido. Referência marcada como provisória. |
+| **2** | Referência estabilizada | Acumula mais ciclos, analisa dispersão (mediana, percentis), identifica variações. **Métricas estatísticas apenas — não determinam T_limite.** |
+| **3** | Aprendizagem contínua | **T_máximo_válido** só atualiza quando surge um **novo máximo válido e aprovado**. Preserva versões anteriores. |
 
-**Regra de ouro:** se uma máquina começar a demorar mais por causa de um defeito, **não queremos que o sistema aprenda que o desempenho degradado é o novo normal**. A atualização deve considerar ciclos válidos, ocorrências associadas, mudanças de programa e validações.
+**Regras obrigatórias (decisão owner 2026-12-24):**
+- Mediana, dispersão e percentis são **métricas estatísticas independentes**. **NUNCA** determinam nem atualizam o limite de anomalia.
+- **T_máximo_válido** só atualiza quando surge um ciclo:
+  1. **Válido** (sem avaria, parada intencional, falta de material)
+  2. **Aprovado** (validado por humano — Chefe/Owner)
+  3. **Superior ao máximo histórico anterior**
+- Ciclos inválidos ou não aprovados **não entram** no cálculo.
+- Fórmula permanece exclusivamente: `T_limite = T_máximo_válido × 3`.
+- Primeiras 10 peças estabelecem referência provisória, mas **não introduzem fórmula alternativa baseada na mediana**.
+
+**Regra de ouro:** se uma máquina começar a demorar mais por causa de um defeito, **não queremos que o sistema aprenda que o desempenho degradado é o novo normal**. A atualização do **T_máximo_válido** só ocorre com ciclos válidos, aprovados e superiores ao anterior.
 
 ### 2.6 Pergunta ao operador — com contexto
 
