@@ -533,3 +533,51 @@ supabase
 | 500 | INTERNAL | Erro não tratado |
 
 *Próximo documento: `06-PWA-ARCHITECTURE.md`*
+
+
+---
+
+## Gerenciamento de Sessão
+
+### Renovação automática
+
+O Supabase Client renova automaticamente o `access_token` quando expira, usando o `refresh_token`. Não é necessário implementar mecanismo próprio.
+
+```ts
+// Client configura automaticamente
+const supabase = createClient(url, anonKey)
+// Renovação é transparente — todas as chamadas usam token válido
+```
+
+### Logout
+
+```json
+POST /auth/v1/logout
+Authorization: Bearer {access_token}
+```
+
+**Response 204:** Sem conteúdo (sessão invalidada)
+
+### Revogação (admin)
+
+```json
+POST /functions/v1/revoke-session
+{
+  "profileId": "uuid"
+}
+```
+
+Usado quando: operário perde celular, demissão, suspeita de comprometimento.
+
+### Comportamento do refresh token
+
+| Situação | Resultado |
+|---|---|
+| Refresh token válido | Nova sessão emitida automaticamente |
+| Refresh token expirado | Usuário redirecionado pro login |
+| Refresh token revogado | Sessão invalidada imediatamente |
+| Múltiplos dispositivos | Cada um tem sua própria sessão independente |
+
+---
+
+*Contrato validado com documentação oficial Supabase (2026-12-24).*
