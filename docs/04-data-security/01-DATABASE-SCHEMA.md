@@ -1,31 +1,34 @@
 # 01-DATABASE-SCHEMA.md — Schema Completo do Banco
 
-> **Status:** DRAFT
-> **Última atualização:** 2026-12-23
+> **Status:** DRAFT — seções 5 (devices) e 8 (production_records) marcadas como HISTÓRICO
+> **Última atualização:** 2026-12-24
 > **Banco:** PostgreSQL 15 (Supabase)
+> **Modelo oficial de produção:** ver `docs/02-experience/12-FLUXO-ETAPAS.md` (fabricable_pieces, piece_productions)
 
 ---
 
-## Diagrama ER
+## Diagrama ER (modelo atual — 12-FLUXO-ETAPAS.md)
 
 ```
 factories ──┬── profiles
-            ├── operators
+            ├── operators (HISTÓRICO — ver profiles)
             ├── cells
-            ├── devices
+            ├── fabricable_pieces
+            ├── piece_productions
+            ├── product_stages
+            ├── stage_components
             ├── shifts
             ├── operator_shifts
-            ├── production_records
             ├── downtimes
             ├── downtime_reasons
             ├── maintenance_requests
             └── access_logs
 
 auth.users ──→ profiles (1:1)
-operators ──→ profiles (N:1)
-production_records ──→ devices, operators, cells, shifts, factories
-downtimes ──→ cells, operators, factories
+piece_productions ──→ fabricable_pieces, profiles, cells, shifts, factories
 ```
+
+> **Nota:** As tabelas `devices` e `production_records` (seções 5 e 8 abaixo) são **HISTÓRICO** — representavam o modelo antigo de "dispositivos" genéricos. O modelo oficial de produção está em `12-FLUXO-ETAPAS.md` com `fabricable_pieces` + `piece_productions`. As seções são mantidas apenas como referência de migração.
 
 ## 1. factories
 
@@ -197,7 +200,10 @@ CREATE TABLE cells (
 );
 ```
 
-## 5. devices
+## 5. devices — ⚠️ HISTÓRICO (modelo antigo, ver 12-FLUXO-ETAPAS.md)
+
+> **Status:** HISTÓRICO — substituído por `fabricable_pieces` no modelo oficial.
+> Manter apenas como referência para migrações de dados legados.
 
 ```sql
 CREATE TABLE devices (
@@ -258,7 +264,10 @@ CREATE TABLE operator_shifts (
 CREATE INDEX idx_operator_shifts_date ON operator_shifts(work_date);
 ```
 
-## 8. production_records
+## 8. production_records — ⚠️ HISTÓRICO (modelo antigo, ver 12-FLUXO-ETAPAS.md)
+
+> **Status:** HISTÓRICO — substituído por `piece_productions` no modelo oficial.
+> Manter apenas como referência para migrações de dados legados.
 
 ```sql
 CREATE TABLE production_records (
