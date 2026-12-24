@@ -354,16 +354,106 @@ Nossa função só **adiciona** em `app_metadata`, nunca remove claims obrigató
 
 ---
 
-## Multi-factory
+## Multi-factory (regra determinística)
 
-| Situação | Comportamento |
-|---|---|
-| Usuário com 1 fábrica | Usa essa fábrica automaticamente |
-| Usuário com várias fábricas, uma `is_default = true` | Usa a default |
-| Usuário com várias fábricas, nenhuma default | Usa a primeira (ordenação por `joined_at`) |
-| Troca de fábrica | Requer novo login ou seleção explícita (Fase 2) |
+A mesma regra de seleção de fábrica é usada no **login** e no **Custom Access Token Hook**.
 
-> **MVP:** A maioria dos operários tem 1 fábrica. Multi-factory com seleção explícita é Fase 2.
+### Regra (ordem de prioridade)
+
+| Prioridade | Condição | Ação |
+|---|---|---|
+| 1 | Usuário tem exatamente 1 membership | Usa essa fábrica |
+| 2 | Usuário tem membership `is_default = true` | Usa a default |
+| 3 | Usuário tem várias, nenhuma default | Usa a mais antiga (`joined_at ASC`) |
+| 4 | Usuário não tem membership | ❌ Bloqueia login/sessão |
+
+### Implementação (função reutilizável)
+
+```sql
+-- Função: retorna a fábrica ativa do profile
+-- Usada tanto no login quanto no hook
+CREATE OR REPLACE FUNCTION get_active_factory(p_profile_id UUID)
+RETURNS UUID
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $$
+DECLARE
+  v_factory_id UUID;
+  v_membership_count INT;
+BEGIN
+  -- Conta memberships
+  SELECT COUNT(*) INTO v_membership_count
+  FROM factory_memberships
+  WHERE profile_id = p_profile_id;
+
+  -- Sem membership = erro
+  IF v_membership_count = 0 THEN
+    RETURN NULL;
+  END IF;
+
+  -- Uma só = usa ela
+  IF v_membership_count = 1 THEN
+    SELECT factory_id INTO v_factory_id
+    FROM factory_memberships
+    WHERE profile_id = p_profile_id;
+    RETURN v_factory_id;
+  END IF;
+
+  -- Várias: default primeiro, depois mais antiga
+  SELECT factory_id INTO v_factory_id
+  FROM factory_memberships
+  WHERE profile_id = p_profile_id
+  ORDER BY is_default DESC, joined_at ASC
+  LIMIT 1;
+
+  RETURN v_factory_id;
+END;
+$$;
+```
+
+### Uso no login (Edge Function)
+
+```ts
+// Substitui a query manual por uma única chamada RPC
+const { data: factoryId } = await supabase.rpc('get_active_factory', {
+  p_profile_id: profile.id
+})
+
+if (!factoryId) {
+  return errorResponse('Usuário sem fábrica associada', 403)
+}
+```
+
+### Uso no Custom Access Token Hook
+
+```sql
+-- Dentro de custom_access_token_hook:
+v_factory_id := get_active_factory(v_profile_id);
+
+-- Se NULL, não adiciona factory_id (mas login já teria falhado)
+IF v_factory_id IS NOT NULL THEN
+  v_claims := jsonb_set(
+    v_claims,
+    '{app_metadata}',
+    COALESCE(v_claims -> 'app_metadata', '{}'::jsonb) || jsonb_build_object(
+      'app_role', v_app_role,
+      'factory_id', v_factory_id,
+      'profile_id', v_profile_id
+    )
+  );
+END IF;
+```
+
+### Comportamento por cenário
+
+| Cenário | Login | Hook |
+|---|---|---|
+| 1 fábrica | Usa ela | Usa ela |
+| 2+ fábricas, 1 default | Usa default | Usa default |
+| 2+ fábricas, nenhuma default | Usa mais antiga | Usa mais antiga |
+| 0 fábricas | ❌ 403 | Não chega a ser chamado |
 
 ---
 
