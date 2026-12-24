@@ -210,18 +210,21 @@ Quando operário registra peça ruim, o Supervisor recebe notificação em tempo
 
 ---
 
-## Papéis (v1 implementado, fase 2 planejada)
+## Papéis e relações definidos para v1
 
-| Papel | Status | Descrição |
-|---|---|---|
-| **OWNER** | ✅ v1 | Dono da fábrica, autoridade administrativa |
-| **CHEFE_FABRICA** | ✅ v1 | Comanda a operação de solda |
-| **SUPERVISOR** | ✅ v1 | Subordinado ao chefe, gerencia turnos |
-| **SOLDADOR** | ✅ v1 | Solda manual, análise de dúvidas |
-| **OPERARIO** | ✅ v1 | Trabalhador da máquina |
-| **MANTIMENTO** | ✅ v1 | Resolve problemas técnicos |
-| **PARCEIRO** | ✅ v1 | Relação entre operários da mesma mesa |
+| Papel | Descrição |
+|---|---|
+| **OWNER** | Dono da fábrica, autoridade administrativa |
+| **CHEFE_FABRICA** | Comanda a operação de solda |
+| **SUPERVISOR** | Subordinado ao chefe, gerencia turnos |
+| **SOLDADOR** | Solda manual, análise de dúvidas |
+| **OPERARIO** | Trabalhador da máquina |
+| **MANTIMENTO** | Resolve problemas técnicos |
 
+> **Nota:** papéis definidos documentalmente para a v1 — a implementação no software ainda não começou.
+>
+> **PARCEIRO não é papel de autorização.** É uma relação operacional entre operários da mesma mesa (ex: Léo e Carlos dividem Mesa 03), definida em `03-USER-ROLES-PERMISSIONS.md`.
+>
 > Ver `03-USER-ROLES-PERMISSIONS.md` para a matriz completa de permissões.
 
 ---
