@@ -213,15 +213,16 @@ Sistema completo de gestão de produção para solda robotizada FANUC, com rastr
 | FR-ENC-014 | Notas de voz nas mensagens | Could |
 | FR-ENC-015 | Histórico de decisões (log de tudo que ele fez) | Must |
 
-### FR-ROLE — Novos Papéis (FASE 2, não implementar v1)
+### FR-ROLE — Papéis do Sistema
 
 | ID | Requisito | Prioridade |
 |---|---|---|
-| FR-ROLE-001 | Papel SOLDADOR: solda manual sem máquina | Phase 2 |
-| FR-ROLE-002 | Papel CHEFE_FABRICA: vê produção da equipe, aprova defeitos | Phase 2 |
-| FR-ROLE-003 | Papel SUPERVISOR: vê tudo do turno, analisa defeitos tempo real | Phase 2 |
+| FR-ROLE-001 | Papel SOLDADOR: solda manual sem máquina, cria peças e utillajes | Must |
+| FR-ROLE-002 | Papel CHEFE_FABRICA: vê produção da equipe, aprova defeitos | Must |
+| FR-ROLE-003 | Papel SUPERVISOR: vê tudo do turno, analisa defeitos tempo real | Must |
+| FR-ROLE-004 | Papel OPERARIO: produz com máquina, pode criar peças | Must |
 
-**Nota do owner:** SOLDADOR é futuro ("nem adicionei nos documentos ainda"). Apenas CHEFE_FABRICA e SUPERVISOR entram na documentação agora.
+**Nota do owner (2026-12-24):** Todos os papéis acima estão documentados e aprovados. SOLDADOR tem app próprio (06-SOLDADOR-APP.md). Criação de peças é colaborativa: OPERARIO, SOLDADOR, CHEFE_FABRICA e OWNER podem criar.
 
 ## 6. Fora de escopo v1
 
@@ -229,7 +230,7 @@ Sistema completo de gestão de produção para solda robotizada FANUC, com rastr
 - Controle de qualidade SPC
 - Notificações push (fase 2)
 - Relatórios avançados com ML
-- Papel SOLDADOR (fase 2 — solda manual)
+- ~~Papel SOLDADOR~~ → JÁ IMPLEMENTADO (app próprio aprovado)
 - Análise de defeitos por IA (fase 3)
 
 *Próximo documento: `02-FEATURES-CATALOG.md`*
