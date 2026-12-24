@@ -99,11 +99,174 @@ if (existing) {
 **Situação:** Celular quebrado, operário pega outro.
 
 **Comportamento esperado:**
-1. Novo celular = IndexedDB vazio = nenhuma produção pendente
+1. Novo celular = IndexedDB vazio = nenhuma produção pendente local
 2. Login funciona normalmente
-3. **Produções não sincronizadas do celular antigo estão perdidas** (limitação conhecida)
+3. **Recuperação de emergência:** exportar fila do celular antigo, importar no novo
 
-**Mitigação (fase 2):** sync mais agressivo (toda vez que online, não só ao reconectar). Com sync frequente, janela de perda é pequena.
+> **Nota:** A troca de celular é **recuperação de emergência**, não mecanismo principal de sync. O sync normal deve ser frequente o suficiente para que a janela de perda seja mínima.
+
+---
+
+### Exportação (celular antigo)
+
+```ts
+// Gera código compacto da fila pendente — NÃO apaga dados originais
+async function exportSyncQueue(): Promise<string> {
+  const ops = await db.syncQueue.orderBy('createdAt').toArray()
+
+  if (ops.length === 0) {
+    throw new Error('Nenhuma operação pendente para exportar')
+  }
+
+  // Metadados de validação
+  const exportData = {
+    version: 1,                    // versão do formato
+    exportedAt: new Date().toISOString(),
+    factoryId: await getCurrentFactoryId(),  // validação de fábrica
+    profileId: await getCurrentProfileId(),  // validação de usuário
+    deviceId: await getDeviceId(),
+    operationCount: ops.length,
+    operations: ops.map(op => ({
+      syncId: op.syncId,           // ID único — preservado
+      type: op.type,
+      payload: op.payload,
+      retryCount: op.retryCount, // metadados de retry
+      lastError: op.lastError,
+      createdAt: op.createdAt,   // ordem preservada
+      alertSent: op.alertSent
+    }))
+  }
+
+  // Serializa + comprime + checksum
+  const json = JSON.stringify(exportData)
+  const compressed = await gzipCompress(json)
+  const checksum = await calculateChecksum(json)
+
+  return base64Encode(compressed + '|' + checksum)
+}
+```
+
+**Garantias da exportação:**
+- ✅ Preserva todos os IDs (`syncId`)
+- ✅ Preserva ordem (`createdAt`)
+- ✅ Preserva metadados de retry (`retryCount`, `lastError`)
+- ✅ **NÃO apaga dados originais** — fila permanece no celular antigo
+- ✅ Inclui checksum de integridade
+- ✅ Inclui `factoryId` e `profileId` para validação
+
+---
+
+### Importação (celular novo)
+
+```ts
+// Importa fila — idempotente, valida antes de processar
+async function importSyncQueue(code: string): Promise<ImportResult> {
+  // 1. Decodifica e valida checksum
+  const decoded = base64Decode(code)
+  const [compressed, checksum] = decoded.split('|')
+  const json = await gzipDecompress(compressed)
+
+  if (await calculateChecksum(json) !== checksum) {
+    return { success: false, error: 'Arquivo corrompido — checksum inválido' }
+  }
+
+  const data = JSON.parse(json)
+
+  // 2. Valida versão do formato
+  if (data.version !== 1) {
+    return { success: false, error: `Versão não suportada: ${data.version}` }
+  }
+
+  // 3. Valida identidade — SÓ processa se for o MESMO usuário e MESMA fábrica
+  const currentFactoryId = await getCurrentFactoryId()
+  const currentProfileId = await getCurrentProfileId()
+
+  if (data.factoryId !== currentFactoryId) {
+    return { success: false, error: 'Fábrica diferente — não pode importar' }
+  }
+
+  if (data.profileId !== currentProfileId) {
+    return { success: false, error: 'Usuário diferente — não pode importar' }
+  }
+
+  // 4. Importa idempotentemente — ignora duplicatas por syncId
+  let imported = 0
+  let skipped = 0
+
+  for (const op of data.operations) {
+    const exists = await db.syncQueue.get(op.syncId)
+    if (exists) {
+      skipped++  // já existe — não duplica
+      continue
+    }
+
+    await db.syncQueue.add({
+      ...op,
+      importedAt: new Date().toISOString(),  // marca como importado
+      originalDeviceId: data.deviceId        // rastreabilidade
+    })
+    imported++
+  }
+
+  // 5. NÃO processa automaticamente — retorna resumo e aguarda confirmação
+  return {
+    success: true,
+    imported,
+    skipped,
+    totalOperations: data.operationCount,
+    message: `${imported} operações importadas. Revise antes de sincronizar.`
+  }
+}
+
+// Processamento manual após revisão
+async function confirmAndSync(): Promise<void> {
+  await syncEngine.processQueue()
+}
+```
+
+**Garantias da importação:**
+- ✅ **Idempotente** — ignora `syncId` já existentes
+- ✅ **Valida checksum** — rejeita arquivo corrompido
+- ✅ **Valida versão** — rejeita formato desconhecido
+- ✅ **Valida identidade** — só importa se MESMO usuário + MESMA fábrica
+- ✅ **Preserva ordem** — `createdAt` mantido
+- ✅ **NÃO processa automaticamente** — aguarda confirmação do usuário
+- ✅ **NÃO apaga originais** — celular antigo mantém dados
+
+---
+
+### UI do fluxo de recuperação
+
+```
+┌─────────────────────────┐
+│  RECUPERAR DADOS        │
+│                         │
+│  Celular antigo tem     │
+│  X registros pendentes  │
+│                         │
+│  [GERAR CÓDIGO]         │  ← mostra QR ou código texto
+│                         │
+│  ─── ou ───             │
+│                         │
+│  [DIGITAR CÓDIGO]       │  ← no celular novo
+│                         │
+│  ⚠️ Código expira em    │
+│     10 minutos          │
+└─────────────────────────┘
+```
+
+---
+
+### Matriz de validação
+
+| Validação | Falha segura? | Mensagem |
+|---|---|---|
+| Checksum inválido | ✅ Rejeita | "Arquivo corrompido" |
+| Versão desconhecida | ✅ Rejeita | "Formato não suportado" |
+| Fábrica diferente | ✅ Rejeita | "Dados de outra fábrica" |
+| Usuário diferente | ✅ Rejeita | "Dados de outro usuário" |
+| syncId duplicado | ✅ Ignora | (conta como skipped) |
+| Operação corrompida | ✅ Rejeita arquivo inteiro | "Dados inválidos" |
 
 ---
 
