@@ -27,7 +27,7 @@
 | **Soldador** | App dos soldadores | `06-SOLDADOR-APP.md`, `01-DESIGN-SYSTEM.md` |
 | **Supervisor** | Painel de gestão (desktop, realtime) | `03-SUPERVISOR-DESKTOP.md`, `07-CHEFE-DE-FABRICA-APP.md`, `01-DESIGN-SYSTEM.md` |
 | **QA** | Testes automatizados, validação, cobertura | `TEST-PLAN.md`, `03-quality/` |
-| **Integration** | Sync offline, API, FANUC, tempo real | `06-PWA-ARCHITECTURE.md`, `05-API-CONTRACTS.md`, `INDUSTRIAL-INTEGRATION-SPEC.md` |
+| **Integration** | Sync offline, API, tempo real (FANUC: fase futura) | `06-PWA-ARCHITECTURE.md`, `05-API-CONTRACTS.md`, `INDUSTRIAL-INTEGRATION-SPEC.md` |
 
 ---
 
@@ -73,8 +73,10 @@ FASE 6: apps/supervisor (Supervisor + QA)
 FASE 7: Integração (Integration + QA)
    ├── Sync offline (fila, idempotência)
    ├── Tempo real (Realtime subscriptions)
-   ├── FANUC integration
    └── Testes E2E completos
+
+> **FANUC integration:** Fase futura — requer validação de hardware real.
+> Não faz parte do MVP. Ver `05-FANUC-INTEGRATION.md` para especificação.
 
 FASE 8: Validação final (QA + Architect)
    ├── 40 testes pgTAP passando
