@@ -134,7 +134,7 @@
 | PRM-06 | MANTIMENTO tenta criar peça | Autenticado | ❌ RLS bloqueia | P0 |
 | PRM-07 | Criador não ganha edição automaticamente | Peça criada por OPERARIO | UPDATE/DELETE **não** concedidos (módulo de permissões, pendente) | P0 |
 | PRM-08 | OPERARIO com turno ativo aceita reposição | Shift ativo confirmado | ✅ RPC `accept_restock_request` retorna success | P0 |
-| PRM-09 | PARCEIRO tenta aceitar reposição | Autenticado | ❌ "Papel não autorizado para reposição" | P0 |
+| PRM-09 | Parceiro tenta aceitar reposição | Trabalhador com relação de parceria ativa (de mesa ou online) | ❌ Parceria **não concede autorização** — vale a allowlist de papéis + turno ativo (PRM-08/REQ-01); PARCEIRO não é papel (14-PARCEIROS.md) | P0 |
 | PRM-10 | MANTIMENTO tenta aceitar sem habilitação | Sem verificação de habilitação | ❌ Bloqueado (fail safe) | P0 |
 | PRM-11 | MANTIMENTO habilitado aceita reposição | Habilitação verificada + turno ativo | ✅ Pode aceitar (eligibilidade restaurada pela habilitação) | P0 |
 
