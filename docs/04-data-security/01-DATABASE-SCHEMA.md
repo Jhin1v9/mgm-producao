@@ -1063,6 +1063,7 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 DECLARE
   v_user_id UUID; v_factory_id UUID; v_role TEXT;
   v_problem_id UUID; v_number INT; v_occurrence_id UUID;
+  v_problem RECORD;
 BEGIN
   v_user_id := auth.uid();
   IF v_user_id IS NULL THEN
@@ -1079,12 +1080,17 @@ BEGIN
   END IF;
 
   IF p_problem_id IS NOT NULL THEN
-    -- Reutilizar: trava a entrada da biblioteca e valida fabrica
-    PERFORM 1 FROM public.technical_problems
+    -- Reutilizar: trava a entrada da biblioteca e valida fabrica + maquina
+    SELECT * INTO v_problem FROM public.technical_problems
      WHERE id = p_problem_id AND factory_id = v_factory_id
      FOR UPDATE;
     IF NOT FOUND THEN
       RETURN jsonb_build_object('success', false, 'error', 'Problema nao encontrado');
+    END IF;
+    -- Decisao 2: a maquina informada deve corresponder a entrada da biblioteca
+    IF (p_robot_id IS NOT NULL AND p_robot_id IS DISTINCT FROM v_problem.robot_id)
+       OR (p_table_id IS NOT NULL AND p_table_id IS DISTINCT FROM v_problem.table_id) THEN
+      RETURN jsonb_build_object('success', false, 'error', 'Maquina nao corresponde ao problema selecionado');
     END IF;
     v_problem_id := p_problem_id;
   ELSE
@@ -1097,11 +1103,15 @@ BEGIN
     RETURNING id INTO v_problem_id;
   END IF;
 
-  -- Ocorrencia com snapshot + numero sequencial atomico por problema
+  -- Ocorrencia com snapshot + numero sequencial atomico por problema.
+  -- Lock de concorrencia: a linha de technical_problems ja esta travada (FOR UPDATE
+  -- acima); o MAX() agregado NAO aceita FOR UPDATE (erro de sintaxe no PostgreSQL).
+  PERFORM 1 FROM public.technical_problems
+   WHERE id = v_problem_id FOR UPDATE;
+
   SELECT COALESCE(MAX(occurrence_number), 0) + 1 INTO v_number
     FROM public.problem_occurrences
-   WHERE problem_id = v_problem_id
-     FOR UPDATE;
+   WHERE problem_id = v_problem_id;
 
   INSERT INTO public.problem_occurrences
     (problem_id, factory_id, occurrence_number, description_snapshot,
@@ -1272,6 +1282,13 @@ CREATE INDEX idx_problems_search ON technical_problems(factory_id) INCLUDE (desc
 CREATE INDEX idx_occurrences_problem ON problem_occurrences(problem_id, reported_at DESC);
 CREATE INDEX idx_occurrences_status ON problem_occurrences(status, factory_id);
 CREATE INDEX idx_assist_occurrence ON assistance_sessions(occurrence_id);
+
+-- Realtime (Postgres Changes): eventos publicados pelo backend; clientes recebem
+-- alteracoes sem refresh. A RLS por fabrica aplica tambem nas entregas Realtime
+-- (usuarios da fabrica B nao recebem eventos da fabrica A).
+ALTER PUBLICATION supabase_realtime ADD TABLE technical_problems;
+ALTER PUBLICATION supabase_realtime ADD TABLE problem_occurrences;
+ALTER PUBLICATION supabase_realtime ADD TABLE assistance_sessions;
 ```
 
 > **Notificações (decisão 5):** `notify_maintenance` / `notify_user` representam o
@@ -1279,11 +1296,12 @@ CREATE INDEX idx_assist_occurrence ON assistance_sessions(occurrence_id);
 > usa o mecanismo existente; não cria infra nova.
 >
 > **Visibilidade em tempo real (correção da decisão 5, 2026-12-25):** OWNER e
-> CHEFE_FABRICA acompanham **todos os eventos da fábrica** em tempo real via Supabase
-> Realtime. As RPCs do módulo emitem eventos em canal factory-scoped; a leitura segue
-> a RLS por fábrica (`auth.user_factory()`). A informação não depende de refresh —
-> eventos são registrados no backend e propagados por Realtime. Regra transversal a
-> todos os módulos.
+> CHEFE_FABRICA acompanham **todos os eventos da fábrica** em tempo real. **Mecanismo
+> concreto (MVP): Postgres Changes** — as tabelas entram na publicação
+> `supabase_realtime` (comando acima) e o painel recebe as alterações sem refresh.
+> A RLS por fábrica aplica também nas entregas Realtime. **Regra transversal:** as
+> tabelas dos demais módulos (produção, reposição, anomalias) seguem o mesmo padrão
+> ao entrarem no MVP.
 >
 > **Histórico preservado:** nenhuma operação UPDATE/DELETE é oferecida sobre
 > `problem_occurrences` e `assistance_sessions` — repetição sempre cria nova ocorrência.
