@@ -767,7 +767,8 @@ BEGIN
 
   -- Papéis autorizados: OPERARIO, SOLDADOR, CHEFE_FABRICA, SUPERVISOR, OWNER
   -- MANTIMENTO: bloqueado até ter validação real de habilitação
-  -- PARCEIRO e qualquer outro papel: bloqueado
+  -- Qualquer outro valor de papel: bloqueado (PARCEIRO não é papel — é relação
+  -- operacional entre trabalhadores; ver 14-PARCEIROS.md — e não concede elegibilidade)
   IF v_app_role NOT IN ('OPERARIO', 'SOLDADOR', 'CHEFE_FABRICA', 'SUPERVISOR', 'OWNER') THEN
     RETURN jsonb_build_object('success', false, 'error', 'Papel não autorizado para reposição');
   END IF;
