@@ -656,3 +656,22 @@ async function provisionOperator(profileId: string, matricula: string) {
 | AUTH-06 | Claims no JWT correspondem ao profile | `auth.jwt() -> 'app_metadata' ->> 'profile_id'` = UUID do profile |
 | AUTH-07 | PIN de um profile não funciona em outro | `verify_pin` retorna false |
 | AUTH-08 | Usuário sem fábrica não loga | Retorna 403 |
+
+
+---
+
+## Testes de autenticação (multi-factory)
+
+| ID | Cenário | Setup | Resultado esperado |
+|---|---|---|---|
+| AUTH-09 | Usuário sem fábrica | Profile sem membership | Login retorna 403 |
+| AUTH-10 | Usuário com 1 fábrica | 1 membership | Login OK, JWT tem factory_id correto |
+| AUTH-11 | Usuário com 2 fábricas, 1 default | memberships: A(default), B | Login usa A, JWT tem factory_id = A |
+| AUTH-12 | Usuário com 2 fábricas, nenhuma default | memberships: A(joined 2024), B(joined 2025) | Login usa A (mais antiga), JWT tem factory_id = A |
+| AUTH-13 | Hook retorna mesma fábrica do login | Login com factory A | JWT tem factory_id = A (consistente) |
+| AUTH-14 | Claims não expõem service_role | Qualquer login | JWT não contém service_role key |
+| AUTH-15 | Renovação preserva claims | Sessão renovada | Novo JWT tem mesmos app_metadata |
+
+---
+
+*Documento validado com documentação oficial Supabase (2026-12-24).*
