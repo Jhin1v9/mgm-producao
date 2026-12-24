@@ -76,17 +76,135 @@ self.addEventListener('fetch', (e) => {
   )
 })
 
-// Background Sync: dispara quando rede volta
+// ═══════════════════════════════════════════════════════════
+// SINCRONIZAÇÃO EM BACKGROUND — 3 estratégias com fallback
+// ═══════════════════════════════════════════════════════════
+// 
+// Estratégia 1: Background Sync API (Chrome, Edge, Android)
+// Estratégia 2: Sync ao abrir/retomar o app
+// Estratégia 3: Periodic Background Sync (quando suportado)
+//
+// IMPORTANTE: iOS Safari NÃO suporta Background Sync.
+// O fallback é a estratégia 2 (sync ao abrir o app).
+// ═══════════════════════════════════════════════════════════
+
+// Estratégia 1: Background Sync — dispara quando rede volta
 self.addEventListener('sync', (e) => {
   if (e.tag === 'sync-production') {
-    e.waitUntil(syncProductionQueue())
+    // Processa a fila DIRETAMENTE no SW, não só avisa as abas
+    e.waitUntil(processSyncQueueInSW())
   }
 })
 
-async function syncProductionQueue() {
-  const clients = await self.clients.matchAll()
-  clients.forEach(c => c.postMessage({ type: 'SYNC_NOW' }))
+// Estratégia 3: Periodic Background Sync (quando suportado)
+self.addEventListener('periodicsync', (e) => {
+  if (e.tag === 'sync-periodic') {
+    e.waitUntil(processSyncQueueInSW())
+  }
+})
+
+// Processa a fila de sync diretamente no Service Worker
+async function processSyncQueueInSW() {
+  // Abre o IndexedDB diretamente (mesmo schema do app)
+  const db = await openDB()
+  const pending = await db.getAll('syncQueue')
+
+  if (pending.length === 0) return
+
+  // Envia batch para o servidor
+  try {
+    const response = await fetch('/functions/v1/sync-batch', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ operations: pending.slice(0, 50) })
+    })
+
+    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+
+    const { results } = await response.json()
+
+    // Processa resultados
+    for (const result of results) {
+      if (result.status === 'confirmed' || result.status === 'duplicate_ignored') {
+        await db.delete('syncQueue', result.syncId)
+      } else {
+        // Incrementa retry — NUNCA remove da fila (D1)
+        const op = await db.get('syncQueue', result.syncId)
+        if (op) {
+          await db.put('syncQueue', {
+            ...op,
+            retryCount: op.retryCount + 1,
+            lastError: result.error
+          })
+        }
+      }
+    }
+  } catch (error) {
+    // Falha de rede — mantém na fila, tenta depois
+    console.log('[SW] Sync falhou, mantendo na fila:', error)
+  }
 }
+
+// Abre IndexedDB diretamente no SW
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open('tasukete-db', 1)
+    request.onerror = () => reject(request.error)
+    request.onsuccess = () => {
+      const db = request.result
+      resolve({
+        getAll: (store) => new Promise((res, rej) => {
+          const tx = db.transaction(store, 'readonly')
+          const req = tx.objectStore(store).getAll()
+          req.onsuccess = () => res(req.result)
+          req.onerror = () => rej(req.error)
+        }),
+        get: (store, key) => new Promise((res, rej) => {
+          const tx = db.transaction(store, 'readonly')
+          const req = tx.objectStore(store).get(key)
+          req.onsuccess = () => res(req.result)
+          req.onerror = () => rej(req.error)
+        }),
+        put: (store, value) => new Promise((res, rej) => {
+          const tx = db.transaction(store, 'readwrite')
+          const req = tx.objectStore(store).put(value)
+          req.onsuccess = () => res(req.result)
+          req.onerror = () => rej(req.error)
+        }),
+        delete: (store, key) => new Promise((res, rej) => {
+          const tx = db.transaction(store, 'readwrite')
+          const req = tx.objectStore(store).delete(key)
+          req.onsuccess = () => res(req.result)
+          req.onerror = () => rej(req.error)
+        })
+      })
+    }
+  })
+}
+
+// Registra Periodic Background Sync (se suportado)
+async function registerPeriodicSync() {
+  if (!('periodicSync' in self.registration)) return
+
+  try {
+    const status = await navigator.permissions.query({
+      name: 'periodic-background-sync'
+    })
+
+    if (status.state === 'granted') {
+      await self.registration.periodicSync.register('sync-periodic', {
+        minInterval: 15 * 60 * 1000  // 15 minutos
+      })
+    }
+  } catch (e) {
+    // Não suportado — ignora silenciosamente
+  }
+}
+
+// Registra ao ativar o SW
+self.addEventListener('activate', (e) => {
+  e.waitUntil(registerPeriodicSync())
+})
 ```
 
 ## IndexedDB (Dexie.js)
@@ -173,7 +291,7 @@ export class SyncEngine {
 }
 ```
 
-## Detecção de conexão
+## Detecção de conexão + Sync ao abrir (Estratégia 2)
 
 ```ts
 // composables/useOffline.ts
@@ -182,8 +300,20 @@ export function useOffline() {
   const pendingCount = ref(0)
 
   onMounted(() => {
-    window.addEventListener('online', () => { online.value = true; syncNow() })
+    // Estratégia 2a: Sync ao detectar que voltou a conexão
+    window.addEventListener('online', () => { 
+      online.value = true
+      syncNow() 
+    })
     window.addEventListener('offline', () => { online.value = false })
+
+    // Estratégia 2b: Sync ao abrir/retomar o app (CRÍTICO para iOS)
+    syncNow()
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        syncNow()
+      }
+    })
   })
 
   async function syncNow() {
@@ -194,6 +324,18 @@ export function useOffline() {
   return { online, pendingCount, syncNow }
 }
 ```
+
+## Suporte por plataforma
+
+| Plataforma | Background Sync | Periodic Sync | Fallback |
+|---|---|---|---|
+| Chrome Android | ✅ | ✅ | — |
+| Chrome Desktop | ✅ | ⚠️ Limitado | — |
+| Safari iOS | ❌ | ❌ | **Sync ao abrir** |
+| Firefox | ⚠️ Parcial | ❌ | Sync ao abrir |
+| Edge | ✅ | ✅ | — |
+
+> **iOS Safari não suporta Background Sync.** O app DEVE sincronizar ao abrir e ao retomar (visibilitychange). Isso é suficiente porque o operário abre o app várias vezes por turno.
 
 ## Instalação (Add to Home Screen)
 
