@@ -232,6 +232,33 @@
 
 ---
 
+---
+
+## Grupo 15 — Assistência Técnica (Biblioteca de Problemas)
+
+> Módulo aprovado em `02-experience/13-ASSISTENCIA-TECNICA.md` (2026-12-25).
+> Entidades: Problema (biblioteca por fábrica+robô+mesa) / Ocorrência (com snapshot) /
+> Atendimento (1:1 com ocorrência).
+
+| ID | Cenário | Pré-condição | Resultado esperado | Prioridade |
+|---|---|---|---|---|
+| AST-01 | OPERARIO registra problema novo | Sem entrada na biblioteca | Problema + ocorrência nº 1 criados; status `aberto`; snapshot salvo | P0 |
+| AST-02 | SOLDADOR reutiliza problema existente | Entrada na biblioteca selecionada | Ocorrência nº 2 no mesmo problema; descrição pré-preenchida | P0 |
+| AST-03 | Snapshot preservado | Editar descrição do problema na biblioteca depois | Ocorrências antigas mantêm `description_snapshot` original | P0 |
+| AST-04 | MANTIMENTO recebe notificação | Nova ocorrência criada | MANTIMENTO notificado; OWNER/Chefe de Fábrica **não** recebem | P0 |
+| AST-05 | Solicitante avisado no aceite | Ocorrência `aberto` | Após aceite, solicitante é notificado | P0 |
+| AST-06 | MANTIMENTO aceita → responsável | Ocorrência `aberto` | Status `em_atendimento`; `accepted_by`/`accepted_at` registrados | P0 |
+| AST-07 | Dois MANTIMENTO aceitam concorrentemente | Mesma ocorrência simultânea | 1 vence; outro falha (`FOR UPDATE` + UNIQUE em `occurrence_id`) | P0 |
+| AST-08 | Encerramento pelo MANTIMENTO | Atendimento em andamento | `resolvido`; `closed_by_role = MANTIMENTO`; `ended_at` preenchido | P0 |
+| AST-09 | Encerramento pelo solicitante | Atendimento em andamento | `resolvido`; `closed_by_role = SOLICITANTE` | P0 |
+| AST-10 | Terceiro não encerra | Outro trabalhador (não solicitante, não MANTIMENTO) | ❌ "Sem permissão para encerrar" | P0 |
+| AST-11 | Repetição = nova ocorrência | Problema já `resolvido` voltou a acontecer | Ocorrência nº N+1 criada; atendimento antigo intacto (não reaberto nem apagado) | P0 |
+| AST-12 | Semelhante em outra máquina não mistura | Mesma descrição em Robô 1/Mesa 1 | Entrada separada na busca; contadores e históricos independentes | P0 |
+| AST-13 | Papéis fora da allowlist não registram | SUPERVISOR ou PARCEIRO | ❌ "Papel não autorizado" | P0 |
+| AST-14 | Duplicado exato exige confirmação | Descrição idêntica na mesma máquina | Aviso mostrado; sem bloqueio por UNIQUE; entrada distinta permitida após confirmação | P1 |
+
+---
+
 ## Prioridades
 
 | Nível | Significado | Bloqueia deploy? |
@@ -260,6 +287,7 @@
 | 12 — Anomalias | 100% | Nenhum teste P0 falha |
 | 13 — Aplicativos | ≥ 90% | P0 todos passam |
 | 14 — Auditoria | ≥ 90% | P0 todos passam |
+| 15 — Assistência Técnica | 100% | Nenhum teste P0 falha |
 
 ---
 
@@ -292,8 +320,9 @@ npm run test:e2e         # Testes end-to-end (Playwright)
 | 12 — Anomalias | 6 | 0 | 0 | ⏳ Não executado |
 | 13 — Aplicativos | 5 | 0 | 0 | ⏳ Não executado |
 | 14 — Auditoria | 4 | 0 | 0 | ⏳ Não executado |
+| 15 — Assistência Técnica | 14 | 0 | 0 | ⏳ Não executado |
 
-**Total: 101 testes**
+**Total: 115 testes**
 
 ---
 
