@@ -182,36 +182,102 @@ function bytesToBase64(bytes: Uint8Array): string {
 ```ts
 // Importa fila — idempotente, valida antes de processar
 async function importSyncQueue(code: string): Promise<ImportResult> {
-  // 1. Decodifica envelope
-  let envelope
+  // 1. Decodifica envelope com tratamento de erro
+  let envelope: any
   try {
     envelope = JSON.parse(base64Decode(code))
-  } catch {
+  } catch (e) {
     return { success: false, error: 'Formato inválido — não é um código de exportação' }
   }
 
-  // 2. Valida encoding
+  // 2. Valida estrutura do envelope
+  if (!envelope || typeof envelope !== 'object') {
+    return { success: false, error: 'Envelope inválido' }
+  }
+
+  // 3. Valida encoding
   if (envelope.encoding !== 'gzip+base64') {
     return { success: false, error: `Encoding não suportado: ${envelope.encoding}` }
   }
 
-  // 3. Converte Base64 de volta para bytes e descomprime
-  const compressedBytes = base64ToBytes(envelope.compressedData)
-  const json = await gzipDecompress(compressedBytes)
+  // 4. Converte Base64 de volta para bytes e descomprime com tratamento de erro
+  let json: string
+  try {
+    const compressedBytes = base64ToBytes(envelope.compressedData)
+    json = await gzipDecompress(compressedBytes)
+  } catch (e) {
+    return { success: false, error: 'Falha ao descomprimir dados' }
+  }
 
-  // 4. Valida checksum
-  if (await calculateChecksum(json) !== envelope.checksum) {
+  // 5. Valida checksum com tratamento de erro
+  let checksumValid = false
+  try {
+    checksumValid = await calculateChecksum(json) === envelope.checksum
+  } catch (e) {
+    return { success: false, error: 'Falha ao validar checksum' }
+  }
+
+  if (!checksumValid) {
     return { success: false, error: 'Arquivo corrompido — checksum inválido' }
   }
 
-  const data = JSON.parse(json)
+  // 6. Parse do JSON com tratamento de erro
+  let data: any
+  try {
+    data = JSON.parse(json)
+  } catch (e) {
+    return { success: false, error: 'JSON inválido após descompressão' }
+  }
 
-  // 5. Valida versão do formato
+  // 7. Valida estrutura básica do data
+  if (!data || typeof data !== 'object') {
+    return { success: false, error: 'Dados inválidos' }
+  }
+
   if (data.version !== 1) {
     return { success: false, error: `Versão não suportada: ${data.version}` }
   }
 
-  // 6. Valida expiração — data deve ser válida
+  // 8. Valida operations como array
+  if (!Array.isArray(data.operations)) {
+    return { success: false, error: 'Operations não é um array válido' }
+  }
+
+  // 9. Valida operationCount corresponde ao real
+  if (data.operationCount !== data.operations.length) {
+    return { success: false, error: `operationCount (${data.operationCount}) não corresponde ao número de operações (${data.operations.length})` }
+  }
+
+  // 10. Valida campos obrigatórios de cada operação
+  const requiredFields = ['syncId', 'type', 'payload', 'createdAt']
+  const validTypes = ['production_start', 'production_end', 'downtime', 'quality', 'photo']
+
+  for (const op of data.operations) {
+    for (const field of requiredFields) {
+      if (!(field in op)) {
+        return { success: false, error: `Campo obrigatório ausente: ${field} em operação ${op.syncId || 'desconhecida'}` }
+      }
+    }
+
+    if (typeof op.syncId !== 'string' || op.syncId.length === 0) {
+      return { success: false, error: 'syncId inválido' }
+    }
+
+    if (!validTypes.includes(op.type)) {
+      return { success: false, error: `Tipo de operação inválido: ${op.type}` }
+    }
+  }
+
+  // 11. Valida syncId duplicados DENTRO do arquivo
+  const fileSyncIds = new Set<string>()
+  for (const op of data.operations) {
+    if (fileSyncIds.has(op.syncId)) {
+      return { success: false, error: `syncId duplicado no arquivo: ${op.syncId}` }
+    }
+    fileSyncIds.add(op.syncId)
+  }
+
+  // 12. Valida expiração — data deve ser válida
   const expiresAt = new Date(data.expiresAt)
   if (!Number.isFinite(expiresAt.getTime())) {
     return { success: false, error: 'Data de expiração inválida' }
@@ -220,7 +286,7 @@ async function importSyncQueue(code: string): Promise<ImportResult> {
     return { success: false, error: 'Código expirado — gere um novo no celular antigo' }
   }
 
-  // 7. Valida identidade — SÓ processa se for o MESMO usuário e MESMA fábrica
+  // 13. Valida identidade — SÓ processa se for o MESMO usuário e MESMA fábrica
   const currentFactoryId = await getCurrentFactoryId()
   const currentProfileId = await getCurrentProfileId()
 
@@ -232,12 +298,11 @@ async function importSyncQueue(code: string): Promise<ImportResult> {
     return { success: false, error: 'Usuário diferente — não pode importar' }
   }
 
-  // 8. Valida dependências
-  const localSyncIds = new Set(
-    (await db.syncQueue.toArray()).map(op => op.syncId)
-  )
-  const fileSyncIds = new Set(data.operations.map(op => op.syncId))
+  // 14. Busca operações locais para validação de dependências combinadas
+  const localOps = await db.syncQueue.toArray()
+  const localSyncIds = new Set(localOps.map(op => op.syncId))
 
+  // 15. Valida dependências — aceita no arquivo OU na fila local
   for (const op of data.operations) {
     // Rejeita autorreferência
     if (op.dependsOn === op.syncId) {
@@ -255,18 +320,24 @@ async function importSyncQueue(code: string): Promise<ImportResult> {
     }
   }
 
-  // 9. Detecta ciclos de dependências
-  const hasCycle = detectDependencyCycles(data.operations)
+  // 16. Detecta ciclos COMBINADOS (arquivo + fila local)
+  const hasCycle = detectDependencyCyclesCombined(data.operations, localOps)
   if (hasCycle) {
-    return { success: false, error: 'Ciclo de dependências detectado' }
+    return { success: false, error: 'Ciclo de dependências detectado (arquivo + fila local)' }
   }
 
-  // 10. Importa idempotentemente em transação única
+  // 17. Ordena operações: dependências antes dos dependentes (topological sort)
+  const sortedOps = topologicalSort(data.operations, localOps)
+  if (!sortedOps) {
+    return { success: false, error: 'Falha ao ordenar dependências' }
+  }
+
+  // 18. Importa idempotentemente em transação única, na ordem correta
   let imported = 0
   let skipped = 0
 
   await db.transaction('rw', db.syncQueue, async () => {
-    for (const op of data.operations) {
+    for (const op of sortedOps) {
       const exists = await db.syncQueue.get(op.syncId)
       if (exists) {
         skipped++
@@ -282,7 +353,7 @@ async function importSyncQueue(code: string): Promise<ImportResult> {
     }
   })
 
-  // 11. NÃO processa automaticamente — retorna resumo
+  // 19. NÃO processa automaticamente — retorna resumo
   return {
     success: true,
     imported,
@@ -290,6 +361,104 @@ async function importSyncQueue(code: string): Promise<ImportResult> {
     totalOperations: data.operationCount,
     message: `${imported} operações importadas. Revise antes de sincronizar.`
   }
+}
+
+// Helper: detecta ciclos combinando operações do arquivo e da fila local
+function detectDependencyCyclesCombined(
+  fileOps: Operation[], 
+  localOps: Operation[]
+): boolean {
+  // Constrói grafo combinado
+  const graph = new Map<string, string[]>()
+  const allOps = [...fileOps, ...localOps]
+
+  for (const op of allOps) {
+    if (op.dependsOn) {
+      if (!graph.has(op.syncId)) graph.set(op.syncId, [])
+      graph.get(op.syncId)!.push(op.dependsOn)
+    }
+  }
+
+  const visited = new Set<string>()
+  const recursionStack = new Set<string>()
+
+  function hasCycle(node: string): boolean {
+    if (recursionStack.has(node)) return true
+    if (visited.has(node)) return false
+
+    visited.add(node)
+    recursionStack.add(node)
+
+    const deps = graph.get(node) || []
+    for (const dep of deps) {
+      if (hasCycle(dep)) return true
+    }
+
+    recursionStack.delete(node)
+    return false
+  }
+
+  // Verifica ciclos começando de todas as operações do arquivo
+  for (const op of fileOps) {
+    if (hasCycle(op.syncId)) return true
+  }
+
+  return false
+}
+
+// Helper: ordena topologicamente — dependências antes dos dependentes
+function topologicalSort(
+  fileOps: Operation[], 
+  localOps: Operation[]
+): Operation[] | null {
+  const allOps = new Map<string, Operation>()
+  const inDegree = new Map<string, number>()
+  const adjacency = new Map<string, string[]>()
+
+  // Inicializa com operações do arquivo
+  for (const op of fileOps) {
+    allOps.set(op.syncId, op)
+    inDegree.set(op.syncId, 0)
+  }
+
+  // Constrói grafo de dependências
+  for (const op of fileOps) {
+    if (op.dependsOn) {
+      // Se a dependência está no arquivo, adiciona aresta
+      if (allOps.has(op.dependsOn)) {
+        if (!adjacency.has(op.dependsOn)) adjacency.set(op.dependsOn, [])
+        adjacency.get(op.dependsOn)!.push(op.syncId)
+        inDegree.set(op.syncId, (inDegree.get(op.syncId) || 0) + 1)
+      }
+      // Se está só na fila local, não precisa ordenar (já existe)
+    }
+  }
+
+  // Kahn's algorithm — fila de nós sem dependências
+  const queue: string[] = []
+  for (const [syncId, degree] of inDegree) {
+    if (degree === 0) queue.push(syncId)
+  }
+
+  const result: Operation[] = []
+
+  while (queue.length > 0) {
+    const current = queue.shift()!
+    const op = allOps.get(current)
+    if (op) result.push(op)
+
+    const dependents = adjacency.get(current) || []
+    for (const dependent of dependents) {
+      const newDegree = (inDegree.get(dependent) || 0) - 1
+      inDegree.set(dependent, newDegree)
+      if (newDegree === 0) queue.push(dependent)
+    }
+  }
+
+  // Se não processou todas, há ciclo (não deveria chegar aqui após validação)
+  if (result.length !== fileOps.length) return null
+
+  return result
 }
 
 // Helper: converte Base64 para bytes
