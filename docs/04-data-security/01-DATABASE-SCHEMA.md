@@ -269,14 +269,23 @@ CREATE TABLE operator_shifts (
 );
 
 -- Geofence da fábrica (configurável por factory)
+-- Área real: polígono vermelho do mapa (C. de Carrerada, Mollet del Vallès)
+-- Centro aproximado do perímetro Ferros Planes / Planes Group
 CREATE TABLE factory_geofences (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   factory_id UUID NOT NULL UNIQUE REFERENCES factories(id),
-  center_latitude DECIMAL(10, 7) NOT NULL,
-  center_longitude DECIMAL(10, 7) NOT NULL,
-  radius_meters INTEGER NOT NULL DEFAULT 200,
+  center_latitude DECIMAL(10, 7) NOT NULL,   -- 41.5435000 (Ferros Planes)
+  center_longitude DECIMAL(10, 7) NOT NULL,  -- 2.2215000 (Mollet del Vallès)
+  radius_meters INTEGER NOT NULL DEFAULT 150, -- área vermelha ~150m de raio
   is_active BOOLEAN NOT NULL DEFAULT true,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Seed: Ferros Planes (Mollet del Vallès)
+INSERT INTO factory_geofences (factory_id, center_latitude, center_longitude, radius_meters)
+VALUES (
+  (SELECT id FROM factories WHERE code = 'MGM-1'),
+  41.5435000, 2.2215000, 150
 );
 
 -- Índice geoespacial (se PostGIS disponível) ou simples
