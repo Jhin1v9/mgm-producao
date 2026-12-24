@@ -109,8 +109,14 @@ Semana 5-6:  apps/operator (PWA offline-first)
 Semana 7:    apps/soldador
 Semana 8:    apps/supervisor (dashboard realtime)
 Semana 9:    Sync offline + testes E2E
-Semana 10:   FANUC integration + deploy staging
+Semana 10:   Deploy staging + validação final
 ```
+
+> **FANUC integration:** fase futura — requer validação de hardware real. Os requisitos e
+> limitações conhecidos estão preservados em `docs/05-operations/05-FANUC-INTEGRATION.md`
+> (marcado como FUTURO). O MVP **não** cria dependência de hardware FANUC: a captura de
+> produção no v1 é manual ou semiautomática, com a automação FANUC integrada numa fase
+> posterior, após validação em ambiente real.
 
 ---
 
