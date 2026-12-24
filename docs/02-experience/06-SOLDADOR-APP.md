@@ -132,7 +132,7 @@
 **Regras:**
 - Escolhe peça da biblioteca (criada por ele ou outro soldador)
 - Registra quantidade
-- Marca boa ou ruim
+- Marca qualidade: **Boa / Retrabalho / Ruim / Em dúvida**
 - **Sem timer** — turno dele é mais livre
 - Vai pra biblioteca compartilhada
 
