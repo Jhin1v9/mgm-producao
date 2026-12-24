@@ -966,3 +966,317 @@ CREATE POLICY "restock_accept" ON restock_requests
 CREATE INDEX idx_restock_event ON restock_requests(shortage_event_id);
 CREATE INDEX idx_restock_status ON restock_requests(status, factory_id);
 ```
+
+---
+
+## Assistência Técnica — Biblioteca de Problemas
+
+> Ver `02-experience/13-ASSISTENCIA-TECNICA.md` (spec aprovada owner 2026-12-25).
+> Modelo oficial do módulo: **Problema** (biblioteca, por fábrica+robô+mesa) /
+> **Ocorrência** (cada repetição, com snapshot) / **Atendimento** (1:1 com ocorrência).
+> Substitui o draft `maintenance_requests` (Modo Rolê) — relação documentada na spec.
+
+```sql
+-- 1. BIBLIOTECA — problemas conhecidos por máquina
+CREATE TABLE technical_problems (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  factory_id UUID NOT NULL REFERENCES factories(id),
+  robot_id UUID REFERENCES robots(id),
+  table_id UUID REFERENCES cells(id),
+  description TEXT NOT NULL,
+  created_by UUID NOT NULL REFERENCES profiles(id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+-- SEM UNIQUE em description (decisão 7): busca de semelhantes + aviso de
+-- duplicado exato com confirmação; entrada distinta permitida quando a falha
+-- for realmente diferente.
+COMMENT ON TABLE technical_problems IS
+  'Biblioteca de problemas: entrada reutilizavel por fabrica + robo + mesa';
+
+-- 2. OCORRENCIAS — cada vez que a falha acontece (regra do snapshot)
+CREATE TABLE problem_occurrences (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  problem_id UUID NOT NULL REFERENCES technical_problems(id),
+  factory_id UUID NOT NULL REFERENCES factories(id),
+  occurrence_number INT NOT NULL,              -- 1a, 2a, 3a... por problema
+  description_snapshot TEXT NOT NULL,        -- fotografia da descricao no registro
+  robot_id UUID REFERENCES robots(id),       -- snapshot da maquina
+  table_id UUID REFERENCES cells(id),          -- snapshot da mesa
+  reported_by UUID NOT NULL REFERENCES profiles(id),
+  reported_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  status VARCHAR(20) NOT NULL DEFAULT 'aberto'
+    CHECK (status IN ('aberto','em_atendimento','resolvido')),
+  closed_by UUID REFERENCES profiles(id),
+  closed_by_role VARCHAR(20)
+    CHECK (closed_by_role IN ('MANTIMENTO','SOLICITANTE')),
+  closed_at TIMESTAMPTZ,
+  resolution_notes TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (problem_id, occurrence_number)     -- atribuido atomicamente pela RPC
+);
+COMMENT ON COLUMN problem_occurrences.description_snapshot IS
+  'Regra do snapshot: edicoes futuras na biblioteca nao reescrevem o historico';
+
+-- 3. ATENDIMENTOS — intervencao do MANTIMENTO (1:1 com ocorrencia)
+CREATE TABLE assistance_sessions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  occurrence_id UUID NOT NULL UNIQUE REFERENCES problem_occurrences(id),
+  factory_id UUID NOT NULL REFERENCES factories(id),
+  accepted_by UUID NOT NULL REFERENCES profiles(id),  -- responsavel identificado
+  accepted_at TIMESTAMPTZ NOT NULL DEFAULT now(),     -- inicio da assistencia
+  ended_at TIMESTAMPTZ,                                -- fim da assistencia
+  closed_by UUID REFERENCES profiles(id),
+  closed_by_role VARCHAR(20)
+    CHECK (closed_by_role IN ('MANTIMENTO','SOLICITANTE')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- RLS: leitura por escopo de fabrica (helpers da Fase B)
+ALTER TABLE technical_problems ENABLE ROW LEVEL SECURITY;
+ALTER TABLE problem_occurrences ENABLE ROW LEVEL SECURITY;
+ALTER TABLE assistance_sessions ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "problems_select" ON technical_problems
+  FOR SELECT USING (factory_id = auth.user_factory());
+CREATE POLICY "occurrences_select" ON problem_occurrences
+  FOR SELECT USING (factory_id = auth.user_factory());
+CREATE POLICY "assist_select" ON assistance_sessions
+  FOR SELECT USING (factory_id = auth.user_factory());
+
+-- Escrita EXCLUSIVA via RPC (mesmo padrao de restock_requests)
+REVOKE INSERT, UPDATE, DELETE ON technical_problems
+  FROM PUBLIC, anon, authenticated, service_role;
+REVOKE INSERT, UPDATE, DELETE ON problem_occurrences
+  FROM PUBLIC, anon, authenticated, service_role;
+REVOKE INSERT, UPDATE, DELETE ON assistance_sessions
+  FROM PUBLIC, anon, authenticated, service_role;
+
+-- RPC: registrar ocorrencia (cria problema novo ou reutiliza existente)
+CREATE OR REPLACE FUNCTION public.report_occurrence(
+  p_problem_id UUID,      -- NULL = criar problema novo na biblioteca
+  p_description TEXT,     -- obrigatorio se p_problem_id IS NULL
+  p_robot_id UUID,
+  p_table_id UUID
+) RETURNS JSONB
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+  v_user_id UUID; v_factory_id UUID; v_role TEXT;
+  v_problem_id UUID; v_number INT; v_occurrence_id UUID;
+BEGIN
+  v_user_id := auth.uid();
+  IF v_user_id IS NULL THEN
+    RETURN jsonb_build_object('success', false, 'error', 'Nao autenticado');
+  END IF;
+  v_factory_id := auth.user_factory();
+  IF v_factory_id IS NULL THEN
+    RETURN jsonb_build_object('success', false, 'error', 'Sem fabrica ativa');
+  END IF;
+  -- Decisao 1: somente estes papéis abrem ocorrencia
+  v_role := auth.user_role();
+  IF v_role NOT IN ('OPERARIO','SOLDADOR','CHEFE_FABRICA','OWNER') THEN
+    RETURN jsonb_build_object('success', false, 'error', 'Papel nao autorizado');
+  END IF;
+
+  IF p_problem_id IS NOT NULL THEN
+    -- Reutilizar: trava a entrada da biblioteca e valida fabrica
+    PERFORM 1 FROM public.technical_problems
+     WHERE id = p_problem_id AND factory_id = v_factory_id
+     FOR UPDATE;
+    IF NOT FOUND THEN
+      RETURN jsonb_build_object('success', false, 'error', 'Problema nao encontrado');
+    END IF;
+    v_problem_id := p_problem_id;
+  ELSE
+    IF p_description IS NULL OR btrim(p_description) = '' THEN
+      RETURN jsonb_build_object('success', false, 'error', 'Descricao obrigatoria');
+    END IF;
+    INSERT INTO public.technical_problems
+      (factory_id, robot_id, table_id, description, created_by)
+    VALUES (v_factory_id, p_robot_id, p_table_id, btrim(p_description), v_user_id)
+    RETURNING id INTO v_problem_id;
+  END IF;
+
+  -- Ocorrencia com snapshot + numero sequencial atomico por problema
+  SELECT COALESCE(MAX(occurrence_number), 0) + 1 INTO v_number
+    FROM public.problem_occurrences
+   WHERE problem_id = v_problem_id
+     FOR UPDATE;
+
+  INSERT INTO public.problem_occurrences
+    (problem_id, factory_id, occurrence_number, description_snapshot,
+     robot_id, table_id, reported_by)
+  SELECT v_problem_id, v_factory_id, v_number,
+         tp.description, tp.robot_id, tp.table_id, v_user_id
+    FROM public.technical_problems tp
+   WHERE tp.id = v_problem_id
+  RETURNING id INTO v_occurrence_id;
+
+  -- Notificacao ao MANTIMENTO (decisao 5) via sistema de notificacoes
+  PERFORM public.notify_maintenance(v_factory_id, v_occurrence_id);
+
+  RETURN jsonb_build_object('success', true,
+    'occurrence_id', v_occurrence_id,
+    'problem_id', v_problem_id,
+    'occurrence_number', v_number);
+END; $$;
+
+-- RPC: MANTIMENTO aceita -> vira responsavel, inicio registrado
+CREATE OR REPLACE FUNCTION public.accept_assistance(p_occurrence_id UUID)
+RETURNS JSONB
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+  v_user_id UUID; v_factory_id UUID; v_role TEXT;
+  v_occurrence RECORD;
+BEGIN
+  v_user_id := auth.uid();
+  IF v_user_id IS NULL THEN
+    RETURN jsonb_build_object('success', false, 'error', 'Nao autenticado');
+  END IF;
+  v_factory_id := auth.user_factory();
+  IF v_factory_id IS NULL THEN
+    RETURN jsonb_build_object('success', false, 'error', 'Sem fabrica ativa');
+  END IF;
+  IF auth.user_role() IS DISTINCT FROM 'MANTIMENTO' THEN
+    RETURN jsonb_build_object('success', false, 'error', 'Apenas MANTIMENTO aceita');
+  END IF;
+
+  SELECT * INTO v_occurrence FROM public.problem_occurrences
+   WHERE id = p_occurrence_id AND factory_id = v_factory_id
+     FOR UPDATE;
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('success', false, 'error', 'Ocorrencia nao encontrada');
+  END IF;
+  IF v_occurrence.status IS DISTINCT FROM 'aberto' THEN
+    RETURN jsonb_build_object('success', false, 'error', 'Ocorrencia ja em atendimento ou resolvida');
+  END IF;
+
+  -- 1 ocorrencia = 1 atendimento (UNIQUE em occurrence_id): corrida perdida falha aqui
+  INSERT INTO public.assistance_sessions
+    (occurrence_id, factory_id, accepted_by)
+  VALUES (v_occurrence.id, v_factory_id, v_user_id);
+
+  UPDATE public.problem_occurrences
+     SET status = 'em_atendimento'
+   WHERE id = v_occurrence.id;
+
+  -- Notificacao ao solicitante (decisao 5)
+  PERFORM public.notify_user(v_occurrence.reported_by, v_occurrence.id);
+
+  RETURN jsonb_build_object('success', true,
+    'occurrence_id', v_occurrence.id, 'accepted_by', v_user_id);
+END; $$;
+
+-- RPC: encerramento por MANTIMENTO ou pelo solicitante (decisao 4)
+CREATE OR REPLACE FUNCTION public.close_assistance(
+  p_occurrence_id UUID,
+  p_notes TEXT DEFAULT NULL
+) RETURNS JSONB
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+  v_user_id UUID; v_factory_id UUID; v_role TEXT; v_close_role TEXT;
+  v_occurrence RECORD;
+BEGIN
+  v_user_id := auth.uid();
+  IF v_user_id IS NULL THEN
+    RETURN jsonb_build_object('success', false, 'error', 'Nao autenticado');
+  END IF;
+  v_factory_id := auth.user_factory();
+  IF v_factory_id IS NULL THEN
+    RETURN jsonb_build_object('success', false, 'error', 'Sem fabrica ativa');
+  END IF;
+
+  SELECT * INTO v_occurrence FROM public.problem_occurrences
+   WHERE id = p_occurrence_id AND factory_id = v_factory_id
+     FOR UPDATE;
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('success', false, 'error', 'Ocorrencia nao encontrada');
+  END IF;
+  IF v_occurrence.status IS DISTINCT FROM 'em_atendimento' THEN
+    RETURN jsonb_build_object('success', false, 'error', 'Sem atendimento em andamento');
+  END IF;
+
+  -- Quem pode encerrar: MANTIMENTO ou o proprio solicitante
+  v_role := auth.user_role();
+  IF v_role = 'MANTIMENTO' THEN
+    v_close_role := 'MANTIMENTO';
+  ELSIF v_user_id = v_occurrence.reported_by THEN
+    v_close_role := 'SOLICITANTE';
+  ELSE
+    RETURN jsonb_build_object('success', false, 'error', 'Sem permissao para encerrar');
+  END IF;
+
+  -- Transacao unica: fim do atendimento + fechamento da ocorrencia
+  UPDATE public.assistance_sessions
+     SET ended_at = now(),
+         closed_by = v_user_id,
+         closed_by_role = v_close_role
+   WHERE occurrence_id = v_occurrence.id;
+
+  UPDATE public.problem_occurrences
+     SET status = 'resolvido',
+         closed_by = v_user_id,
+         closed_by_role = v_close_role,
+         closed_at = now(),
+         resolution_notes = p_notes
+   WHERE id = v_occurrence.id;
+
+  RETURN jsonb_build_object('success', true,
+    'occurrence_id', v_occurrence.id, 'closed_by_role', v_close_role);
+END; $$;
+
+-- Busca de problemas semelhantes (decisao 7) — SECURITY INVOKER, respeita RLS
+CREATE OR REPLACE FUNCTION public.search_similar_problems(
+  p_robot_id UUID,
+  p_table_id UUID,
+  p_query TEXT
+) RETURNS TABLE (
+  id UUID,
+  description TEXT,
+  occurrence_count BIGINT
+)
+LANGUAGE sql SECURITY INVOKER SET search_path = '' AS $$
+  SELECT tp.id, tp.description, COUNT(po.id) AS occurrence_count
+    FROM public.technical_problems tp
+    LEFT JOIN public.problem_occurrences po ON po.problem_id = tp.id
+   WHERE tp.factory_id = auth.user_factory()
+     AND tp.robot_id IS NOT DISTINCT FROM p_robot_id
+     AND tp.table_id IS NOT DISTINCT FROM p_table_id
+     AND tp.description ILIKE '%' || btrim(p_query) || '%'
+   GROUP BY tp.id, tp.description
+   ORDER BY occurrence_count DESC, tp.updated_at DESC
+   LIMIT 10;
+$$;
+
+-- Dono e permissoes (padrao Fase B)
+ALTER FUNCTION public.report_occurrence(UUID, TEXT, UUID, UUID) OWNER TO app_runtime;
+ALTER FUNCTION public.accept_assistance(UUID) OWNER TO app_runtime;
+ALTER FUNCTION public.close_assistance(UUID, TEXT) OWNER TO app_runtime;
+ALTER FUNCTION public.search_similar_problems(UUID, UUID, TEXT) OWNER TO app_runtime;
+
+REVOKE EXECUTE ON FUNCTION public.report_occurrence(UUID, TEXT, UUID, UUID)
+  FROM PUBLIC, anon, service_role;
+REVOKE EXECUTE ON FUNCTION public.accept_assistance(UUID)
+  FROM PUBLIC, anon, service_role;
+REVOKE EXECUTE ON FUNCTION public.close_assistance(UUID, TEXT)
+  FROM PUBLIC, anon, service_role;
+
+GRANT EXECUTE ON FUNCTION public.report_occurrence(UUID, TEXT, UUID, UUID) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.accept_assistance(UUID) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.close_assistance(UUID, TEXT) TO authenticated;
+-- search_similar_problems: visivel pra authenticated (SECURITY INVOKER)
+GRANT EXECUTE ON FUNCTION public.search_similar_problems(UUID, UUID, TEXT) TO authenticated;
+
+CREATE INDEX idx_problems_machine ON technical_problems(factory_id, robot_id, table_id);
+CREATE INDEX idx_problems_search ON technical_problems(factory_id) INCLUDE (description);
+CREATE INDEX idx_occurrences_problem ON problem_occurrences(problem_id, reported_at DESC);
+CREATE INDEX idx_occurrences_status ON problem_occurrences(status, factory_id);
+CREATE INDEX idx_assist_occurrence ON assistance_sessions(occurrence_id);
+```
+
+> **Notificações (decisão 5):** `notify_maintenance` / `notify_user` representam o
+> mecanismo de notificações do sistema (mesmo canal do Grupo 10 do TEST-PLAN). O MVP
+> usa o mecanismo existente; não cria infra nova.
+>
+> **Histórico preservado:** nenhuma operação UPDATE/DELETE é oferecida sobre
+> `problem_occurrences` e `assistance_sessions` — repetição sempre cria nova ocorrência.
