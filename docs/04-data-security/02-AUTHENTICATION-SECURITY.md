@@ -137,23 +137,27 @@ serve(async (req) => {
     })
   }
 
-  // 3. Busca fábrica do usuário
-  const { data: membership } = await supabase
-    .from('factory_memberships')
-    .select('factory_id, is_default, factories(name)')
-    .eq('profile_id', profile.id)
-    .order('is_default', { ascending: false })
-    .limit(1)
-    .single()
+  // 3. Busca fábrica ativa via função única (mesma regra do hook)
+  const { data: factoryId, error: factoryError } = await supabase.rpc(
+    'get_active_factory',
+    { p_profile_id: profile.id }
+  )
 
-  if (!membership) {
+  if (factoryError || !factoryId) {
     return errorResponse('Usuário sem fábrica associada', 403)
   }
+
+  // 3a. Busca nome da fábrica (se necessário para o response)
+  const { data: factory } = await supabase
+    .from('factories')
+    .select('id, name')
+    .eq('id', factoryId)
+    .single()
 
   // 4. Registra log de acesso
   await supabase.from('access_logs').insert({
     profile_id: profile.id,
-    factory_id: membership.factory_id,
+    factory_id: factoryId,
     device_fingerprint: deviceFingerprint,
     action: 'login'
   })
@@ -204,8 +208,8 @@ serve(async (req) => {
       fullName: profile.full_name,
       role: profile.role,
       factory: {
-        id: membership.factory_id,
-        name: membership.factories?.name
+        id: factoryId,
+        name: factory?.name
       }
     }
   })
@@ -811,14 +815,15 @@ WHERE proname = 'get_active_factory';
 **Recomendação adicional:** Definir `is_default` como `NOT NULL DEFAULT false` na tabela `factory_memberships` para eliminar `NULL` na origem:
 
 ```sql
-ALTER TABLE public.factory_memberships
-  ALTER COLUMN is_default SET NOT NULL,
-  ALTER COLUMN is_default SET DEFAULT false;
-
--- Atualizar registros existentes com NULL para false
+-- 1. Primeiro: eliminar NULLs existentes (SET NOT NULL falharia se houvesse NULLs)
 UPDATE public.factory_memberships
   SET is_default = false
   WHERE is_default IS NULL;
+
+-- 2. Depois: definir DEFAULT e NOT NULL
+ALTER TABLE public.factory_memberships
+  ALTER COLUMN is_default SET DEFAULT false,
+  ALTER COLUMN is_default SET NOT NULL;
 ```
 
 ---
