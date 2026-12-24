@@ -68,7 +68,7 @@
 
 | # | Feature | Descrição | Prioridade |
 |---|---|---|---|
-| SO-01 | Criar peça | Foto + nome + projeto (PDF) + meta total | ✅ |
+| SO-01 | Criar peça (colaborativo) | Qualquer OPERARIO/SOLDADOR/CHEFE_FABRICA/OWNER pode criar. Foto + nome + projeto (PDF) + meta total | ✅ |
 | SO-02 | Criar utillaje | Foto + vincular peça + status (criando/pronto) | ✅ |
 | SO-03 | Produzir manual | Solda sem máquina, sem timer, quantidade + status | ✅ |
 | SO-04 | Analisar dúvida | Ver foto do operário, decidir: boa/ruim/reparada | ✅ |
