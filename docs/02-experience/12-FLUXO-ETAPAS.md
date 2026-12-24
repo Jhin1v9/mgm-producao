@@ -257,15 +257,22 @@ CREATE TABLE piece_productions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   factory_id UUID NOT NULL REFERENCES factories(id),
 
+  -- Idempotência offline: gerado no dispositivo, preservado na fila
+  sync_id UUID NOT NULL UNIQUE,
+
   -- FK composta: garante que peça pertence à mesma fábrica
   piece_id UUID NOT NULL,
   operator_id UUID NOT NULL REFERENCES profiles(id),
-  robot_id UUID REFERENCES robots(id),
+  robot_id UUID REFERENCES robots(id),   -- NULL = produção manual
   table_id UUID REFERENCES cells(id),
 
   produced_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   quantity INTEGER NOT NULL DEFAULT 1
     CHECK (quantity > 0),
+
+  -- Qualidade da unidade produzida (decisão owner 2026-12-24)
+  -- Se classificação individual: quantity = 1 por registro
+  quality VARCHAR(20) CHECK (quality IN ('boa','retrabalho','ruim','em_duvida')),
 
   notes TEXT,
 
