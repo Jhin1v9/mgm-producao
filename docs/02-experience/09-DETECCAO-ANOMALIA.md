@@ -29,7 +29,12 @@ O sistema aprende o **tempo padrão de ciclo** de cada peça a partir das primei
 │                                                                 │
 │  T_máximo_válido = 5 min                                       │
 │  T_limite = 5 × 3 = 15 min                                     │
-│  15 min >= T_limite (15 min)                                   │
+│  Agora: 14:47 = 15 min desde última peça                       │
+│                                                                 │
+│  15 min > T_limite (15 min)?  NÃO — igual, não dispara         │
+│                                                                 │
+│  Agora: 14:48 = 16 min desde última peça                       │
+│  16 min > T_limite (15 min)?  SIM                              │
 │  → PARADA SEM EXPLICAÇÃO DETECTADA                            │
 │                                                                 │
 │  Sistema: "Máquina parada há mais de 15 minutos.              │
@@ -87,15 +92,14 @@ const ciclos = [2, 3, 4, 2, 5, 3, 2, 4, 3, 2]  // minutos
 // Remove outliers (valores muito fora)
 const ciclosLimpes = removerOutliers(ciclos)
 
-// Tempo padrão = faixa entre percentil 10 e 90
-const tempoMin = percentil(ciclosLimpes, 10)   // ex: 2 min
-const tempoMax = percentil(ciclosLimpes, 90)     // ex: 5 min
+// T_máximo_válido = maior tempo de ciclo válido já registrado
+const T_maximo_valido = Math.max(...ciclosLimpes)  // ex: 5 min
 
-// Tolerância fixa de 15 minutos (configurável)
-const TOLERANCIA_PADRAO = 15  // minutos
+// Fórmula do limite (decisão owner aprovada)
+const T_limite = T_maximo_valido * 3  // ex: 5 × 3 = 15 min
 
-// Limiar de alerta = tempoMax + tolerância
-const limiarAlerta = tempoMax + TOLERANCIA_PADRAO  // ex: 5 + 15 = 20 min
+// Anomalia: tempo individual > limite (estritamente maior)
+const isAnomalia = (tempoIndividual) => tempoIndividual > T_limite
 ```
 
 ### 2. Detecção de parada sem explicação
@@ -110,11 +114,10 @@ A cada 30 segundos, o sistema verifica:
 │  Agora: 14:53                                               │
 │  Tempo sem produzir: 21 minutos                            │
 │                                                             │
-│  Tempo padrão da peça: 2-5 minutos                        │
-│  Tolerância: 15 minutos                                    │
-│  Limiar: 5 + 15 = 20 minutos                               │
+│  T_máximo_válido: 5 minutos                                 │
+│  T_limite = 5 × 3 = 15 minutos                             │
 │                                                             │
-│  21 min > 20 min → ⚠️ PARADA SEM EXPLICAÇÃO               │
+│  21 min > 15 min → ⚠️ PARADA SEM EXPLICAÇÃO               │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -247,7 +250,7 @@ CREATE TABLE piece_anomaly_config (
   piece_id UUID NOT NULL REFERENCES pieces(id),
 
   min_ciclos_aprendizado INTEGER NOT NULL DEFAULT 10,  -- ciclos pra aprender
-  tolerancia_minutos INTEGER NOT NULL DEFAULT 15,        -- tolerância fixa
+  -- tolerância REMOVIDA: limite é proporcional (T_máximo_válido × 3)
   percentil_inferior DECIMAL(3,1) NOT NULL DEFAULT 10.0, -- percentil 10
   percentil_superior DECIMAL(3,1) NOT NULL DEFAULT 90.0, -- percentil 90
 
@@ -351,7 +354,7 @@ Ou seja: a detecção de anomalia **alimenta o modo mantimento** quando o proble
 | Parâmetro | Default | Descrição |
 |---|---|---|
 | `min_ciclos_aprendizado` | 10 | Peças pra aprender o tempo padrão |
-| `tolerancia_minutos` | 15 | Tolerância fixa sobre o tempo máximo |
+| ~~`tolerancia_minutos`~~ | — | **REMOVIDO** — usar `T_máximo_válido × 3` |
 | `percentil_inferior` | 10 | Percentil inferior da faixa normal |
 | `percentil_superior` | 90 | Percentil superior da faixa normal |
 | `check_interval_seconds` | 30 | Intervalo de verificação |
@@ -363,7 +366,7 @@ Ou seja: a detecção de anomalia **alimenta o modo mantimento** quando o proble
 | # | Decisão | Padrão proposto |
 |---|---|---|
 | 1 | Mínimo de peças pra aprender | 10 |
-| 2 | Tolerância fixa | 15 min |
+| 2 | ~~Tolerância fixa~~ | **REMOVIDO** — proporcional |
 | 3 | Intervalo de verificação | 30 segundos |
 | 4 | Pode desativar por peça? | Sim (peças com ciclo muito variável) |
 | 5 | Escalação automática? | Se não responder em 5 min, notifica Chefe de novo |
@@ -379,8 +382,8 @@ Ou seja: a detecção de anomalia **alimenta o modo mantimento** quando o proble
 > **Fórmula (decisão owner aprovada):** `T_limite = T_máximo_válido × 3`
 >
 > - `T_máximo_válido`: maior tempo de ciclo válido (sem avarias/paradas)
-> - Referência: mediana dos últimos 10 tempos válidos
-> - **NÃO usar tolerância fixa de 15 minutos** — a tolerância é proporcional ao tempo da peça
+> - Referência: **máximo histórico válido** (não mediana)
+> - **NÃO usar tolerância fixa** — o limite é proporcional: `T_máximo_válido × 3`
 
 | Peça | T_máximo | T_limite (×3) |
 |---|---|---|
