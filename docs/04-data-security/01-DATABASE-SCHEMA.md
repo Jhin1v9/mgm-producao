@@ -45,6 +45,48 @@ CREATE TABLE factories (
 
 COMMENT ON TABLE factories IS 'Unidade fabril — chave de isolamento multi-factory';
 
+## 1a. fabricable_pieces — RLS e permissões
+
+> **Modelo oficial:** ver `12-FLUXO-ETAPAS.md` para schema completo.
+
+```sql
+-- RLS: isolamento por factory
+ALTER TABLE fabricable_pieces ENABLE ROW LEVEL SECURITY;
+
+-- SELECT: qualquer trabalhador da fábrica pode ver peças
+CREATE POLICY "pieces_select_factory" ON fabricable_pieces
+  FOR SELECT USING (factory_id = auth.user_factory());
+
+-- INSERT: cadastro colaborativo (decisão owner 2026-12-24)
+-- OPERARIO, SOLDADOR, CHEFE_FABRICA, OWNER podem criar
+CREATE POLICY "pieces_insert_collaborative" ON fabricable_pieces
+  FOR INSERT TO authenticated
+  WITH CHECK (
+    factory_id = auth.user_factory()
+    AND auth.user_role() IN ('OPERARIO', 'SOLDADOR', 'CHEFE_FABRICA', 'OWNER')
+    AND created_by = auth.uid()  -- autoria obrigatória
+  );
+
+-- UPDATE/DELETE: só quem criou OU chefe/owner
+CREATE POLICY "pieces_update_own_or_admin" ON fabricable_pieces
+  FOR UPDATE TO authenticated
+  USING (
+    factory_id = auth.user_factory()
+    AND (
+      created_by = auth.uid()  -- quem criou pode editar
+      OR auth.user_role() IN ('CHEFE_FABRICA', 'OWNER')  -- admin pode editar
+    )
+  );
+```
+
+**Regras de autorização:**
+- ✅ Criação imediata, sem aprovação
+- ✅ `created_by` e `created_at` obrigatórios
+- ✅ Isolamento por `factory_id`
+- ✅ Validação no backend (RLS), não só na UI
+- ❌ Não concede permissões de admin automaticamente
+- ❌ SUPERVISOR e MANTIMENTO não podem criar (sem decisão expressa)
+
 ## maintenance_requests (Modo Rolê Mantimento)
 
 ```sql
