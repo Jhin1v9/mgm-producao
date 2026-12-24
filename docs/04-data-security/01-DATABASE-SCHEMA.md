@@ -1087,9 +1087,11 @@ BEGIN
     IF NOT FOUND THEN
       RETURN jsonb_build_object('success', false, 'error', 'Problema nao encontrado');
     END IF;
-    -- Decisao 2: a maquina informada deve corresponder a entrada da biblioteca
-    IF (p_robot_id IS NOT NULL AND p_robot_id IS DISTINCT FROM v_problem.robot_id)
-       OR (p_table_id IS NOT NULL AND p_table_id IS DISTINCT FROM v_problem.table_id) THEN
+    -- Decisao 2: a maquina informada deve corresponder EXATAMENTE a entrada da
+    -- biblioteca. IS DISTINCT FROM sem guarda IS NOT NULL: NULL so corresponde a
+    -- NULL — nao e permitido omitir identificadores na reutilizacao
+    IF p_robot_id IS DISTINCT FROM v_problem.robot_id
+       OR p_table_id IS DISTINCT FROM v_problem.table_id THEN
       RETURN jsonb_build_object('success', false, 'error', 'Maquina nao corresponde ao problema selecionado');
     END IF;
     v_problem_id := p_problem_id;
