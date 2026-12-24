@@ -274,6 +274,13 @@ CREATE TABLE piece_productions (
   -- Se classificação individual: quantity = 1 por registro
   quality VARCHAR(20) CHECK (quality IN ('boa','retrabalho','ruim','em_duvida')),
 
+  -- Geolocalização no momento do registro (decisão owner 2026-12-24)
+  -- Verificação rápida: empresa vs localização atual do trabalhador
+  latitude DECIMAL(10, 7),
+  longitude DECIMAL(10, 7),
+  accuracy_meters DECIMAL(8, 2),
+  geofence_result VARCHAR(20),  -- 'inside', 'outside', 'insufficient_accuracy'
+
   notes TEXT,
 
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
