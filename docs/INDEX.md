@@ -133,7 +133,7 @@
 | [04-CODING-STANDARDS](07-agent-swarm/04-CODING-STANDARDS.md) | Padrões TS/Vue/SQL | Escrever código |
 | [05-GIT-WORKFLOW](07-agent-swarm/05-GIT-WORKFLOW.md) | Branches, commits, PRs | Commitar |
 | [06-DEFINITION-OF-DONE](07-agent-swarm/06-DEFINITION-OF-DONE.md) | DoD | Fechar tarefa |
-| [07-IMPLEMENTATION-PLAN](07-agent-swarm/07-IMPLEMENTATION-PLAN.md) | Fases 0-5 com tarefas | Próxima tarefa |
+| [07-IMPLEMENTATION-PLAN](07-agent-swarm/07-IMPLEMENTATION-PLAN.md) | ⚠️ HISTÓRICO — substituído por AGENT-EXECUTION-PLAN.md | Referência histórica |
 | [08-AGENT-TASK-TEMPLATE](07-agent-swarm/08-AGENT-TASK-TEMPLATE.md) | Template de tarefa | Criar tarefa |
 | [09-QUICK-START](07-agent-swarm/09-QUICK-START.md) | Guia rápido de setup | PRIMEIRO DIA |
 | [10-TROUBLESHOOTING](07-agent-swarm/10-TROUBLESHOOTING.md) | Problemas comuns | Quando travar |
