@@ -223,45 +223,139 @@ async function processSyncQueueInSW() {
 }
 
 // ═══════════════════════════════════════════════════════════
-// OBTENÇÃO DE SESSÃO AUTENTICADA
+// OBTENÇÃO DE SESSÃO AUTENTICADA — ESTRATÉGIA REALISTA
+// ═══════════════════════════════════════════════════════════
+//
+// PROBLEMA: Background Sync pode executar SEM abas abertas.
+// clients.matchAll() retorna vazio → não há quem responda com a sessão.
+//
+// SOLUÇÃO: Background Sync é OPORTUNISTA, não garantida.
+// - Com aba aberta: funciona normalmente (postMessage)
+// - Sem aba aberta: FALHA SEGURA — mantém na fila, sincroniza ao abrir
+//
+// A sincronização ao abrir/retomar continua sendo o MECANISMO ESSENCIAL.
 // ═══════════════════════════════════════════════════════════
 
 // Obtém sessão do Supabase Client via postMessage
-// O SW não armazena tokens — sempre solicita do app
+// RETORNA NULL se não houver cliente ativo — falha segura
 function getSessionFromClient(): Promise<{access_token: string} | null> {
   return new Promise((resolve) => {
     self.clients.matchAll().then(clients => {
+      // SEM CLIENTES ATIVOS: Background Sync não pode autenticar
       if (clients.length === 0) {
-        resolve(null)
+        console.log('[SW] Sem clientes ativos — Background Sync oportunista falhou')
+        resolve(null)  // Falha segura: mantém na fila
         return
       }
 
       const channel = new MessageChannel()
+
+      // Timeout de 5s — se app não responder, falha segura
+      const timeout = setTimeout(() => {
+        console.log('[SW] Timeout ao obter sessão — mantendo na fila')
+        resolve(null)
+      }, 5000)
+
       channel.port1.onmessage = (e) => {
+        clearTimeout(timeout)
         resolve(e.data?.session || null)
       }
 
       // Solicita sessão ao primeiro cliente disponível
       clients[0].postMessage({ type: 'GET_SESSION' }, [channel.port2])
-
-      // Timeout de 5s
-      setTimeout(() => resolve(null), 5000)
     })
   })
 }
+
+// ═══════════════════════════════════════════════════════════
+// RECEPTOR GET_SESSION NO APP (Vue.js)
+// ═══════════════════════════════════════════════════════════
+// Este código roda NO APLICATIVO (não no SW)
+// Deve ser registrado em App.vue ou main.ts
+
+/*
+// main.ts ou App.vue
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.addEventListener('message', async (event) => {
+    if (event.data?.type === 'GET_SESSION') {
+      const port = event.ports[0]
+
+      if (!port) {
+        console.error('[App] GET_SESSION sem MessagePort')
+        return
+      }
+
+      try {
+        // Consulta sessão do Supabase Client
+        const { data: { session }, error } = await supabase.auth.getSession()
+
+        if (error || !session) {
+          // Sem sessão válida — responde null
+          port.postMessage({ session: null })
+          return
+        }
+
+        // Verifica se token está expirado
+        const expiresAt = session.expires_at * 1000  // Unix timestamp
+        const now = Date.now()
+
+        if (now >= expiresAt) {
+          // Token expirado — tenta renovar
+          const { data: refreshed, error: refreshError } = 
+            await supabase.auth.refreshSession()
+
+          if (refreshError || !refreshed.session) {
+            port.postMessage({ session: null })
+            return
+          }
+
+          port.postMessage({ session: refreshed.session })
+          return
+        }
+
+        // Token válido — envia ao SW
+        port.postMessage({ session })
+
+      } catch (e) {
+        console.error('[App] Erro ao obter sessão:', e)
+        port.postMessage({ session: null })
+      }
+    }
+  })
+}
+*/
+
+// ═══════════════════════════════════════════════════════════
+// COMPORTAMENTO DO BACKGROUND SYNC — DOCUMENTADO
+// ═══════════════════════════════════════════════════════════
+//
+// | Cenário | Resultado |
+// |---------|-----------|
+// | Aba aberta + online | ✅ Sync via Background Sync |
+// | Aba aberta + offline | ⏳ Aguarda rede voltar |
+// | Sem aba + online | ❌ Não autentica — mantém na fila |
+// | Sem aba + offline | ⏳ Mantém na fila |
+// | Token expirado | 🔄 App renova ao abrir |
+//
+// CONCLUSÃO: Background Sync é OTIMIZAÇÃO.
+// A garantia real é a sincronização ao abrir/retomar o app.
+// ═══════════════════════════════════════════════════════════
 
 // ═══════════════════════════════════════════════════════════
 // ACESSO AO INDEXEDDB — COMPATÍVEL COM DEXIE
 // ═══════════════════════════════════════════════════════════
 
 // Abre IndexedDB com MESMO nome, versão e schema do Dexie
-// NÃO assume versão fixa — lê da configuração compartilhada
-const DB_NAME = 'tasukete-db'
-const DB_VERSION = 1  // ← Manter sincronizado com db/schema.ts
+// Versão vem de FONTE COMPARTILHADA — não hardcoded
+import { DB_NAME, DB_VERSION, SCHEMA } from '../shared/db-config'
+
+// Fallback se import falhar (SW isolado)
+const SW_DB_NAME = typeof DB_NAME !== 'undefined' ? DB_NAME : 'tasukete-db'
+const SW_DB_VERSION = typeof DB_VERSION !== 'undefined' ? DB_VERSION : 1
 
 function openTasuketeDB() {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, DB_VERSION)
+    const request = indexedDB.open(SW_DB_NAME, SW_DB_VERSION)
 
     request.onerror = () => reject(request.error)
     request.onblocked = () => reject(new Error('DB blocked — close other tabs'))
@@ -325,6 +419,42 @@ self.addEventListener('activate', (e) => {
   // O app registra quando apropriado (após login, quando online)
   e.waitUntil(self.clients.claim())
 })
+
+## Configuração compartilhada do banco
+
+```ts
+// shared/db-config.ts
+// FONTE ÚNICA DA VERDADE para nome, versão e schema do IndexedDB
+// Usado tanto pelo Dexie (app) quanto pelo Service Worker
+
+export const DB_NAME = 'tasukete-db'
+
+// Versão do banco — incrementar quando houver migração Dexie
+export const DB_VERSION = 1
+
+// Schema das stores (sincronizado com db/schema.ts)
+export const SCHEMA = {
+  productions: 'syncId, deviceId, operatorId, startTime, synced',
+  downtimes: 'syncId, cellId, startTime, synced',
+  syncQueue: 'syncId, type, createdAt'
+}
+
+// Tipos TypeScript para referência
+export interface SyncOperation {
+  syncId: string
+  type: 'production' | 'downtime_start' | 'downtime_end'
+  payload: object
+  createdAt: number
+  retryCount: number
+  lastError?: string
+  dependsOn?: string
+  alertSent?: boolean
+}
+```
+
+**Regra:** Ao fazer migração Dexie (version bump), atualizar `DB_VERSION` e `SCHEMA` **apenas neste arquivo**. O Service Worker importa automaticamente.
+
+---
 
 ## IndexedDB (Dexie.js)
 
