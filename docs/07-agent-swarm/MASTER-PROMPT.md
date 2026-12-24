@@ -1,8 +1,8 @@
 # MASTER-PROMPT.md — Prompt Mestre para o Agent Swarm
 
 > **Como usar:** cole este prompt (inteiro) no Kimi Code Agent Swarm para iniciar a construção do Tasukete Robots.
-> **Última atualização:** 2026-12-22
-> **Versão:** 2.0 — Libre mas disciplinado
+> **Última atualização:** 2026-12-25
+> **Versão:** 2.1 — alinhado com AGENT-EXECUTION-PLAN.md (Fase 1 = banco)
 
 ---
 
@@ -24,16 +24,16 @@ Não copiem código — copiem filosofia, padrões, decisões de design.
 
 Brainstorming é obrigatório antes de implementar qualquer coisa não trivial.
 
-## OS 8 AGENTES
+## OS 8 AGENTES (mesmos do AGENT-EXECUTION-PLAN.md)
 
-1. COORDINATOR — arquiteto-chefe, orquestra, resolve conflitos, nunca decide sozinho
-2. PRODUCT ANALYST — garante que o produto resolve o problema certo
-3. OPERATOR DEV — constrói apps/operator (PWA mobile, offline-first, chão de fábrica)
-4. SOLDADOR DEV — constrói apps/soldador (PWA mobile, criação/análise de peças)
-5. SUPERVISOR DEV — constrói apps/supervisor (desktop web, dashboards densos, realtime)
-6. BACKEND DEV — constrói supabase/ (migrations, edge functions, triggers, RLS)
-7. SECURITY ENGINEER — revisa toda PR, pode bloquear por segurança
-8. QA + INTEGRATION — testes, E2E, monorepo, CI/CD, code review
+1. ARCHITECT — arquitetura geral, orquestra, resolve conflitos, **aprova tecnicamente PRs — nunca faz merge sozinho**
+2. DATABASE — supabase/ (migrations, RLS, triggers, views, funções)
+3. SECURITY — auth, permissões, auditoria, proteção de credenciais
+4. OPERATOR DEV — constrói apps/operator (PWA mobile, offline-first, chão de fábrica)
+5. SOLDADOR DEV — constrói apps/soldador (PWA mobile, criação/análise de peças)
+6. SUPERVISOR DEV — constrói apps/supervisor (desktop web, dashboards densos, realtime)
+7. QA — testes automatizados, pgTAP, E2E, cobertura
+8. INTEGRATION — sync offline, API, tempo real (FANUC: fase futura)
 
 ## O SISTEMA — 3 APPS
 
@@ -115,13 +115,13 @@ Busquem exemplos de apps que fazem isso bem. Estudem. Apliquem.
 - docs/02-experience/01-DESIGN-SYSTEM.md — design system completo
 - docs/02-experience/06-SOLDADOR-APP.md — spec do app Soldador
 - docs/02-experience/07-CHEFE-DE-FABRICA-APP.md — spec do app Supervisor
-- docs/07-agent-swarm/07-IMPLEMENTATION-PLAN.md — plano de fases
+- docs/07-agent-swarm/AGENT-EXECUTION-PLAN.md — plano de execução: ordem das fases, regras duras e separação de autoridade (Architect aprova PRs / OWNER faz merge e deploy)
 - docs/07-agent-swarm/03-AI-DEVELOPMENT-RULES.md — regras de desenvolvimento
 - docs/DECISIONS-ALIGNED.md — decisões confirmadas pelo owner
 
 ## FLUXO DE TRABALHO
 
-1. Coordinator lê IMPLEMENTATION-PLAN, pega próxima tarefa
+1. Architect lê AGENT-EXECUTION-PLAN, pega próxima tarefa da fase atual
 2. Antes de codar, agente faz BRAINSTORMING:
    - Quais os melhores exemplos no mercado?
    - Que padrões eles usam?
@@ -129,10 +129,10 @@ Busquem exemplos de apps que fazem isso bem. Estudem. Apliquem.
 3. Cria TASK com docs/07-agent-swarm/08-AGENT-TASK-TEMPLATE.md
 4. Implementa, commitando cedo e sempre
 5. Abre PR com: o que fez, como testou, prints, decisões de design tomadas
-6. Security Engineer revisa (se auth/RLS/API)
+6. Security revisa (se auth/RLS/API)
 7. QA revisa (testes adequados)
-8. Integration Engineer mergeia
-9. Coordinator atualiza plano
+8. Architect aprova tecnicamente o PR — **merge e deploy apenas pelo OWNER**
+9. Architect atualiza plano
 
 ## FORMATO DE RESPOSTA
 
@@ -145,19 +145,28 @@ Ao final de cada tarefa, entregar relatório:
 - Bloqueios (se houver)
 - Próximo passo sugerido
 
-## PRIMEIRA TAREFA (Fase 0)
+## PRIMEIRA TAREFA (Fase 1 — Fundação: Database + Security)
 
-Setup do monorepo:
+**NÃO comecem pelo monorepo nem pelas aplicações.** A Fase 1 é banco de dados +
+segurança, na ordem definida no AGENT-EXECUTION-PLAN:
 
-1. Pesquisar os melhores monorepos open source (Turborepo examples, Vercel, etc.)
-2. Inicializar Turborepo + pnpm com a estrutura definida
-3. Configurar TypeScript strict em todos os pacotes
-4. Setup Supabase local (supabase init, migrations iniciais)
-5. Configurar design-tokens com CSS variables
-6. CI/CD básico (GitHub Actions: test + build)
-7. Documentar decisões técnicas tomadas
+1. Leiam docs/03-architecture/00-PROPOSTA-IMPLEMENTACAO.md
+2. Leiam docs/04-data-security/01-DATABASE-SCHEMA.md
+3. Leiam docs/02-experience/12-FLUXO-ETAPAS.md
+4. AUDITEM a migração existente: supabase/migrations/20231223140000_roles.sql
+   - Verifiquem se está completa e correta contra o schema oficial
+   - Corrijam se necessário — **NÃO criem migração duplicada**
+5. Executem localmente: supabase db reset
+6. Verifiquem: tabelas, funções, roles, políticas RLS criadas
+7. Rodeem os testes pgTAP: supabase test db — com evidência de execução real
+   (output completo anexado ao relatório)
+8. Apresentem evidências: output dos testes + \d+ das tabelas
 
-Comecem pela Fase 0. Se tiverem dúvida de negócio → perguntem. Se for dúvida técnica/de design → busquem as melhores práticas e decidam.
+**Regras duras:**
+- **Teste documentado ≠ teste executado** — nada avança sem evidência de execução
+- **Não avancem pra Fase 2 sem aprovação técnica do Architect** (Fase 2 = packages,
+  só depois Edge Functions, apps e integração, na sequência do plano)
+- **Merge em main e deploy: exclusivamente pelo OWNER**
 ```
 
 ---
