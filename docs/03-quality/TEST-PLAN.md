@@ -135,6 +135,7 @@
 | PRM-08 | OPERARIO com turno ativo aceita reposição | Shift ativo confirmado | ✅ RPC `accept_restock_request` retorna success | P0 |
 | PRM-09 | PARCEIRO tenta aceitar reposição | Autenticado | ❌ "Papel não autorizado para reposição" | P0 |
 | PRM-10 | MANTIMENTO tenta aceitar sem habilitação | Sem verificação de habilitação | ❌ Bloqueado (fail safe) | P0 |
+| PRM-11 | MANTIMENTO habilitado aceita reposição | Habilitação verificada + turno ativo | ✅ Pode aceitar (eligibilidade restaurada pela habilitação) | P0 |
 
 ---
 
@@ -283,7 +284,7 @@ npm run test:e2e         # Testes end-to-end (Playwright)
 | 04 — Consumo | 7 | 0 | 0 | ⏳ Não executado |
 | 05 — Histórico | 6 | 0 | 0 | ⏳ Não executado |
 | 06 — Autenticação | 6 | 0 | 0 | ⏳ Não executado |
-| 07 — Permissões | 10 | 0 | 0 | ⏳ Não executado |
+| 07 — Permissões | 11 | 0 | 0 | ⏳ Não executado |
 | 08 — Sync Offline | 10 | 0 | 0 | ⏳ Não executado |
 | 09 — Reposição | 9 | 0 | 0 | ⏳ Não executado |
 | 10 — Notificações | 4 | 0 | 0 | ⏳ Não executado |
@@ -292,7 +293,7 @@ npm run test:e2e         # Testes end-to-end (Playwright)
 | 13 — Aplicativos | 5 | 0 | 0 | ⏳ Não executado |
 | 14 — Auditoria | 4 | 0 | 0 | ⏳ Não executado |
 
-**Total: 100 testes**
+**Total: 101 testes**
 
 ---
 
