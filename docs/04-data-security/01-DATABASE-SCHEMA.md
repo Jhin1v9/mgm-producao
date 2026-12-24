@@ -1278,5 +1278,12 @@ CREATE INDEX idx_assist_occurrence ON assistance_sessions(occurrence_id);
 > mecanismo de notificações do sistema (mesmo canal do Grupo 10 do TEST-PLAN). O MVP
 > usa o mecanismo existente; não cria infra nova.
 >
+> **Visibilidade em tempo real (correção da decisão 5, 2026-12-25):** OWNER e
+> CHEFE_FABRICA acompanham **todos os eventos da fábrica** em tempo real via Supabase
+> Realtime. As RPCs do módulo emitem eventos em canal factory-scoped; a leitura segue
+> a RLS por fábrica (`auth.user_factory()`). A informação não depende de refresh —
+> eventos são registrados no backend e propagados por Realtime. Regra transversal a
+> todos os módulos.
+>
 > **Histórico preservado:** nenhuma operação UPDATE/DELETE é oferecida sobre
 > `problem_occurrences` e `assistance_sessions` — repetição sempre cria nova ocorrência.
