@@ -737,7 +737,7 @@ DECLARE
   v_profile_id UUID;
   v_app_role TEXT;
   v_has_active_shift BOOLEAN;
-  v_local_now TIMESTAMPTZ;
+  v_local_now TIMESTAMP WITHOUT TIME ZONE;
   v_now TIME;
   v_today DATE;
   v_work_date DATE;
