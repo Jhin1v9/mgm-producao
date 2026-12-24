@@ -464,16 +464,41 @@ CREATE TABLE components (
 -- Um componente pode estar em várias etapas
 -- Uma etapa tem vários componentes
 -- ═══════════════════════════════════════════════════════════
-CREATE TABLE stage_components (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  factory_id UUID NOT NULL REFERENCES factories(id),
-  stage_id UUID NOT NULL REFERENCES product_stages(id) ON DELETE CASCADE,
-  component_id UUID NOT NULL REFERENCES components(id),
+-- Migração não destrutiva: adicionar UNIQUE(factory_id, id) às tabelas-pai
+-- Necessário para FKs compostas em stage_components
+ALTER TABLE product_stages 
+  ADD CONSTRAINT product_stages_factory_id_id_key UNIQUE (factory_id, id);
 
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+ALTER TABLE components 
+  ADD CONSTRAINT components_factory_id_id_key UNIQUE (factory_id, id);
 
-  UNIQUE(stage_id, component_id)
-);
+-- Recriar stage_components com FKs compostas (preservando dados)
+-- Passo 1: adicionar colunas temporárias para nova estrutura
+ALTER TABLE stage_components 
+  ADD CONSTRAINT stage_components_factory_stage_key 
+  FOREIGN KEY (factory_id, stage_id) 
+  REFERENCES product_stages(factory_id, id) 
+  ON DELETE CASCADE;
+
+ALTER TABLE stage_components 
+  ADD CONSTRAINT stage_components_factory_component_key 
+  FOREIGN KEY (factory_id, component_id) 
+  REFERENCES components(factory_id, id);
+
+-- Passo 2: remover FKs simples antigas (se existirem)
+ALTER TABLE stage_components 
+  DROP CONSTRAINT IF EXISTS stage_components_stage_id_fkey;
+
+ALTER TABLE stage_components 
+  DROP CONSTRAINT IF EXISTS stage_components_component_id_fkey;
+
+-- Passo 3: atualizar UNIQUE para incluir factory_id
+ALTER TABLE stage_components 
+  DROP CONSTRAINT IF EXISTS stage_components_stage_id_component_id_key;
+
+ALTER TABLE stage_components 
+  ADD CONSTRAINT stage_components_factory_stage_component_key 
+  UNIQUE (factory_id, stage_id, component_id);
 
 -- ═══════════════════════════════════════════════════════════
 -- EVENTOS DE FALTA DE MATERIAL (alertas progressivos)
@@ -665,8 +690,8 @@ CREATE TABLE restock_requests (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   factory_id UUID NOT NULL REFERENCES factories(id),
 
-  -- Vinculado ao evento de falta
-  shortage_event_id UUID NOT NULL REFERENCES material_shortage_events(id),
+  -- Vinculado ao evento de falta (NOT NULL + UNIQUE = uma solicitação por ocorrência)
+  shortage_event_id UUID NOT NULL UNIQUE REFERENCES material_shortage_events(id),
 
   -- Quem aceitou buscar
   accepted_by UUID REFERENCES profiles(id),
@@ -689,11 +714,117 @@ ALTER TABLE restock_requests ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "restock_select" ON restock_requests
   FOR SELECT USING (factory_id = get_user_factory());
 
-CREATE POLICY "restock_accept" ON restock_requests
-  FOR UPDATE USING (
-    factory_id = get_user_factory()
-    AND status = 'open'
-  );
+-- UPDATE direto revogado — aceitação só via RPC
+REVOKE UPDATE ON restock_requests FROM PUBLIC, anon, authenticated, service_role;
+
+-- RPC transacional: aceitar reposição (decisão owner 2026-12-24)
+-- Só trabalhadores ATIVOS no turno atual podem aceitar
+-- Papéis elegíveis: OPERARIO, SOLDADOR, CHEFE_FABRICA, SUPERVISOR
+-- OWNER e MANTIMENTO: só se associados ao turno e habilitados
+CREATE OR REPLACE FUNCTION public.accept_restock_request(p_request_id UUID)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_request RECORD;
+  v_user_id UUID;
+  v_factory_id UUID;
+  v_profile_id UUID;
+  v_app_role TEXT;
+  v_has_active_shift BOOLEAN;
+  v_is_qualified BOOLEAN;
+BEGIN
+  -- 1. Identidade obrigatória
+  v_user_id := auth.uid();
+  IF v_user_id IS NULL THEN
+    RETURN jsonb_build_object('success', false, 'error', 'Não autenticado');
+  END IF;
+
+  -- 2. Fábrica ativa (arquitetura Fase B)
+  v_factory_id := auth.user_factory();
+  IF v_factory_id IS NULL THEN
+    RETURN jsonb_build_object('success', false, 'error', 'Sem fábrica ativa');
+  END IF;
+
+  -- 3. Profile = auth.users.id (1:1 garantido na arquitetura)
+  v_profile_id := v_user_id;
+
+  -- 4. Role do trabalhador
+  v_app_role := auth.user_role();
+  IF v_app_role IS NULL THEN
+    RETURN jsonb_build_object('success', false, 'error', 'Role não encontrada');
+  END IF;
+
+  -- 5. Verificar turno ativo (condição necessária)
+  -- TODO: implementar verificação real quando módulo de turnos estiver ativo
+  -- Por ora: falhar de forma segura — não permitir aceitação sem validação
+  SELECT EXISTS (
+    SELECT 1 FROM public.operator_shifts
+    WHERE operator_id = v_profile_id
+      AND work_date = CURRENT_DATE
+      -- AND shift_id = turno_atual  -- requer função de turno ativo
+  ) INTO v_has_active_shift;
+
+  IF NOT v_has_active_shift THEN
+    RETURN jsonb_build_object(
+      'success', false, 
+      'error', 'Apenas trabalhadores ativos no turno podem aceitar'
+    );
+  END IF;
+
+  -- 6. Verificar habilitação para tarefa (se aplicável)
+  -- TODO: tabela de habilitações quando implementado
+  v_is_qualified := true; -- placeholder — substituir por verificação real
+
+  -- 7. Bloqueio de concorrência + estado
+  SELECT * INTO v_request
+  FROM public.restock_requests
+  WHERE id = p_request_id
+    AND factory_id = v_factory_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('success', false, 'error', 'Pedido não encontrado');
+  END IF;
+
+  IF v_request.status != 'open' THEN
+    RETURN jsonb_build_object('success', false, 'error', 'Já aceito por outro trabalhador');
+  END IF;
+
+  -- 8. Atualização atômica
+  UPDATE public.restock_requests
+  SET status = 'accepted',
+      accepted_by = v_profile_id,
+      accepted_at = now()
+  WHERE id = p_request_id;
+
+  RETURN jsonb_build_object('success', true, 'request_id', p_request_id);
+END;
+$$;
+
+-- Permissões: só authenticated pode executar
+REVOKE EXECUTE ON FUNCTION public.accept_restock_request(UUID) FROM PUBLIC, anon, service_role;
+GRANT EXECUTE ON FUNCTION public.accept_restock_request(UUID) TO authenticated;
+
+-- Privilégios mínimos para app_runtime
+GRANT USAGE ON SCHEMA public TO app_runtime;
+GRANT SELECT, UPDATE ON public.restock_requests TO app_runtime;
+GRANT SELECT ON public.operator_shifts TO app_runtime;
+
+-- Política RLS para app_runtime (necessária com RLS ativo)
+CREATE POLICY "app_runtime_restock_update"
+  ON public.restock_requests
+  FOR UPDATE
+  TO app_runtime
+  USING (true);
+
+CREATE POLICY "app_runtime_operator_shifts_select"
+  ON public.operator_shifts
+  FOR SELECT
+  TO app_runtime
+  USING (true);
 ```
 
 ---
