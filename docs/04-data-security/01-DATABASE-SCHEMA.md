@@ -274,8 +274,8 @@ CREATE TABLE operator_shifts (
 CREATE TABLE factory_geofences (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   factory_id UUID NOT NULL UNIQUE REFERENCES factories(id),
-  center_latitude DECIMAL(10, 7) NOT NULL,   -- 41.5435000 (Ferros Planes)
-  center_longitude DECIMAL(10, 7) NOT NULL,  -- 2.2215000 (Mollet del Vallès)
+  center_latitude DECIMAL(10, 7) NOT NULL,   -- 41.5439900 (Ferros Planes)
+  center_longitude DECIMAL(10, 7) NOT NULL,  -- 2.2119000 (Mollet del Vallès)
   radius_meters INTEGER NOT NULL DEFAULT 150, -- área vermelha ~150m de raio
   is_active BOOLEAN NOT NULL DEFAULT true,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -285,7 +285,7 @@ CREATE TABLE factory_geofences (
 INSERT INTO factory_geofences (factory_id, center_latitude, center_longitude, radius_meters)
 VALUES (
   (SELECT id FROM factories WHERE code = 'MGM-1'),
-  41.5435000, 2.2215000, 150
+  41.5439900, 2.2119000, 150
 );
 
 -- Índice geoespacial (se PostGIS disponível) ou simples
