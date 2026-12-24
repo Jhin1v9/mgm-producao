@@ -723,6 +723,7 @@ REVOKE UPDATE ON restock_requests FROM PUBLIC, anon, authenticated, service_role
 -- OWNER e MANTIMENTO: só se associados ao turno e habilitados
 -- Proprietário: app_runtime (confirmar com ALTER FUNCTION ... OWNER TO app_runtime)
 -- Falha segura: se turno ou habilitação não puderem ser validados, NÃO permite aceitação
+-- Timezone: Europe/Madrid (fábrica em Martorelles)
 CREATE OR REPLACE FUNCTION public.accept_restock_request(p_request_id UUID)
 RETURNS JSONB
 LANGUAGE plpgsql
@@ -736,8 +737,8 @@ DECLARE
   v_profile_id UUID;
   v_app_role TEXT;
   v_has_active_shift BOOLEAN;
-  v_is_qualified BOOLEAN;
   v_now TIME;
+  v_today DATE;
   v_current_shift_id UUID;
 BEGIN
   -- 1. Identidade obrigatória
@@ -755,39 +756,51 @@ BEGIN
   -- 3. Profile = auth.users.id (1:1 garantido na arquitetura)
   v_profile_id := v_user_id;
 
-  -- 4. Role do trabalhador — VALIDAÇÃO OBRIGATÓRIA
+  -- 4. Role do trabalhador — ALLOWLIST explícita
   v_app_role := auth.user_role();
   IF v_app_role IS NULL THEN
     RETURN jsonb_build_object('success', false, 'error', 'Role não encontrada');
   END IF;
 
-  -- Papéis que NUNCA podem aceitar reposição
-  IF v_app_role = 'PARCEIRO' THEN
+  -- Papéis autorizados: OPERARIO, SOLDADOR, CHEFE_FABRICA, SUPERVISOR, OWNER
+  -- MANTIMENTO: bloqueado até ter validação real de habilitação
+  -- PARCEIRO e qualquer outro papel: bloqueado
+  IF v_app_role NOT IN ('OPERARIO', 'SOLDADOR', 'CHEFE_FABRICA', 'SUPERVISOR', 'OWNER') THEN
     RETURN jsonb_build_object('success', false, 'error', 'Papel não autorizado para reposição');
   END IF;
 
-  -- 5. Verificar turno ATIVO (não apenas registro do dia)
-  -- Busca o turno cujo horário cobre o momento atual
-  v_now := CURRENT_TIME;
+  -- 5. Timezone Europe/Madrid — hora e data locais da fábrica
+  v_now := (NOW() AT TIME ZONE 'Europe/Madrid')::TIME;
+  v_today := (NOW() AT TIME ZONE 'Europe/Madrid')::DATE;
 
+  -- 6. Buscar turno ativo — tratamento de turnos que atravessam a meia-noite
+  -- Caso 1: turno normal (start_time < end_time, ex: 06:00-14:00)
+  -- Caso 2: turno noturno (start_time > end_time, ex: 22:00-06:00)
   SELECT s.id INTO v_current_shift_id
   FROM public.shifts s
   WHERE s.factory_id = v_factory_id
     AND s.is_active = true
-    AND v_now BETWEEN s.start_time AND s.end_time
+    AND (
+      -- Turno normal: dentro do intervalo
+      (s.start_time < s.end_time AND v_now >= s.start_time AND v_now < s.end_time)
+      OR
+      -- Turno noturno: depois do início OU antes do fim
+      (s.start_time > s.end_time AND (v_now >= s.start_time OR v_now < s.end_time))
+    )
+  ORDER BY s.start_time
   LIMIT 1;
 
   IF v_current_shift_id IS NULL THEN
-    -- Fora de horário de turno — falha segura
     RETURN jsonb_build_object('success', false, 'error', 'Fora de horário de turno');
   END IF;
 
-  -- Verificar se o trabalhador está associado a ESTE turno específico
+  -- 7. Verificar se o trabalhador está associado a ESTE turno
+  -- Para turnos noturnos: work_date pode ser ontem ou hoje
   SELECT EXISTS (
     SELECT 1 FROM public.operator_shifts
     WHERE operator_id = v_profile_id
       AND shift_id = v_current_shift_id
-      AND work_date = CURRENT_DATE
+      AND work_date IN (v_today, v_today - INTERVAL '1 day')
   ) INTO v_has_active_shift;
 
   IF NOT v_has_active_shift THEN
@@ -797,20 +810,7 @@ BEGIN
     );
   END IF;
 
-  -- 6. Verificar habilitação para tarefa (MANTIMENTO exige habilitação)
-  IF v_app_role = 'MANTIMENTO' THEN
-    -- TODO: implementar tabela de habilitações quando disponível
-    -- Falha segura: sem validação de habilitação, MANTIMENTO não pode aceitar
-    RETURN jsonb_build_object(
-      'success', false,
-      'error', 'Habilitação de MANTIMENTO não verificada — contate supervisor'
-    );
-  END IF;
-
-  -- OWNER só pode aceitar se estiver no turno (já verificado acima)
-  -- OPERARIO, SOLDADOR, CHEFE_FABRICA, SUPERVISOR: podem aceitar se estiverem no turno
-
-  -- 7. Bloqueio de concorrência + estado
+  -- 8. Bloqueio de concorrência + estado
   SELECT * INTO v_request
   FROM public.restock_requests
   WHERE id = p_request_id
@@ -825,7 +825,7 @@ BEGIN
     RETURN jsonb_build_object('success', false, 'error', 'Já aceito por outro trabalhador');
   END IF;
 
-  -- 8. Atualização atômica
+  -- 9. Atualização atômica
   UPDATE public.restock_requests
   SET status = 'accepted',
       accepted_by = v_profile_id,
