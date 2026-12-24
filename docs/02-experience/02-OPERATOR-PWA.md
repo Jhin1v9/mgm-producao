@@ -54,7 +54,49 @@
 - ❌ Exigir app aberto o tempo todo
 - ❌ Coletar localização após o início do turno
 
-> A validação ocorre **apenas no momento de iniciar o turno**. Depois disso, nenhuma localização é coletada.
+> A validação ocorre **no momento de iniciar o turno** e **a cada registro de produção**.
+
+---
+
+## Verificação rápida a cada registro de produção
+
+> **Decisão owner (2026-12-24):** A cada peça registrada, o sistema faz uma verificação rápida: empresa vs localização atual do trabalhador.
+
+### Como funciona
+
+| Etapa | Comportamento |
+|---|---|
+| 1. Trabalhador registra produção | App captura GPS atual |
+| 2. Envio com o registro | Latitude, longitude, precisão |
+| 3. Servidor compara com geofence | Mesma regra do início do turno |
+| 4. Dentro da área | Registro salvo normalmente |
+| 5. Fora da área | ⚠️ Registro salvo com flag `geofence_result = 'outside'` |
+| 6. GPS indisponível | Registro salvo com flag `geofence_result = 'insufficient_accuracy'` |
+
+### O que acontece com registros fora da área
+
+| Situação | Ação |
+|---|---|
+| Registro fora da fábrica | Salvo, mas marcado pra revisão |
+| Padrão repetido | Supervisor é notificado |
+| Trabalhador legítimo (GPS impreciso) | Pode justificar no app |
+
+### Campos adicionados em `piece_productions`
+
+```sql
+latitude DECIMAL(10, 7),
+longitude DECIMAL(10, 7),
+accuracy_meters DECIMAL(8, 2),
+geofence_result VARCHAR(20)  -- 'inside', 'outside', 'insufficient_accuracy'
+```
+
+### Diferença entre início de turno e registro de produção
+
+| | Início do turno | Registro de produção |
+|---|---|---|
+| **Fora da área** | ❌ Bloqueia | ⚠️ Salva com flag |
+| **GPS indisponível** | ❌ Bloqueia | ⚠️ Salva com flag |
+| **Objetivo** | Garantir presença | Auditoria + detecção de anomalias |
 
 ---
 
