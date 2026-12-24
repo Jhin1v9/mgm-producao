@@ -21,8 +21,10 @@ HIERARQUIA OPERACIONAL DA FÁBRICA
     └── SOLDADOR — solda manual, análise de dúvidas
         └── OPERARIO — trabalhador da máquina
 
-PARCEIRO — não é cargo hierárquico. É relação entre
-operários da mesma mesa (ex: Léo e Carlos dividem Mesa 03).
+PARCEIRO — não é cargo hierárquico. É relação operacional
+entre trabalhadores: de mesa (mesma mesa + mesmo turno) e online (todos os
+trabalhadores da fábrica online simultaneamente, relação pública sem convite).
+Ver `14-PARCEIROS.md`.
 ```
 
 ## Papéis
@@ -35,7 +37,7 @@ operários da mesma mesa (ex: Léo e Carlos dividem Mesa 03).
 | **SOLDADOR** | Operacional | Solda manual, análise de dúvidas, cria peças/utillajes | Operator (Soldador app) | v1 |
 | **MANTIMENTO** | Operacional | Resolve problemas técnicos — máquina parada, material, qualidade | Operator (view Mantimento) | v1 |
 | **OPERARIO** | Operacional | Trabalhador de chão de fábrica | Operator | v1 |
-| **PARCEIRO** | Relacional | Não é cargo — relação entre operários da mesma mesa | Operator (modo parceiro) | v1 |
+| **PARCEIRO** | Relacional | Não é cargo — relação operacional entre trabalhadores (de mesa + online) | Visibilidade pública em tempo real | v1 |
 | **GERENTE_TURNO** | Operacional | Gerente de turno (futuro) | Supervisor (turno) | Phase 2 |
 
 ## Hierarquia (visão consolidada)
@@ -48,7 +50,7 @@ Na prática:
 - CHEFE_FABRICA comanda a operação mas não configura o sistema (não cria usuários, não muda billing)
 - SUPERVISOR reporta operacionalmente ao CHEFE_FABRICA
 - SOLDADOR e OPERARIO são funções operacionais sem subordinação entre si
-- PARCEIRO é relação entre operários da mesma mesa, não cargo hierárquico
+- PARCEIRO é relação operacional entre trabalhadores (de mesa e online), não cargo hierárquico — ver `14-PARCEIROS.md`
 
 **Nota:** CHEFE_FABRICA, SUPERVISOR e SOLDADOR são v1 (essenciais). GERENTE_TURNO é fase 2.
 
@@ -56,9 +58,13 @@ Na prática:
 
 **Legenda:** ✅ = permitido | ❌ = negado | 👁 = só visualização
 
+> \* **PARCEIRO não é papel** — a coluna indica que a relação de parceria **não
+> concede permissões de autorização** além do papel próprio do trabalhador. A
+> visibilidade operacional pública entre trabalhadores está em `14-PARCEIROS.md`.
+
 ### Permissões administrativas (dono da plataforma)
 
-| Ação | OWNER | CHEFE_FABRICA | SUPERVISOR | SOLDADOR | OPERARIO | PARCEIRO |
+| Ação | OWNER | CHEFE_FABRICA | SUPERVISOR | SOLDADOR | OPERARIO | PARCEIRO (relação)* |
 |---|---|---|---|---|---|---|
 | Configurar sistema | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Gerir usuários e papéis | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
@@ -68,7 +74,7 @@ Na prática:
 
 ### Permissões operacionais (comando da fábrica)
 
-| Ação | OWNER | CHEFE_FABRICA | SUPERVISOR | SOLDADOR | OPERARIO | PARCEIRO |
+| Ação | OWNER | CHEFE_FABRICA | SUPERVISOR | SOLDADOR | OPERARIO | PARCEIRO (relação)* |
 |---|---|---|---|---|---|---|
 | Ver dashboards globais | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
 | Ver dashboard do turno | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
@@ -92,7 +98,7 @@ Na prática:
 
 ### Permissões de execução (chão de fábrica)
 
-| Ação | OWNER | CHEFE_FABRICA | SUPERVISOR | SOLDADOR | OPERARIO | PARCEIRO |
+| Ação | OWNER | CHEFE_FABRICA | SUPERVISOR | SOLDADOR | OPERARIO | PARCEIRO (relação)* |
 |---|---|---|---|---|---|---|
 | Registrar produção | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ |
 | Registrar parada | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ |
@@ -146,8 +152,8 @@ $$;
 - CHEFE_FABRICA herda visualização de SUPERVISOR e OPERARIO
 - SUPERVISOR herda visualização de OPERARIO do seu turno
 - SOLDADOR e OPERARIO são funções paralelas (sem herança entre si)
-- PARCEIRO herda permissões de OPERARIO + modo parceiro
-- PARCEIRO é isolado: só produção própria, sem vínculo de turno, sem acesso a dados de outros
+- Quem é parceiro **mantém o próprio papel** de autorização; a parceria não concede permissões — só visibilidade operacional pública (`14-PARCEIROS.md`)
+- Parceiros veem em tempo real, sem expor dados privados: quem está online, quem tem turno ativo, em qual mesa cada um está, peças produzidas e atualizações (`14-PARCEIROS.md`)
 
 ## Sessão e token
 
