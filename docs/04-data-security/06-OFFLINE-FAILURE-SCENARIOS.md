@@ -248,23 +248,51 @@ async function importSyncQueue(code: string): Promise<ImportResult> {
     return { success: false, error: `operationCount (${data.operationCount}) não corresponde ao número de operações (${data.operations.length})` }
   }
 
-  // 10. Valida campos obrigatórios de cada operação
-  const requiredFields = ['syncId', 'type', 'payload', 'createdAt']
+  // 10. Valida estrutura e campos de cada operação
   const validTypes = ['production_start', 'production_end', 'downtime', 'quality', 'photo']
 
-  for (const op of data.operations) {
+  for (let i = 0; i < data.operations.length; i++) {
+    const op = data.operations[i]
+    const opLabel = `operação ${i + 1}`
+
+    // 10a. Valida que op é um objeto válido (não null, não array, não primitivo)
+    if (op === null || typeof op !== 'object' || Array.isArray(op)) {
+      return { success: false, error: `${opLabel}: deve ser um objeto válido` }
+    }
+
+    // 10b. Valida campos obrigatórios presentes
+    const requiredFields = ['syncId', 'type', 'payload', 'createdAt']
     for (const field of requiredFields) {
       if (!(field in op)) {
-        return { success: false, error: `Campo obrigatório ausente: ${field} em operação ${op.syncId || 'desconhecida'}` }
+        return { success: false, error: `${opLabel}: campo obrigatório ausente: ${field}` }
       }
     }
 
-    if (typeof op.syncId !== 'string' || op.syncId.length === 0) {
-      return { success: false, error: 'syncId inválido' }
+    // 10c. Valida tipos dos campos obrigatórios
+    if (typeof op.syncId !== 'string' || op.syncId.trim().length === 0) {
+      return { success: false, error: `${opLabel}: syncId deve ser string não vazia` }
     }
 
-    if (!validTypes.includes(op.type)) {
-      return { success: false, error: `Tipo de operação inválido: ${op.type}` }
+    if (typeof op.type !== 'string' || !validTypes.includes(op.type)) {
+      return { success: false, error: `${opLabel}: type inválido: ${op.type}` }
+    }
+
+    if (op.payload === null || typeof op.payload !== 'object' || Array.isArray(op.payload)) {
+      return { success: false, error: `${opLabel}: payload deve ser um objeto válido` }
+    }
+
+    const createdAtTime = new Date(op.createdAt).getTime()
+    if (!Number.isFinite(createdAtTime)) {
+      return { success: false, error: `${opLabel}: createdAt deve ser data/timestamp válido` }
+    }
+
+    // 10d. Valida campos opcionais se presentes
+    if (op.retryCount !== undefined && (!Number.isInteger(op.retryCount) || op.retryCount < 0)) {
+      return { success: false, error: `${opLabel}: retryCount deve ser inteiro não negativo` }
+    }
+
+    if (op.dependsOn !== undefined && typeof op.dependsOn !== 'string') {
+      return { success: false, error: `${opLabel}: dependsOn deve ser string` }
     }
   }
 
