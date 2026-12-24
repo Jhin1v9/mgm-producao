@@ -59,6 +59,7 @@
 | PRD-07 | Quantidade negativa rejeitada | `quantity = -5` | `CHECK (quantity > 0)` bloqueia | P0 |
 | PRD-08 | Peça de outra fábrica rejeitada | `piece_id` da fábrica B em produção da fábrica A | FK composta `(factory_id, piece_id)` bloqueia | P0 |
 | PRD-09 | Contador recalculado do histórico | Deletar `piece_counters`, rodar migração | View `piece_production_daily` retorna valores corretos | P1 |
+| PRD-10 | Visibilidade em tempo real (produção) | OWNER/CHEFE_FABRICA com painel aberto | Registro de produção aparece via Postgres Changes sem refresh; usuário da fábrica B não recebe eventos da A (RLS no Realtime) | P0 |
 
 ---
 
@@ -169,6 +170,7 @@
 | REQ-07 | UPDATE direto na tabela | Papel authenticated | ❌ `REVOKE UPDATE` bloqueia (só via RPC) | P0 |
 | REQ-08 | 2 pedidos da mesma ocorrência | `shortage_event_id` repetido | ❌ UNIQUE bloqueia (um pedido por ocorrência) | P0 |
 | REQ-09 | Fuso horário | Qualquer aceite | `NOW() AT TIME ZONE 'Europe/Madrid'` aplicado no servidor | P1 |
+| REQ-10 | Visibilidade em tempo real (reposição) | OWNER/CHEFE_FABRICA com painel aberto | Aceite de pedido aparece via Postgres Changes sem refresh; isolamento entre fábricas mantido | P0 |
 
 ---
 
@@ -206,6 +208,7 @@
 | ANM-04 | Mediana/percentis | — | **Nunca** determinam `T_limite` (estatística independente) | P0 |
 | ANM-05 | Chave contextual | Mesma peça, robô diferente | Estatísticas separadas (fábrica + robô + peça + versão do programa + configuração) | P0 |
 | ANM-06 | Peça sem histórico | Primeiro ciclo registrado | `T_limite` nulo; sem alerta falso | P1 |
+| ANM-07 | Visibilidade em tempo real (anomalias) | OWNER/CHEFE_FABRICA com painel aberto | Alerta de anomalia aparece via Postgres Changes sem refresh; isolamento entre fábricas mantido | P0 |
 
 ---
 
@@ -234,7 +237,22 @@
 
 ---
 
-## Grupo 15 — Assistência Técnica (Biblioteca de Problemas)
+## Grupo 15 — Geolocalização
+
+> Regras aprovadas em `02-experience/02-OPERATOR-PWA.md` (geofence MGM-1:
+> 41.5352628, 2.2355347, raio 150m — validação no servidor, não contínuo).
+
+| ID | Cenário | Pré-condição | Resultado esperado | Prioridade |
+|---|---|---|---|---|
+| GEO-01 | Início de turno fora da cerca | Operário a >150m da fábrica | ❌ Início bloqueado (regra obrigatória) | P0 |
+| GEO-02 | GPS indisponível no início | Sem leitura de localização | Nova leitura solicitada; persistente → bloqueado | P0 |
+| GEO-03 | Registro de produção fora da cerca | Produção válida longe da fábrica | ✅ Salvo com flag `geofence_result = 'outside'` | P0 |
+| GEO-04 | Precisão insuficiente | Accuracy acima do limite | Salvo com flag `insufficient_accuracy` | P1 |
+| GEO-05 | Validação no servidor | Cliente envia coordenadas falsas | ❌ Spoofing não passa — validação é server-side | P0 |
+
+---
+
+## Grupo 16 — Assistência Técnica (Biblioteca de Problemas)
 
 > Módulo aprovado em `02-experience/13-ASSISTENCIA-TECNICA.md` (2026-12-25).
 > Entidades: Problema (biblioteca por fábrica+robô+mesa) / Ocorrência (com snapshot) /
@@ -288,7 +306,8 @@
 | 12 — Anomalias | 100% | Nenhum teste P0 falha |
 | 13 — Aplicativos | ≥ 90% | P0 todos passam |
 | 14 — Auditoria | ≥ 90% | P0 todos passam |
-| 15 — Assistência Técnica | 100% | Nenhum teste P0 falha |
+| 15 — Geolocalização | 100% | Nenhum teste P0 falha |
+| 16 — Assistência Técnica | 100% | Nenhum teste P0 falha |
 
 ---
 
@@ -308,22 +327,23 @@ npm run test:e2e         # Testes end-to-end (Playwright)
 | Grupo | Total testes | Passando | Falhando | Status |
 |---|---|---|---|---|
 | 01 — Segurança | 8 | 0 | 0 | ⏳ Não executado |
-| 02 — Produção | 9 | 0 | 0 | ⏳ Não executado |
+| 02 — Produção | 10 | 0 | 0 | ⏳ Não executado |
 | 03 — Composição | 10 | 0 | 0 | ⏳ Não executado |
 | 04 — Consumo | 7 | 0 | 0 | ⏳ Não executado |
 | 05 — Histórico | 6 | 0 | 0 | ⏳ Não executado |
 | 06 — Autenticação | 6 | 0 | 0 | ⏳ Não executado |
 | 07 — Permissões | 11 | 0 | 0 | ⏳ Não executado |
 | 08 — Sync Offline | 10 | 0 | 0 | ⏳ Não executado |
-| 09 — Reposição | 9 | 0 | 0 | ⏳ Não executado |
+| 09 — Reposição | 10 | 0 | 0 | ⏳ Não executado |
 | 10 — Notificações | 4 | 0 | 0 | ⏳ Não executado |
 | 11 — Qualidade | 6 | 0 | 0 | ⏳ Não executado |
-| 12 — Anomalias | 6 | 0 | 0 | ⏳ Não executado |
+| 12 — Anomalias | 7 | 0 | 0 | ⏳ Não executado |
 | 13 — Aplicativos | 5 | 0 | 0 | ⏳ Não executado |
 | 14 — Auditoria | 4 | 0 | 0 | ⏳ Não executado |
-| 15 — Assistência Técnica | 15 | 0 | 0 | ⏳ Não executado |
+| 15 — Geolocalização | 5 | 0 | 0 | ⏳ Não executado |
+| 16 — Assistência Técnica | 15 | 0 | 0 | ⏳ Não executado |
 
-**Total: 116 testes**
+**Total: 124 testes**
 
 ---
 
