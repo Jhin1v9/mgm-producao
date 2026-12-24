@@ -44,9 +44,22 @@
 
 | Limitação | Mitigação |
 |---|---|
-| GPS pode ter margem de erro | Geofence generoso (200m) + precisão mínima |
+| GPS pode ter margem de erro | Geofence generoso (150m) + precisão mínima |
 | GPS pode ser falsificado | Validação no servidor + registro da precisão |
 | Trabalhador pode enviar localização falsa | Registrar `start_geofence_result` para auditoria |
+
+### Filosofia: não ser chato
+
+> **Regra do owner:** Se o trabalhador está na área, **conta**. Não precisa ser super preciso.
+
+| Situação | Como funciona |
+|---|---|
+| Está na área vermelha | ✅ Conta, pronto |
+| GPS com margem de erro | ✅ Se cair na área, conta |
+| GPS impreciso mas perto | ✅ Se cair na área, conta |
+| Fora da área | ⚠️ Marca pra revisão, não bloqueia tudo |
+
+**O sistema não é pra irritar o trabalhador.** É pra garantir que ele está na fábrica, não pra rastrear cada metro.
 
 ### O que NÃO é
 
