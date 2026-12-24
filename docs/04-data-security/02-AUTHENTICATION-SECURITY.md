@@ -296,6 +296,51 @@ GRANT EXECUTE ON FUNCTION public.custom_access_token_hook(JSONB) TO supabase_aut
 REVOKE EXECUTE ON FUNCTION public.custom_access_token_hook(JSONB) FROM authenticated, anon, public;
 ```
 
+### Decisão B — bloqueio imediato de contexto desativado
+
+Decisão do OWNER (2026-12): quando um perfil ou uma fábrica é desativado, o
+acesso aos dados operacionais deve ser bloqueado imediatamente, sem esperar a
+expiração natural do JWT.
+
+**Mecanismo:** a função `auth.is_current_context_active()` (STABLE,
+SECURITY DEFINER, `search_path = ''`) verifica, a cada consulta sujeita a RLS:
+
+1. o perfil indicado por `app_metadata.profile_id` continua ativo;
+2. a fábrica indicada por `app_metadata.factory_id` continua ativa;
+3. existe associação válida entre o perfil e a fábrica.
+
+```sql
+CREATE OR REPLACE FUNCTION auth.is_current_context_active()
+RETURNS BOOLEAN
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.profiles p
+    JOIN public.factory_memberships fm
+      ON fm.profile_id = p.id
+     AND fm.factory_id = (auth.jwt() -> 'app_metadata' ->> 'factory_id')::UUID
+    JOIN public.factories f ON f.id = fm.factory_id
+    WHERE p.id = (auth.jwt() -> 'app_metadata' ->> 'profile_id')::UUID
+      AND p.is_active = true
+      AND f.is_active = true
+  );
+$$;
+ALTER FUNCTION auth.is_current_context_active() OWNER TO app_runtime;
+REVOKE EXECUTE ON FUNCTION auth.is_current_context_active() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION auth.is_current_context_active() TO authenticated;
+```
+
+As policies de leitura autenticadas (perfil próprio, perfis da fábrica,
+memberships próprias, memberships da fábrica, fábricas visíveis) aplicam
+`AND auth.is_current_context_active()`, pelo que um trabalhador desativado
+ou removido da fábrica deixa de ler dados no momento da desativação.
+
+**Limitação conhecida:** a decisão B bloqueia o acesso a dados, mas não revoga
+JWTs já emitidos nem altera `app_role` no token. Os claims do JWT só mudam na
+próxima emissão/renovação (hook). A troca de papel exige validação no servidor.
+A função é SECURITY DEFINER com owner `app_runtime` e policies incondicionais
+próprias, pelo que não provoca recursão entre policies RLS.
+
 ### Estrutura do evento de entrada
 
 ```json
