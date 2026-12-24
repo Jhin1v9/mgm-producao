@@ -17,10 +17,12 @@
 
 Integração **direta com os robôs FANUC** pra monitoramento em tempo real, logs de erros e visualização virtual do chão de fábrica.
 
-> **No MVP (v1):** a captura de produção é **manual ou semiautomática** — sem leitura
-> direta dos controladores FANUC. O gateway, o polling FOCAS e as tabelas descritas
-> abaixo entram numa fase posterior, após validação do hardware real. A arquitetura
-> proposta aqui serve como especificação de referência, não como plano executável do v1.
+> **No MVP (v1):** o operador **regista manualmente** cada produção na aplicação e o
+> sistema **atualiza o contador da peça fabricável** a partir desse registo. Não há
+> leitura direta dos controladores FANUC, e o v1 **não depende** de gateway, FOCAS ou
+> comunicação com os robôs. O gateway, o polling FOCAS e as tabelas descritas abaixo
+> entram numa fase posterior, após validação do hardware real. A arquitetura proposta
+> aqui serve como especificação de referência, não como plano executável do v1.
 
 ---
 
@@ -352,7 +354,10 @@ CREATE INDEX idx_robot_errors_robot ON robot_errors(robot_id, created_at DESC);
 | PC gateway | € | Hipótese: PC básico deve servir — requisitos exatos pendentes de validação |
 | Desenvolvimento | €€€ | Complexidade alta |
 
-**Alternativa sem FOCAS:** botão físico USB (fase 1.5) — operário aperta quando inicia/para, sistema calcula.
+**Alternativa futura (fora do MVP):** botão físico USB — após definição e validação do
+mecanismo, o operário poderia registar início/parada por botão e o sistema calcularia a
+produção a partir desses eventos. **Não** é requisito do v1 e não deve ser necessário
+para o funcionamento dos contadores.
 
 ---
 
