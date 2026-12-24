@@ -486,22 +486,62 @@ $$;
 
 ## Vínculo auth.users ↔ profiles
 
-Cada `profile` tem um `auth.users` correspondente criado na migração. O vínculo é 1:1 pelo UUID.
+Cada `profile` tem um `auth.users` correspondente criado via **API administrativa** (`auth.admin.createUser()`), executado uma única vez por trabalhador durante o provisionamento.
 
-```sql
--- Migração: cria auth.users para cada profile
--- (executado via script de seed, não manualmente)
-INSERT INTO auth.users (id, email, encrypted_password, email_confirmed_at)
-SELECT 
-  p.id,                                    -- mesmo UUID
-  p.matricula || '@tasukete.internal',    -- email interno
-  crypt('TEMP_PASSWORD', gen_salt('bf')), -- senha temporária (nunca usada)
-  now()
-FROM profiles p
-ON CONFLICT (id) DO NOTHING;
+### Provisionamento (script admin, não a cada login)
+
+```ts
+// scripts/provision-operator.ts
+// Executado UMA VEZ quando um novo operário é cadastrado
+// Requer: service_role key (server-side only)
+
+import { createClient } from '@supabase/supabase-js'
+
+const supabase = createClient(
+  process.env.SUPABASE_URL!,
+  process.env.SUPABASE_SERVICE_ROLE_KEY!  // server-side only!
+)
+
+async function provisionOperator(profileId: string, matricula: string) {
+  // 1. Cria auth.users com mesmo UUID do profile
+  const { data: authUser, error } = await supabase.auth.admin.createUser({
+    id: profileId,  // mesmo UUID do profiles.id
+    email: `${matricula}@tasukete.internal`,
+    password: crypto.randomUUID(),  // senha aleatória — nunca usada
+    email_confirm: true,
+    user_metadata: {
+      matricula: matricula
+    }
+  })
+
+  if (error) {
+    throw new Error(`Erro ao provisionar: ${error.message}`)
+  }
+
+  console.log(`Operário provisionado: ${authUser.user.id}`)
+  return authUser.user
+}
+
+// Uso: provisionOperator('uuid-do-profile', '0801')
 ```
 
-> **Nota:** A senha real é o PIN, validado via `verify_pin()`. A senha do `auth.users` é um placeholder — nunca usada para login direto.
+### Por que não INSERT direto em auth.users?
+
+| Método | Problema |
+|---|---|
+| `INSERT INTO auth.users` | Viola integridade do Supabase Auth (campos internos, triggers, criptografia) |
+| `auth.admin.createUser()` | ✅ API oficial, gerencia todos os campos internos corretamente |
+
+### Garantia de identidade
+
+| Validação | Como |
+|---|---|
+| Usuário Auth = Profile | Mesmo UUID em ambas as tabelas (`profiles.id = auth.users.id`) |
+| Claims pertencem à identidade correta | Hook busca por `user_id` do evento |
+| Nenhuma sessão para usuário diferente | Hook só retorna dados do `profile` com `id = user_id` |
+| PIN não pode ser usado em outro perfil | `verify_pin` valida `profile_id` específico |
+
+---
 
 ### Garantia de identidade
 
