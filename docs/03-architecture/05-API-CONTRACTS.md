@@ -30,8 +30,13 @@
 **Response 200:**
 ```json
 {
-  "token": "eyJhbGciOi...",
-  "operator": {
+  "session": {
+    "access_token": "eyJhbGciOi...",
+    "refresh_token": "eyJhbGciOi...",
+    "expires_in": 3600,
+    "expires_at": 1703500800
+  },
+  "profile": {
     "id": "uuid",
     "matricula": "0801",
     "fullName": "Juan García",
@@ -39,12 +44,6 @@
     "factory": {
       "id": "uuid",
       "name": "MGM-1"
-    },
-    "currentShift": {
-      "id": "uuid",
-      "name": "Manhã",
-      "startTime": "06:00",
-      "endTime": "14:00"
     }
   },
   "webauthnChallenge": null
