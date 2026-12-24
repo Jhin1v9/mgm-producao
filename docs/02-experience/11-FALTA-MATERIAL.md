@@ -737,9 +737,12 @@ DECLARE
   v_profile_id UUID;
   v_app_role TEXT;
   v_has_active_shift BOOLEAN;
+  v_local_now TIMESTAMPTZ;
   v_now TIME;
   v_today DATE;
+  v_work_date DATE;
   v_current_shift_id UUID;
+  v_active_shift_count INT;
 BEGIN
   -- 1. Identidade obrigatória
   v_user_id := auth.uid();
@@ -769,38 +772,63 @@ BEGIN
     RETURN jsonb_build_object('success', false, 'error', 'Papel não autorizado para reposição');
   END IF;
 
-  -- 5. Timezone Europe/Madrid — hora e data locais da fábrica
-  v_now := (NOW() AT TIME ZONE 'Europe/Madrid')::TIME;
-  v_today := (NOW() AT TIME ZONE 'Europe/Madrid')::DATE;
+  -- 5. Referência temporal única — timezone Europe/Madrid
+  v_local_now := NOW() AT TIME ZONE 'Europe/Madrid';
+  v_now := v_local_now::TIME;
+  v_today := v_local_now::DATE;
 
   -- 6. Buscar turno ativo — tratamento de turnos que atravessam a meia-noite
-  -- Caso 1: turno normal (start_time < end_time, ex: 06:00-14:00)
-  -- Caso 2: turno noturno (start_time > end_time, ex: 22:00-06:00)
+  -- Primeiro: contar quantos turnos estão ativos (falha segura se sobrepostos)
+  SELECT COUNT(*) INTO v_active_shift_count
+  FROM public.shifts s
+  WHERE s.factory_id = v_factory_id
+    AND s.is_active = true
+    AND (
+      (s.start_time < s.end_time AND v_now >= s.start_time AND v_now < s.end_time)
+      OR
+      (s.start_time > s.end_time AND (v_now >= s.start_time OR v_now < s.end_time))
+    );
+
+  -- Falha segura: turnos sobrepostos = configuração incorreta
+  IF v_active_shift_count = 0 THEN
+    RETURN jsonb_build_object('success', false, 'error', 'Fora de horário de turno');
+  END IF;
+
+  IF v_active_shift_count > 1 THEN
+    RETURN jsonb_build_object('success', false, 'error', 'Configuração de turnos sobrepostos — contate supervisor');
+  END IF;
+
+  -- Agora sim: pegar o único turno ativo
   SELECT s.id INTO v_current_shift_id
   FROM public.shifts s
   WHERE s.factory_id = v_factory_id
     AND s.is_active = true
     AND (
-      -- Turno normal: dentro do intervalo
       (s.start_time < s.end_time AND v_now >= s.start_time AND v_now < s.end_time)
       OR
-      -- Turno noturno: depois do início OU antes do fim
       (s.start_time > s.end_time AND (v_now >= s.start_time OR v_now < s.end_time))
     )
-  ORDER BY s.start_time
   LIMIT 1;
 
-  IF v_current_shift_id IS NULL THEN
-    RETURN jsonb_build_object('success', false, 'error', 'Fora de horário de turno');
-  END IF;
+  -- 7. Calcular work_date correto
+  -- Turno diurno: work_date = hoje
+  -- Turno noturno antes da meia-noite (ex: 22h): work_date = hoje
+  -- Turno noturno depois da meia-noite (ex: 02h): work_date = ontem
+  SELECT 
+    CASE 
+      WHEN s.start_time < s.end_time THEN v_today  -- diurno
+      WHEN v_now >= s.start_time THEN v_today       -- noturno, antes da meia-noite
+      ELSE v_today - 1                               -- noturno, depois da meia-noite
+    END INTO v_work_date
+  FROM public.shifts s
+  WHERE s.id = v_current_shift_id;
 
-  -- 7. Verificar se o trabalhador está associado a ESTE turno
-  -- Para turnos noturnos: work_date pode ser ontem ou hoje
+  -- 8. Verificar se o trabalhador está associado a ESTE turno nesta data
   SELECT EXISTS (
     SELECT 1 FROM public.operator_shifts
     WHERE operator_id = v_profile_id
       AND shift_id = v_current_shift_id
-      AND work_date IN (v_today, v_today - INTERVAL '1 day')
+      AND work_date = v_work_date
   ) INTO v_has_active_shift;
 
   IF NOT v_has_active_shift THEN
@@ -810,7 +838,7 @@ BEGIN
     );
   END IF;
 
-  -- 8. Bloqueio de concorrência + estado
+  -- 9. Bloqueio de concorrência + estado
   SELECT * INTO v_request
   FROM public.restock_requests
   WHERE id = p_request_id
@@ -825,7 +853,7 @@ BEGIN
     RETURN jsonb_build_object('success', false, 'error', 'Já aceito por outro trabalhador');
   END IF;
 
-  -- 9. Atualização atômica
+  -- 10. Atualização atômica
   UPDATE public.restock_requests
   SET status = 'accepted',
       accepted_by = v_profile_id,
