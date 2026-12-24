@@ -1,8 +1,14 @@
 # 08-MANTIMENTO.md — Modo Rolê Mantimento
 
-> **Status:** DRAFT — aguardando aprovação do owner
-> **Última atualização:** 2026-12-23
+> **Status:** ⚠️ HISTÓRICO — NÃO IMPLEMENTAR
+> **Última atualização:** 2026-12-25
 > **Brainstorm owner:** 2026-12-23
+>
+> **Documento substituído (decisão owner 2026-12-25).** Não implementar este draft:
+> - Reposição de material → `11-FALTA-MATERIAL.md`
+> - Assistência técnica + Biblioteca de Problemas → `13-ASSISTENCIA-TECNICA.md`
+>
+> Conteúdo preservado como referência histórica — não apagar.
 
 ---
 
