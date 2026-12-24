@@ -70,7 +70,7 @@
 | [05-OPERATOR-MESAS](02-experience/05-OPERATOR-MESAS.md) | Interface por mesa + defeitos | Multi-mesa, peça boa/ruim |
 | [06-SOLDADOR-APP](02-experience/06-SOLDADOR-APP.md) | App completo do soldador | Soldador, utillajes, biblioteca |
 | [07-CHEFE-DE-FABRICA-APP](02-experience/07-CHEFE-DE-FABRICA-APP.md) | App completo do chefe de fábrica | chefe de fábrica, pedidos, prioridades |
-| [08-MANTIMENTO](02-experience/08-MANTIMENTO.md) | Modo Rolê Mantimento — solicitação, aceite, resolução | Máquina parada, pedido de ajuda |
+| [08-MANTIMENTO](02-experience/08-MANTIMENTO.md) | ⚠️ HISTÓRICO — NÃO IMPLEMENTAR · substituído por 11-FALTA-MATERIAL + 13-ASSISTENCIA-TECNICA | Referência histórica |
 | [09-DETECCAO-ANOMALIA](02-experience/09-DETECCAO-ANOMALIA.md) | Detecção de parada inusual — aprendizado adaptativo | Alertas de parada, referência móvel |
 | [10-REVISAO-TECNICA-V2](02-experience/10-REVISAO-TECNICA-V2.md) | Revisão técnica sênior — estados, proteções, métricas | Validação da detecção |
 | [FLUXO-ANOMALIA](02-experience/FLUXO-ANOMALIA.md) | Fluxo confirmado SIM/NÃO + validação humana | Implementar detecção |
