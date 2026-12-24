@@ -140,27 +140,31 @@ O intervalo pode incluir:
 
 Na fase manual, medimos o **intervalo entre peças** — mas não devemos apresentá-lo como tempo puro de ciclo do robô.
 
-### 2.4 Regra dos 15 minutos — corrigida
+### 2.4 Regra de detecção — oficial (decisão owner 2026-12-24)
 
-Não eliminar a tolerância fixa — ela absorve variações normais. Mas precisa de regra única e inequívoca:
+> **Referência oficial:** `docs/02-experience/FLUXO-ANOMALIA.md`
+> **Fórmula aprovada:** `T_limite = T_máximo_válido × 3`
+
+**NÃO usar tolerância fixa de 15 minutos.** O limite é proporcional ao tempo da peça.
 
 | Etapa | Regra | Ação |
 |---|---|---|
-| **Normal** | Dentro do intervalo esperado | Sem alerta |
-| **Pré-alerta** | 15 min sem peça | Perguntar ao operador |
-| **Anomalia** | Ultrapassado o limite calculado | Notificar responsáveis |
+| **Normal** | `T_individual ≤ T_limite` | Sem alerta |
+| **Anomalia** | `T_individual > T_limite` | Notificar OWNER + CHEFE_FABRICA |
 | **Crítica** | Paragem prolongada ou motivo crítico | Escalonamento imediato |
 
-**Limiar calculado:**
+**Cálculo do limite:**
 ```
-T_anomalia = T_referência + 15 minutos
+T_máximo_válido = maior tempo de ciclo válido já registrado
+T_limite = T_máximo_válido × 3
 ```
 
-Exemplo com referência de 5 min:
-- 15 min → pré-alerta
-- 20 min → anomalia confirmada
+Exemplo com T_máximo_válido = 5 min:
+- T_limite = 5 × 3 = 15 min
+- 15 min → **não dispara** (igual, não maior)
+- 16 min → dispara anomalia
 
-**O valor de 15 min não é obrigatório para todas as peças.** Peça com processo demorado precisa de limite diferente.
+**Atualização da referência:** apenas quando surge um **novo máximo válido** (tempo superior ao anterior).
 
 ### 2.5 Aprendizagem em 3 etapas
 
