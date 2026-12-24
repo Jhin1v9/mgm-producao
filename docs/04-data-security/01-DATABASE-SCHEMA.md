@@ -67,18 +67,8 @@ CREATE POLICY "pieces_insert_collaborative" ON fabricable_pieces
     AND created_by = auth.uid()  -- autoria obrigatória
   );
 
--- UPDATE/DELETE: regra de edição NÃO faz parte da decisão E2
--- Ver documento específico de permissões de edição quando definido
--- Por ora: apenas OWNER e CHEFE_FABRICA podem editar (decisão separada)
-CREATE POLICY "pieces_update_admin_only" ON fabricable_pieces
-  FOR UPDATE TO authenticated
-  USING (
-    factory_id = auth.user_factory()
-    AND auth.user_role() IN ('CHEFE_FABRICA', 'OWNER')
-  );
-
--- DELETE: não permitido via RLS — apenas via admin no dashboard
--- (sem policy de DELETE = ninguém pode deletar via API)
+-- UPDATE e DELETE: serão definidos no módulo próprio de permissões
+-- Não fazem parte da decisão E2 (criação colaborativa)
 ```
 
 **Regras de autorização (decisão E2 — criação colaborativa):**
