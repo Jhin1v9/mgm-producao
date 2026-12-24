@@ -37,7 +37,7 @@
 |---|---|---|---|---|
 | SEC-01 | Operador da fábrica A tenta ler peça da fábrica B | Dois usuários, fábricas diferentes | RLS bloqueia, retorna 0 linhas | P0 |
 | SEC-02 | Operador tenta registrar produção em nome de outro operador | Dois usuários ativos | RLS bloqueia (`auth.uid() = operator_id`) | P0 |
-| SEC-03 | `system_user` tenta fazer login | Role `NOLOGIN` | Falha com "role cannot login" | P0 |
+| SEC-03 | `service_role` key no client | Credencial privilegiada | `grep -r SERVICE_ROLE apps/` retorna vazio; Edge Functions validam identidade antes de operar | P0 |
 | SEC-04 | Usuário comum tenta executar `update_piece_counter()` diretamente | Sem privilégio de sistema | `SECURITY DEFINER` só funciona via trigger; chamada direta falha ou é ignorada | P1 |
 | SEC-05 | Operador tenta INSERT direto em `piece_counters` | RLS bloqueia | `WITH CHECK (false)` retorna erro | P0 |
 | SEC-06 | Operador tenta UPDATE direto em `piece_counters` | RLS bloqueia | `USING (false)` retorna erro | P0 |
