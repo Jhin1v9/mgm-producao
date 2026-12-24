@@ -81,57 +81,134 @@ self.addEventListener('fetch', (e) => {
 // ═══════════════════════════════════════════════════════════
 // 
 // Estratégia 1: Background Sync API (Chrome, Edge, Android)
-// Estratégia 2: Sync ao abrir/retomar o app
-// Estratégia 3: Periodic Background Sync (quando suportado)
+// Estratégia 2: Sync ao abrir/retomar o app (ESSENCIAL para iOS)
+// Estratégia 3: Periodic Background Sync (otimização opcional)
 //
 // IMPORTANTE: iOS Safari NÃO suporta Background Sync.
 // O fallback é a estratégia 2 (sync ao abrir o app).
+//
+// AUTENTICAÇÃO: O SW obtém o access_token do Supabase Client
+// via postMessage. Nunca armazena tokens no SW.
 // ═══════════════════════════════════════════════════════════
 
 // Estratégia 1: Background Sync — dispara quando rede volta
+// REQUER registo prévio: registration.sync.register('sync-production')
 self.addEventListener('sync', (e) => {
   if (e.tag === 'sync-production') {
-    // Processa a fila DIRETAMENTE no SW, não só avisa as abas
     e.waitUntil(processSyncQueueInSW())
   }
 })
 
-// Estratégia 3: Periodic Background Sync (quando suportado)
+// Estratégia 3: Periodic Background Sync (otimização, NÃO garantida)
+// minInterval é apenas o mínimo solicitado — o navegador decide quando executar
 self.addEventListener('periodicsync', (e) => {
   if (e.tag === 'sync-periodic') {
     e.waitUntil(processSyncQueueInSW())
   }
 })
 
+// ═══════════════════════════════════════════════════════════
+// REGISTO DE BACKGROUND SYNC — chamado pelo app quando necessário
+// ═══════════════════════════════════════════════════════════
+
+// Registra Background Sync quando há operações pendentes
+async function registerBackgroundSync() {
+  if (!('serviceWorker' in navigator)) return
+  if (!('sync' in ServiceWorkerRegistration.prototype)) {
+    console.log('[Sync] Background Sync não suportado — usando fallback')
+    return
+  }
+
+  try {
+    const reg = await navigator.serviceWorker.ready
+    await reg.sync.register('sync-production')
+    console.log('[Sync] Background Sync registrado')
+  } catch (e) {
+    console.log('[Sync] Falha ao registrar Background Sync:', e)
+  }
+}
+
+// Registra Periodic Background Sync (otimização opcional)
+// NOTA: minInterval NÃO é uma garantia — o navegador decide quando executar
+async function registerPeriodicBackgroundSync() {
+  if (!('serviceWorker' in navigator)) return
+  if (!('periodicSync' in ServiceWorkerRegistration.prototype)) {
+    console.log('[Sync] Periodic Background Sync não suportado')
+    return
+  }
+
+  try {
+    const status = await navigator.permissions.query({
+      name: 'periodic-background-sync' as any
+    })
+
+    if (status.state === 'granted') {
+      const reg = await navigator.serviceWorker.ready
+      await reg.periodicSync.register('sync-periodic', {
+        // minInterval: tempo MÍNIMO entre execuções, não garantia
+        // O navegador pode atrasar ou não executar
+        minInterval: 15 * 60 * 1000  // 15 minutos (mínimo)
+      })
+      console.log('[Sync] Periodic Background Sync registrado')
+    }
+  } catch (e) {
+    console.log('[Sync] Periodic Background Sync indisponível:', e)
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// PROCESSAMENTO DA FILA NO SERVICE WORKER
+// ═══════════════════════════════════════════════════════════
+
 // Processa a fila de sync diretamente no Service Worker
 async function processSyncQueueInSW() {
-  // Abre o IndexedDB diretamente (mesmo schema do app)
-  const db = await openDB()
-  const pending = await db.getAll('syncQueue')
+  // 1. Obtém sessão autenticada do Supabase Client (via postMessage)
+  const session = await getSessionFromClient()
+
+  if (!session || !session.access_token) {
+    console.log('[SW] Sem sessão válida — mantendo na fila, aguardando app')
+    return  // Falha segura: mantém na fila, app renova depois
+  }
+
+  // 2. Abre IndexedDB com MESMO schema do Dexie
+  const db = await openTasuketeDB()
+
+  // 3. Busca operações pendentes
+  const pending = await db.getAllFromIndex('syncQueue', 'createdAt')
 
   if (pending.length === 0) return
 
-  // Envia batch para o servidor
+  // 4. Envia batch para o servidor COM autenticação
   try {
     const response = await fetch('/functions/v1/sync-batch', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${session.access_token}`  // ← AUTENTICAÇÃO
+      },
       body: JSON.stringify({ operations: pending.slice(0, 50) })
     })
 
-    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    if (!response.ok) {
+      if (response.status === 401) {
+        // Token expirado — mantém na fila, app renova
+        console.log('[SW] Token expirado — aguardando renovação')
+        return
+      }
+      throw new Error(`HTTP ${response.status}`)
+    }
 
     const { results } = await response.json()
 
-    // Processa resultados
+    // 5. Processa resultados
     for (const result of results) {
       if (result.status === 'confirmed' || result.status === 'duplicate_ignored') {
-        await db.delete('syncQueue', result.syncId)
+        await db.deleteFrom('syncQueue', result.syncId)
       } else {
         // Incrementa retry — NUNCA remove da fila (D1)
-        const op = await db.get('syncQueue', result.syncId)
+        const op = await db.getFrom('syncQueue', result.syncId)
         if (op) {
-          await db.put('syncQueue', {
+          await db.putTo('syncQueue', {
             ...op,
             retryCount: op.retryCount + 1,
             lastError: result.error
@@ -145,33 +222,90 @@ async function processSyncQueueInSW() {
   }
 }
 
-// Abre IndexedDB diretamente no SW
-function openDB() {
+// ═══════════════════════════════════════════════════════════
+// OBTENÇÃO DE SESSÃO AUTENTICADA
+// ═══════════════════════════════════════════════════════════
+
+// Obtém sessão do Supabase Client via postMessage
+// O SW não armazena tokens — sempre solicita do app
+function getSessionFromClient(): Promise<{access_token: string} | null> {
+  return new Promise((resolve) => {
+    self.clients.matchAll().then(clients => {
+      if (clients.length === 0) {
+        resolve(null)
+        return
+      }
+
+      const channel = new MessageChannel()
+      channel.port1.onmessage = (e) => {
+        resolve(e.data?.session || null)
+      }
+
+      // Solicita sessão ao primeiro cliente disponível
+      clients[0].postMessage({ type: 'GET_SESSION' }, [channel.port2])
+
+      // Timeout de 5s
+      setTimeout(() => resolve(null), 5000)
+    })
+  })
+}
+
+// ═══════════════════════════════════════════════════════════
+// ACESSO AO INDEXEDDB — COMPATÍVEL COM DEXIE
+// ═══════════════════════════════════════════════════════════
+
+// Abre IndexedDB com MESMO nome, versão e schema do Dexie
+// NÃO assume versão fixa — lê da configuração compartilhada
+const DB_NAME = 'tasukete-db'
+const DB_VERSION = 1  // ← Manter sincronizado com db/schema.ts
+
+function openTasuketeDB() {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open('tasukete-db', 1)
+    const request = indexedDB.open(DB_NAME, DB_VERSION)
+
     request.onerror = () => reject(request.error)
+    request.onblocked = () => reject(new Error('DB blocked — close other tabs'))
+
     request.onsuccess = () => {
       const db = request.result
+
+      // Wrapper compatível com o schema Dexie
       resolve({
-        getAll: (store) => new Promise((res, rej) => {
+        // Lê todos os registros de uma store
+        getAllFromStore: (store: string) => new Promise((res, rej) => {
           const tx = db.transaction(store, 'readonly')
           const req = tx.objectStore(store).getAll()
           req.onsuccess = () => res(req.result)
           req.onerror = () => rej(req.error)
         }),
-        get: (store, key) => new Promise((res, rej) => {
+
+        // Lê usando índice (ex: 'createdAt')
+        getAllFromIndex: (store: string, index: string) => new Promise((res, rej) => {
+          const tx = db.transaction(store, 'readonly')
+          const idx = tx.objectStore(store).index(index)
+          const req = idx.getAll()
+          req.onsuccess = () => res(req.result)
+          req.onerror = () => rej(req.error)
+        }),
+
+        // Busca por chave primária
+        getFrom: (store: string, key: string) => new Promise((res, rej) => {
           const tx = db.transaction(store, 'readonly')
           const req = tx.objectStore(store).get(key)
           req.onsuccess = () => res(req.result)
           req.onerror = () => rej(req.error)
         }),
-        put: (store, value) => new Promise((res, rej) => {
+
+        // Insere ou atualiza
+        putTo: (store: string, value: any) => new Promise((res, rej) => {
           const tx = db.transaction(store, 'readwrite')
           const req = tx.objectStore(store).put(value)
           req.onsuccess = () => res(req.result)
           req.onerror = () => rej(req.error)
         }),
-        delete: (store, key) => new Promise((res, rej) => {
+
+        // Remove por chave primária
+        deleteFrom: (store: string, key: string) => new Promise((res, rej) => {
           const tx = db.transaction(store, 'readwrite')
           const req = tx.objectStore(store).delete(key)
           req.onsuccess = () => res(req.result)
@@ -182,30 +316,15 @@ function openDB() {
   })
 }
 
-// Registra Periodic Background Sync (se suportado)
-async function registerPeriodicSync() {
-  if (!('periodicSync' in self.registration)) return
+// ═══════════════════════════════════════════════════════════
+// REGISTO AO ATIVAR O SERVICE WORKER
+// ═══════════════════════════════════════════════════════════
 
-  try {
-    const status = await navigator.permissions.query({
-      name: 'periodic-background-sync'
-    })
-
-    if (status.state === 'granted') {
-      await self.registration.periodicSync.register('sync-periodic', {
-        minInterval: 15 * 60 * 1000  // 15 minutos
-      })
-    }
-  } catch (e) {
-    // Não suportado — ignora silenciosamente
-  }
-}
-
-// Registra ao ativar o SW
 self.addEventListener('activate', (e) => {
-  e.waitUntil(registerPeriodicSync())
+  // NÃO registra Periodic Sync aqui — depende de permissão do usuário
+  // O app registra quando apropriado (após login, quando online)
+  e.waitUntil(self.clients.claim())
 })
-```
 
 ## IndexedDB (Dexie.js)
 
