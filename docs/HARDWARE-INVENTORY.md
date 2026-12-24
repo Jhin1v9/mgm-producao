@@ -12,8 +12,8 @@
 |---|---|---|---|
 | 1 | KIMI_BB89AE06 | Robô 3 — braço FANUC R-1000iA/80F com tocha MIG/MAG | 2026-12-22 |
 | 2 | KIMI_75356BC9 | Controlador Robô 3 — FANUC SYSTEM R-30iB, etiqueta R-1000iA | 2026-12-22 |
-| 3 | KIMI_8C350E64 | Controlador Robô 1 — etiqueta ARC Mate 120iC, R-30iB visível | 2026-12-22 |
-| 4 | KIMI_DC64B3E1 | Braço Robô 1 — etiqueta "FANUC Robot M-20iA 20M" | 2026-12-22 |
+| 3 | KIMI_8C350E64 | Controlador Robô 2 — etiqueta ARC Mate 120iC, R-30iB visível | 2026-12-22 |
+| 4 | KIMI_DC64B3E1 | Braço Robô 2 — etiqueta "FANUC Robot M-20iA 20M" | 2026-12-22 |
 | 5 | KIMI_A6EF79BA | Teach Pendant R-J3iB — Robô 1 rodando programa IND_K_M2, LEDs WELD ENBL + ARC ESTAB | 2026-12-22 |
 | 6 | KIMI_F994F19A | R-J3iB — Menu SYSTEM, Clock Display | 2026-12-22 |
 | 7 | KIMI_52FC35FD | R-J3iB — Version ID página 1/11 (software, servo, boot) | 2026-12-22 |
@@ -39,15 +39,27 @@
 
 ## 1. Inventário físico identificado
 
+### 1.0 Resumo de status (atualizado 2026-12-24)
+
+| Categoria | Itens |
+|---|---|
+| ✅ **Confirmado** (evidência fotográfica + owner) | Robô 1 (R-2000iA/165F + R-J3iB), Robô 2 (M-20iA/20M + R-30iB), fonte Fronius TPS 4000 + VR 7000 CMT (visual), tocha MIG/MAG, RCU 5000i |
+| ⏳ **Em instalação** | Robô 3 (R-1000iA/80F + R-30iB) — identificado, aguardando instalação completa |
+| ⏳ **Pendente de validação** | Software do Robô 3, variante/firmware Fronius, tipo de gás dos cilindros, interfaces de rede (TCP/IP, FTP, Socket Messaging, EtherNet/IP, PC Interface/SNPX), I/O de sinais de ciclo |
+| ❌ **Sem evidência** | 4º robô (se existir) — quantidade **pendente de confirmação do owner**, não assumida |
+
 ### 1.1 Robôs FANUC — configuração confirmada pelo owner (2026-12-22)
 
 | Robô | Posição | Modelo | Controlador | Aplicação | Software | Status |
 |---|---|---|---|---|---|---|
 | **Robô 1** | **Mesa 1/2 (fixas)** | R-2000iA/165F | **R-J3iB** | **Solda** ✅ | **ArcTool** | ✅✅✅ Completo |
 | **Robô 2** | **Mesa 3/4 (giratórias)** | **M-20iA/20M** | **R-30iB** | **Solda** ✅ | **ArcTool** | ✅✅✅ Completo |
-| **Robô 3** | **Em instalação** | **R-1000iA/80F** | **R-30iB** | **Solda** ✅ | [Pendente] | ✅✅✅ Completo |
+| **Robô 3** | **Em instalação** | **R-1000iA/80F** | **R-30iB** | **Solda** ✅ | [Pendente] | ✅ Identificado · ⏳ Em instalação |
 
-**Total: 3 robôs confirmados.** Todos os controladores identificados.
+**Total: 3 robôs identificados com evidência.** Robô 1 e Robô 2 com identificação
+completa (operacionais); Robô 3 identificado, **em instalação**. **Não há evidência de
+um 4º robô** — se existir, a quantidade fica explicitamente **pendente de confirmação
+pelo owner**. Nenhum 4º robô foi assumido nesta revisão.
 
 ### 1.1.1 Robô 1 — R-2000iA/165F (✅✅✅ COMPLETO 2026-12-22)
 
@@ -182,7 +194,7 @@
 
 ## 2. Validações pendentes por equipamento
 
-### 2.1 FANUC R-30iB (Robô 1 — M-20iA/20M, CONFIRMADO)
+### 2.1 FANUC R-30iB (Robô 2 — M-20iA/20M, CONFIRMADO)
 
 | Validação | Método | Prioridade |
 |---|---|---|
@@ -212,7 +224,7 @@
 | PC Interface / SNPX? | Verificar opções de comunicação | 🟡 Média |
 | Sinais de ciclo disponíveis | Mapear I/O do sistema | 🔴 Alta |
 
-### 2.3 FANUC R-J3iB (Robô 2 — R-2000iA/165F)
+### 2.3 FANUC R-J3iB (Robô 1 — R-2000iA/165F)
 
 | Validação | Método | Prioridade |
 |---|---|---|
@@ -243,18 +255,18 @@
 
 | # | Item | Responsável | Status |
 |---|---|---|---|
-| 1 | ✅ Confirmar quantidade de robôs | Owner | ✅ **3 robôs confirmados** |
+| 1 | ✅ Confirmar quantidade de robôs | Owner | ✅ **3 robôs identificados; 4º (se existir) sem evidência — pendente de confirmação** |
 | 1a | ✅ Identificar modelo do Robô 3 | Owner | ✅ **R-1000iA/80F + R-30iB** |
-| 1b | ✅ Identificar controlador do Robô 1 | Owner | ✅ **R-30iB confirmado** |
-| 1c | ✅ Confirmar modelo real do Robô 1 | Owner | ✅ **M-20iA/20M confirmado** |
+| 1b | ✅ Identificar controlador do Robô 2 | Owner | ✅ **R-30iB confirmado** |
+| 1c | ✅ Confirmar modelo real do Robô 2 | Owner | ✅ **M-20iA/20M confirmado** |
 | 1d | ✅ Confirmar aplicação do Robô 2 | Owner | ✅ **Solda confirmada (ArcTool)** |
 | 1e | ✅ Version ID Robô 2 (M-20iA/20M) | Owner | ✅ **ArcTool V8.23P/A3** |
-| 2 | Fotografar etiquetas de todos os controladores | Owner | ✅ (2 de 3 completos, Robô 2 pendente) |
+| 2 | Fotografar etiquetas de todos os controladores | Owner | ✅ (2 de 3 completos, Robô 1 pendente) |
 | 3 | Fotografar etiquetas das fontes Fronius | Owner | ⏳ |
 | 4 | Ler etiquetas dos cilindros de gás | Owner | ⏳ |
-| 5 | Verificar opções de comunicação no R-30iB (Robô 1) | Técnico/Owner | ⏳ |
+| 5 | Verificar opções de comunicação no R-30iB (Robô 2) | Técnico/Owner | ⏳ |
 | 6 | Verificar opções de comunicação no R-30iB (Robô 3) | Técnico/Owner | ⏳ |
-| 7 | Verificar opções de comunicação no R-J3iB (Robô 2) | Técnico/Owner | ⏳ |
+| 7 | Verificar opções de comunicação no R-J3iB (Robô 1) | Técnico/Owner | ⏳ |
 | 8 | Confirmar variantes e firmwares Fronius | Técnico/Owner | ⏳ |
 | 9 | Mapear I/O disponível para sinais de ciclo | Técnico | ⏳ |
 | 10 | Testar conectividade TCP/IP com robôs | Dev | ⏳ |
