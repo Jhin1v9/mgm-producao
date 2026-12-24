@@ -373,40 +373,40 @@ A mesma regra de seleção de fábrica é usada no **login** e no **Custom Acces
 ```sql
 -- Função: retorna a fábrica ativa do profile
 -- Usada tanto no login quanto no hook
-CREATE OR REPLACE FUNCTION get_active_factory(p_profile_id UUID)
+-- Proprietário: app_runtime (role dedicada de runtime, NÃO postgres)
+-- app_runtime: privilégios mínimos — USAGE em public + SELECT em factory_memberships
+-- Não é superuser, não tem BYPASSRLS, não tem LOGIN
+CREATE OR REPLACE FUNCTION public.get_active_factory(p_profile_id UUID)
 RETURNS UUID
 LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
-SET search_path = pg_catalog, public
+SET search_path = ''
 AS $$
 DECLARE
   v_factory_id UUID;
   v_membership_count INT;
 BEGIN
-  -- Conta memberships
   SELECT COUNT(*) INTO v_membership_count
-  FROM factory_memberships
+  FROM public.factory_memberships
   WHERE profile_id = p_profile_id;
 
-  -- Sem membership = erro
   IF v_membership_count = 0 THEN
     RETURN NULL;
   END IF;
 
-  -- Uma só = usa ela
   IF v_membership_count = 1 THEN
     SELECT factory_id INTO v_factory_id
-    FROM factory_memberships
+    FROM public.factory_memberships
     WHERE profile_id = p_profile_id;
     RETURN v_factory_id;
   END IF;
 
-  -- Várias: default primeiro, depois mais antiga, desempate por factory_id
+  -- NULLS LAST: memberships sem is_default nunca ganham de is_default = true
   SELECT factory_id INTO v_factory_id
-  FROM factory_memberships
+  FROM public.factory_memberships
   WHERE profile_id = p_profile_id
-  ORDER BY is_default DESC, joined_at ASC, factory_id ASC
+  ORDER BY is_default DESC NULLS LAST, joined_at ASC, factory_id ASC
   LIMIT 1;
 
   RETURN v_factory_id;
@@ -687,20 +687,54 @@ async function provisionOperator(profileId: string, matricula: string) {
 
 ## Segurança de `get_active_factory()`
 
-A função é `SECURITY DEFINER` — executa com privilégios do proprietário, não do chamador.
+A função é `SECURITY DEFINER` — executa com privilégios do proprietário (`app_runtime`), não do chamador.
 
-### Por que SECURITY DEFINER?
+### Por que SECURITY DEFINER (e não INVOKER)?
 
-O Custom Access Token Hook (executado pelo Supabase Auth) precisa ler `factory_memberships` sem depender do RLS do usuário final. O RLS do usuário pode não ter acesso às memberships de outros perfis, mas o hook precisa ler a do usuário atual.
+| Contexto | Quem chama | RLS do usuário aplica? |
+|---|---|---|
+| **Hook** (Custom Access Token) | `supabase_auth_admin` | ❌ Não — o Auth não é um usuário com RLS |
+| **Login** (Edge Function) | `service_role` | ❌ Não — service_role bypassa RLS |
 
-### Proteções aplicadas
+**Conclusão:** Em ambos os casos, o chamador já tem privilégios de leitura. `SECURITY INVOKER` funcionaria igual. Usamos `SECURITY DEFINER` com owner `app_runtime` para defesa em profundidade: se um futuro caller com menos privilégios chamar a função, ela ainda funciona.
 
-| Proteção | Como |
+### app_runtime — role de privilégios mínimos
+
+| Propriedade | Valor | Como verificar |
+|---|---|---|
+| LOGIN | ❌ Não | `SELECT rolcanlogin FROM pg_roles WHERE rolname = 'app_runtime'` → `false` |
+| SUPERUSER | ❌ Não | `SELECT rolsuper FROM pg_roles WHERE rolname = 'app_runtime'` → `false` |
+| BYPASSRLS | ❌ Não | `SELECT rolbypassrls FROM pg_roles WHERE rolname = 'app_runtime'` → `false` |
+| USAGE em `public` | ✅ Sim | `GRANT USAGE ON SCHEMA public TO app_runtime` |
+| SELECT em `factory_memberships` | ✅ Sim | `GRANT SELECT ON public.factory_memberships TO app_runtime` |
+
+### RLS e app_runtime
+
+`app_runtime` **não** tem BYPASSRLS. Para que `get_active_factory()` funcione com `SECURITY DEFINER` e RLS ativo, a política RLS em `factory_memberships` precisa permitir leitura para `app_runtime`:
+
+```sql
+-- Política mínima: app_runtime lê todas as memberships
+-- (a função só retorna a fábrica do profile solicitado — não expõe dados de outros)
+CREATE POLICY "app_runtime_read_memberships"
+  ON public.factory_memberships
+  FOR SELECT
+  TO app_runtime
+  USING (true);
+```
+
+> **Nota:** Sem esta política, a função falha silenciosamente com RLS ativo — `SECURITY DEFINER` executa como `app_runtime`, e se o RLS bloquear `app_runtime`, o `SELECT` retorna zero linhas. A função precisa da política explícita.
+
+### Proteções aplicadas (B12-fix)
+
+| Proteção | Implementação |
 |---|---|
-| `search_path` fixo | `pg_catalog, public` — sem hijacking de schema |
-| Referências qualificadas | `public.factory_memberships` |
+| `search_path = ''` (vazio) | Impede hijacking de schema — todas as referências são qualificadas |
+| Referências qualificadas | `public.factory_memberships` (nunca sem schema) |
+| Owner de privilégios mínimos | `app_runtime` — sem LOGIN, sem SUPERUSER, sem BYPASSRLS |
+| Política RLS dedicada | `app_runtime_read_memberships` — leitura mínima necessária |
 | `REVOKE` de roles públicas | `PUBLIC`, `anon`, `authenticated` não executam |
 | `GRANT` só pra quem precisa | `service_role` (Edge Functions) e `supabase_auth_admin` (hook) |
+| `GRANT USAGE ON SCHEMA` | `supabase_auth_admin` precisa acessar o schema `public` para resolver a função |
 | Sem acesso direto via RPC | Client não pode chamar — só backend |
 
 ### Quem pode executar
@@ -709,20 +743,84 @@ O Custom Access Token Hook (executado pelo Supabase Auth) precisa ler `factory_m
 |---|---|---|
 | Client (anon/authenticated) | ❌ | REVOKE aplicado |
 | Edge Function (service_role) | ✅ | GRANT explícito |
-| Supabase Auth (hook) | ✅ | GRANT explícito |
+| Supabase Auth (hook) | ✅ | GRANT explícito + USAGE ON SCHEMA |
 | Usuário malicioso via RPC | ❌ | Sem privilégio |
-
-### Por que não usar SECURITY INVOKER?
-
-| | SECURITY INVOKER | SECURITY DEFINER |
-|---|---|---|
-| Executa como | Usuário chamador | Proprietário da função |
-| RLS aplica? | Sim | Não |
-| Hook funciona? | ❌ RLS pode bloquear | ✅ Sempre funciona |
-| Risco | Menor | Maior (mitigado com REVOKE) |
-
-O hook precisa ler dados independente do RLS do usuário, então `SECURITY DEFINER` é necessário. O risco é mitigado com `REVOKE` de todas as roles públicas.
 
 ---
 
-*Documento validado com documentação oficial Supabase (2026-12-24).*
+## Testes de segurança da função (SEC-FUNC)
+
+### Verificação de EXECUTE por role
+
+```sql
+SELECT
+  rolname,
+  has_function_privilege(rolname, 'public.get_active_factory(uuid)', 'EXECUTE') AS can_execute
+FROM pg_roles
+WHERE rolname IN ('anon', 'authenticated', 'service_role', 'supabase_auth_admin');
+```
+
+| Role | EXECUTE esperado |
+|---|---|
+| PUBLIC | ❌ Não |
+| anon | ❌ Não |
+| authenticated | ❌ Não |
+| service_role | ✅ Sim |
+| supabase_auth_admin | ✅ Sim |
+
+### Verificação de proprietário e search_path
+
+```sql
+SELECT
+  proname,
+  proowner::regrole AS owner,
+  proconfig AS config
+FROM pg_proc
+WHERE proname = 'get_active_factory';
+```
+
+| Campo | Esperado |
+|---|---|
+| `owner` | `app_runtime` |
+| `config` | contém `search_path=` |
+
+### Tabela completa de testes
+
+| ID | Teste | Como verificar | Resultado esperado |
+|---|---|---|---|
+| SEC-FUNC-01 | `search_path = ''` aplicado | `SELECT proconfig FROM pg_proc WHERE proname = 'get_active_factory'` | Config contém `search_path=` |
+| SEC-FUNC-02 | Referências qualificadas | Inspecionar código da função | Todas as tabelas com prefixo `public.` |
+| SEC-FUNC-03 | REVOKE de anon | `has_function_privilege('anon', 'public.get_active_factory(uuid)', 'EXECUTE')` | `false` |
+| SEC-FUNC-04 | REVOKE de authenticated | `has_function_privilege('authenticated', ...)` | `false` |
+| SEC-FUNC-05 | GRANT para service_role | `has_function_privilege('service_role', ...)` | `true` |
+| SEC-FUNC-06 | GRANT para supabase_auth_admin | `has_function_privilege('supabase_auth_admin', ...)` | `true` |
+| SEC-FUNC-07 | Owner é app_runtime | `SELECT proowner::regrole FROM pg_proc WHERE proname = 'get_active_factory'` | Retorna `app_runtime` |
+| SEC-FUNC-08 | app_runtime sem LOGIN | `SELECT rolcanlogin FROM pg_roles WHERE rolname = 'app_runtime'` | `false` |
+| SEC-FUNC-09 | app_runtime sem SUPERUSER | `SELECT rolsuper FROM pg_roles WHERE rolname = 'app_runtime'` | `false` |
+| SEC-FUNC-10 | app_runtime sem BYPASSRLS | `SELECT rolbypassrls FROM pg_roles WHERE rolname = 'app_runtime'` | `false` |
+| SEC-FUNC-11 | Política RLS para app_runtime | `SELECT * FROM pg_policies WHERE tablename = 'factory_memberships' AND roles @> '{app_runtime}'` | Policy `app_runtime_read_memberships` existe |
+
+---
+
+## Multi-factory — correção NULLS LAST (B12-fix)
+
+> **Problema identificado:** No PostgreSQL, `ORDER BY coluna DESC` coloca valores `NULL` **primeiro** por padrão. Se `is_default` aceitar `NULL`, uma membership sem valor definido seria selecionada antes da fábrica default.
+
+**Correção aplicada:** `ORDER BY is_default DESC NULLS LAST` — memberships com `is_default = NULL` nunca ganham de `is_default = true`.
+
+**Recomendação adicional:** Definir `is_default` como `NOT NULL DEFAULT false` na tabela `factory_memberships` para eliminar `NULL` na origem:
+
+```sql
+ALTER TABLE public.factory_memberships
+  ALTER COLUMN is_default SET NOT NULL,
+  ALTER COLUMN is_default SET DEFAULT false;
+
+-- Atualizar registros existentes com NULL para false
+UPDATE public.factory_memberships
+  SET is_default = false
+  WHERE is_default IS NULL;
+```
+
+---
+
+*Documento validado com documentação oficial Supabase (2026-12-24). Correções B12-fix aplicadas: NULLS LAST, app_runtime + RLS policy, has_function_privilege nos testes.*
