@@ -1,14 +1,26 @@
-# 05-FANUC-INTEGRATION.md — Integração FANUC (Fase 2 — DREAM MODE)
+# 05-FANUC-INTEGRATION.md — Integração FANUC (FUTURO — FORA DO MVP)
 
-> **Status:** DREAM — ideias do owner para fase 2/3
-> **Última atualização:** 2026-12-21
+> **Status:** ⛔ FUTURO — FORA DO MVP (marcado em 2026-12-24, item F3 do CORRECOES-PRE-SWARM)
+> **Última atualização:** 2026-12-24
 > **Fonte:** Brainstorm owner via ChatGPT 2026-12-21
+>
+> Este documento **não** é requisito do MVP e **não** cria dependência de hardware FANUC
+> na primeira implementação (alinhado com `docs/03-architecture/00-PROPOSTA-IMPLEMENTACAO.md`,
+> item F2). Todo o conteúdo abaixo — funcionalidades, arquitetura, schema e custos — é
+> **especificação preservada para fase futura**: requisitos e hipóteses permanecem como
+> estavam, pendentes de **validação em hardware real** antes de qualquer implementação.
+> Nada aqui foi implementado, testado ou confirmado em ambiente de produção.
 
 ---
 
 ## Visão geral
 
 Integração **direta com os robôs FANUC** pra monitoramento em tempo real, logs de erros e visualização virtual do chão de fábrica.
+
+> **No MVP (v1):** a captura de produção é **manual ou semiautomática** — sem leitura
+> direta dos controladores FANUC. O gateway, o polling FOCAS e as tabelas descritas
+> abaixo entram numa fase posterior, após validação do hardware real. A arquitetura
+> proposta aqui serve como especificação de referência, não como plano executável do v1.
 
 ---
 
@@ -336,12 +348,12 @@ CREATE INDEX idx_robot_errors_robot ON robot_errors(robot_id, created_at DESC);
 
 | Item | Custo | Notas |
 |---|---|---|
-| FOCAS (licença FANUC) | €€€ | Necessário pra acesso Ethernet |
-| PC gateway | € | Qualquer PC velho serve |
+| FOCAS (licença FANUC) | €€€ | Hipótese: necessário pra acesso Ethernet — **não confirmado**, requer validação no modelo/controlador real |
+| PC gateway | € | Hipótese: PC básico deve servir — requisitos exatos pendentes de validação |
 | Desenvolvimento | €€€ | Complexidade alta |
 
 **Alternativa sem FOCAS:** botão físico USB (fase 1.5) — operário aperta quando inicia/para, sistema calcula.
 
 ---
 
-*Documentado de brainstorm do owner — implementar na fase 2/3 quando estabilizado o core.*
+*Documentado de brainstorm do owner — implementar numa fase futura (pós-MVP), quando o core estiver estabilizado e o hardware FANUC tiver sido validado em ambiente real. Conteúdo preservado como especificação de referência; nada implementado ou testado até aqui.*
