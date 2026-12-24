@@ -154,13 +154,16 @@ CREATE TABLE user_factories (
 ## 3. operators
 
 ```sql
+-- ⚠️ HISTÓRICO: modelo antigo. O modelo atual usa profiles + profile_pins.
+-- Ver migração 20231223140000_roles.sql e 02-AUTHENTICATION-SECURITY.md
+-- pin_hash foi movido para profile_pins (tabela separada, sem acesso via RLS)
 CREATE TABLE operators (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   profile_id UUID REFERENCES profiles(id) ON DELETE SET NULL,
   matricula TEXT NOT NULL UNIQUE,     -- '0801' (4 dígitos)
-  pin_hash TEXT NOT NULL,             -- bcrypt hash, nunca plaintext
-  pin_attempts INT NOT NULL DEFAULT 0,
-  pin_locked_until TIMESTAMPTZ,
+  -- pin_hash REMOVIDO — usar profile_pins (ver 02-AUTHENTICATION-SECURITY.md)
+  -- pin_attempts REMOVIDO — usar profile_pins.failed_attempts
+  -- pin_locked_until REMOVIDO — usar profile_pins.locked_until
   factory_id UUID NOT NULL REFERENCES factories(id),
   is_active BOOLEAN NOT NULL DEFAULT true,
   hired_at DATE,
