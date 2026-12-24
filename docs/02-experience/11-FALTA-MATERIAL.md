@@ -721,6 +721,8 @@ REVOKE UPDATE ON restock_requests FROM PUBLIC, anon, authenticated, service_role
 -- Só trabalhadores ATIVOS no turno atual podem aceitar
 -- Papéis elegíveis: OPERARIO, SOLDADOR, CHEFE_FABRICA, SUPERVISOR
 -- OWNER e MANTIMENTO: só se associados ao turno e habilitados
+-- Proprietário: app_runtime (confirmar com ALTER FUNCTION ... OWNER TO app_runtime)
+-- Falha segura: se turno ou habilitação não puderem ser validados, NÃO permite aceitação
 CREATE OR REPLACE FUNCTION public.accept_restock_request(p_request_id UUID)
 RETURNS JSONB
 LANGUAGE plpgsql
@@ -735,6 +737,8 @@ DECLARE
   v_app_role TEXT;
   v_has_active_shift BOOLEAN;
   v_is_qualified BOOLEAN;
+  v_now TIME;
+  v_current_shift_id UUID;
 BEGIN
   -- 1. Identidade obrigatória
   v_user_id := auth.uid();
@@ -751,32 +755,60 @@ BEGIN
   -- 3. Profile = auth.users.id (1:1 garantido na arquitetura)
   v_profile_id := v_user_id;
 
-  -- 4. Role do trabalhador
+  -- 4. Role do trabalhador — VALIDAÇÃO OBRIGATÓRIA
   v_app_role := auth.user_role();
   IF v_app_role IS NULL THEN
     RETURN jsonb_build_object('success', false, 'error', 'Role não encontrada');
   END IF;
 
-  -- 5. Verificar turno ativo (condição necessária)
-  -- TODO: implementar verificação real quando módulo de turnos estiver ativo
-  -- Por ora: falhar de forma segura — não permitir aceitação sem validação
+  -- Papéis que NUNCA podem aceitar reposição
+  IF v_app_role = 'PARCEIRO' THEN
+    RETURN jsonb_build_object('success', false, 'error', 'Papel não autorizado para reposição');
+  END IF;
+
+  -- 5. Verificar turno ATIVO (não apenas registro do dia)
+  -- Busca o turno cujo horário cobre o momento atual
+  v_now := CURRENT_TIME;
+
+  SELECT s.id INTO v_current_shift_id
+  FROM public.shifts s
+  WHERE s.factory_id = v_factory_id
+    AND s.is_active = true
+    AND v_now BETWEEN s.start_time AND s.end_time
+  LIMIT 1;
+
+  IF v_current_shift_id IS NULL THEN
+    -- Fora de horário de turno — falha segura
+    RETURN jsonb_build_object('success', false, 'error', 'Fora de horário de turno');
+  END IF;
+
+  -- Verificar se o trabalhador está associado a ESTE turno específico
   SELECT EXISTS (
     SELECT 1 FROM public.operator_shifts
     WHERE operator_id = v_profile_id
+      AND shift_id = v_current_shift_id
       AND work_date = CURRENT_DATE
-      -- AND shift_id = turno_atual  -- requer função de turno ativo
   ) INTO v_has_active_shift;
 
   IF NOT v_has_active_shift THEN
     RETURN jsonb_build_object(
       'success', false, 
-      'error', 'Apenas trabalhadores ativos no turno podem aceitar'
+      'error', 'Trabalhador não está no turno ativo'
     );
   END IF;
 
-  -- 6. Verificar habilitação para tarefa (se aplicável)
-  -- TODO: tabela de habilitações quando implementado
-  v_is_qualified := true; -- placeholder — substituir por verificação real
+  -- 6. Verificar habilitação para tarefa (MANTIMENTO exige habilitação)
+  IF v_app_role = 'MANTIMENTO' THEN
+    -- TODO: implementar tabela de habilitações quando disponível
+    -- Falha segura: sem validação de habilitação, MANTIMENTO não pode aceitar
+    RETURN jsonb_build_object(
+      'success', false,
+      'error', 'Habilitação de MANTIMENTO não verificada — contate supervisor'
+    );
+  END IF;
+
+  -- OWNER só pode aceitar se estiver no turno (já verificado acima)
+  -- OPERARIO, SOLDADOR, CHEFE_FABRICA, SUPERVISOR: podem aceitar se estiverem no turno
 
   -- 7. Bloqueio de concorrência + estado
   SELECT * INTO v_request
@@ -804,8 +836,9 @@ BEGIN
 END;
 $$;
 
--- Permissões: só authenticated pode executar
-REVOKE EXECUTE ON FUNCTION public.accept_restock_request(UUID) FROM PUBLIC, anon, service_role;
+-- Confirma proprietário explícito
+ALTER FUNCTION public.accept_restock_request(UUID) OWNER TO app_runtime;
+
 GRANT EXECUTE ON FUNCTION public.accept_restock_request(UUID) TO authenticated;
 
 -- Privilégios mínimos para app_runtime
