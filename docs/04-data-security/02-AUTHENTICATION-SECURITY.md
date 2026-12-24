@@ -256,20 +256,20 @@ BEGIN
   FROM profiles p
   WHERE p.id = v_user_id;
 
-  -- Se não encontrou profile, retorna claims sem modificação
+  -- ERRO: profile não encontrado — não emitir JWT
   IF v_profile_id IS NULL THEN
-    RETURN v_claims;
+    RAISE EXCEPTION 'Profile não encontrado para user_id: %', v_user_id
+      USING ERRCODE = 'P0001';
   END IF;
 
-  -- Busca fábrica (mesma regra do login: default → primeira)
-  SELECT factory_id INTO v_factory_id
-  FROM factory_memberships
-  WHERE profile_id = v_profile_id
-  ORDER BY is_default DESC, joined_at ASC
-  LIMIT 1;
+  -- Busca fábrica ativa (mesma regra do login)
+  v_factory_id := get_active_factory(v_profile_id);
 
-  -- Se não tem fábrica, não adiciona claims de fábrica
-  -- (login vai falhar antes de chegar aqui, mas defensivo)
+  -- ERRO: sem fábrica — não emitir JWT
+  IF v_factory_id IS NULL THEN
+    RAISE EXCEPTION 'Usuário sem fábrica associada: %', v_profile_id
+      USING ERRCODE = 'P0001';
+  END IF;
 
   -- Adiciona claims em app_metadata
   v_claims := jsonb_set(
@@ -282,11 +282,12 @@ BEGIN
     )
   );
 
-  RETURN v_claims;
+  -- Retorna o EVENTO completo com claims modificados
+  event := jsonb_set(event, '{claims}', v_claims);
+  RETURN event;
 END;
 $$;
 
--- Permissão: só o Supabase Auth pode executar
 GRANT EXECUTE ON FUNCTION custom_access_token_hook(JSONB) TO supabase_auth_admin;
 REVOKE EXECUTE ON FUNCTION custom_access_token_hook(JSONB) FROM authenticated, anon, public;
 ```
