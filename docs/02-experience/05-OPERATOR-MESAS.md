@@ -1,7 +1,7 @@
 # 05-OPERATOR-MESAS.md — Interface por Mesa (Multi-Produção)
 
-> **Status:** DRAFT — aguardando aprovação do owner
-> **Última atualização:** 2026-12-21
+> **Status:** ✅ APROVADO — Opção B (mesas fixas) escolhida 2026-12-21
+> **Última atualização:** 2026-12-24
 > **Decisão do owner:** Opção B (mesas fixas) escolhida em 2026-12-21
 
 ---
@@ -12,7 +12,9 @@ Operários da MGM trabalham em **2 mesas simultaneamente** (ex: Alsina numa, Con
 
 ## Decisão: Mesas Fixas (Opção B)
 
-Cada operário seleciona suas mesas no início do turno. Cada mesa vira um "slot" fixo na tela com timer independente.
+Cada operário seleciona suas mesas no início do turno. Cada mesa vira um "slot" fixo na tela.
+
+> **Regra do owner:** NÃO mostrar temporizadores visíveis ao operador. O tempo de ciclo é calculado automaticamente pelo sistema (ver 09-DETECCAO-ANOMALIA.md e FLUXO-ANOMALIA.md). O operador só vê contadores de peças.
 
 ---
 
@@ -45,29 +47,44 @@ Cada operário seleciona suas mesas no início do turno. Cada mesa vira um "slot
 │                         │
 │  ┌─ MESA 01 ─────────┐   │
 │  │ ALSINA            │   │
-│  │ ⏱ 23:45          │   │
 │  │ Hoje: 15 boas     │   │
 │  │      2 ruins      │   │
 │  │                   │   │
-│  │ [+1 BOA]  [+1 RUIM]│  │
-│  │ [⏸ PARAR]        │   │
-│  │ [🔄 TROCAR PEÇA] │   │
+│  │ [+1 BOA]          │   │
+│  │ [+1 RUIM]         │   │
+│  │ [🔄 TROCAR PEÇA]  │   │
+│  │ [⏸ PARAR]         │   │
 │  └───────────────────┘   │
 │                         │
 │  ┌─ MESA 02 ─────────┐   │
 │  │ CONTENEDOR        │   │
-│  │ ⏱ 08:12          │   │
 │  │ Hoje: 7 boas      │   │
 │  │      0 ruins      │   │
 │  │                   │   │
-│  │ [+1 BOA]  [+1 RUIM]│  │
-│  │ [⏸ PARAR]        │   │
-│  │ [🔄 TROCAR PEÇA] │   │
+│  │ [+1 BOA]          │   │
+│  │ [+1 RUIM]         │   │
+│  │ [🔄 TROCAR PEÇA]  │   │
+│  │ [⏸ PARAR]         │   │
 │  └───────────────────┘   │
 │                         │
 │  ⏳ 2 pendentes de sync   │
 └─────────────────────────┘
 ```
+
+> **Sem temporizadores visíveis.** O sistema calcula o tempo de ciclo automaticamente em background. Se detectar parada inusual, alerta o OWNER + Chefe de Fábrica (não o operador).
+
+---
+
+## Classificação de qualidade (4 estados)
+
+| Classificação | Quando usar | Foto | Descrição | Motivo |
+|---|---|---|---|---|
+| **BOA** | Peça sem defeito | ❌ Não | ❌ Não | ❌ Não |
+| **RETRABALHO** | Peça com defeito reparável pelo soldador | ⚠️ Opcional | ⚠️ Opcional | ✅ Sim |
+| **RUIM** | Peça com defeito irreparável | ✅ Sim | ✅ Sim | ✅ Sim |
+| **EM DÚVIDA** | Operário não tem certeza | ✅ Sim | ✅ Sim | ⚠️ Opcional |
+
+> **Regra do owner:** Foto e descrição são obrigatórias SÓ pra RUIM. RETRABALHO e EM DÚVIDA têm regras próprias. Não generalizar.
 
 ---
 
@@ -81,37 +98,6 @@ Cada operário seleciona suas mesas no início do turno. Cada mesa vira um "slot
 3. **Sem foto, sem texto** — só contagem
 4. Badge atualiza: "Hoje: 16 boas"
 
-**Implementação:**
-
-```ts
-async function registerGoodPiece(tableId: string) {
-  const syncId = crypto.randomUUID()
-
-  await db.productions.add({
-    syncId,
-    tableId,
-    type: 'good',
-    timestamp: new Date().toISOString(),
-    synced: false
-  })
-
-  await db.syncQueue.add({
-    syncId,
-    type: 'good_piece',
-    payload: { tableId },
-    retryCount: 0,
-    createdAt: Date.now()
-  })
-
-  // Feedback visual
-  showToast('+1 peça boa ✅')
-  playSound('success')
-  hapticFeedback()
-
-  await syncEngine.processQueue()
-}
-```
-
 ---
 
 ## Registro de peça RUIM
@@ -119,9 +105,9 @@ async function registerGoodPiece(tableId: string) {
 **Ação:** tocar no botão vermelho `[+1 RUIM]`
 
 **Comportamento:**
-1. Abre modal de feedback (obrigatório)
+1. Abre modal de feedback
 2. **Foto obrigatória** (da peça defeituosa)
-3. **Texto obrigatório** (descrição do problema)
+3. **Descrição obrigatória** (texto do problema)
 4. **Motivo obrigatório** (selecionado de lista inteligente)
 5. Só confirma depois dos 3 preenchidos
 
@@ -153,53 +139,43 @@ async function registerGoodPiece(tableId: string) {
 
 ---
 
+## Registro de RETRABALHO
+
+**Ação:** selecionar "Retrabalho" no modal de qualidade
+
+**Comportamento:**
+1. Foto opcional (se o defeito for visível)
+2. Descrição opcional
+3. **Motivo obrigatório** (pra rastreabilidade)
+4. Peça vai pra fila do soldador
+
+> **Regra:** Retrabalho NÃO incrementa o contador de produção (a peça já foi contada quando fabricada). Só registra a ocorrência de qualidade.
+
+---
+
+## Registro de EM DÚVIDA
+
+**Ação:** selecionar "Em dúvida" no modal de qualidade
+
+**Comportamento:**
+1. **Foto obrigatória** (pra análise do soldador)
+2. **Descrição obrigatória** (explicar a dúvida)
+3. Motivo opcional
+4. Peça vai pra fila de análise do soldador
+
+---
+
 ## Memória Inteligente de Problemas
 
 O sistema **aprende** quais peças mais dão determinado problema e sugere atalhos.
 
 ### Como funciona
 
-```sql
--- View: problemas mais comuns por tipo de peça
-CREATE VIEW v_common_problems AS
-SELECT 
-  p.piece_type,           -- 'ALSINA', 'CONTENEDOR'...
-  pr.reason_code,
-  dr.label,
-  COUNT(*) as occurrences,
-  ROW_NUMBER() OVER (PARTITION BY p.piece_type ORDER BY COUNT(*) DESC) as rank
-FROM production_defects pd
-JOIN productions p ON p.id = pd.production_id
-JOIN problem_reasons pr ON pr.id = pd.reason_id
-JOIN downtime_reasons dr ON dr.id = pr.reason_id
-GROUP BY p.piece_type, pr.reason_code, dr.label;
-
--- Resultado exemplo:
--- piece_type | reason_code | label          | occurrences | rank
--- ALSINA     | SOLD_FRIA   | Solda fria     | 45          | 1
--- ALSINA     | POROSIDAD   | Porosidad      | 32          | 2
--- CONTENEDOR | DEFORMACION | Deformación    | 28          | 1
-```
+Baseado nas ocorrências registradas, o sistema calcula os motivos mais frequentes por tipo de peça e apresenta como atalhos no topo do modal.
 
 ### Atalhos inteligentes
 
-Quando operário abre modal de peça ruim:
-
-```ts
-async function getSmartShortcuts(pieceType: string) {
-  // Busca top 3 problemas dessa peça (últimos 30 dias)
-  const { data } = await supabase
-    .from('v_common_problems')
-    .select('reason_code, label, occurrences')
-    .eq('piece_type', pieceType)
-    .lte('rank', 3)
-    .order('occurrences', { ascending: false })
-
-  return data  // [{reason_code: 'SOLD_FRIA', label: 'Solda fria', occurrences: 45}, ...]
-}
-```
-
-**UI:** os 2-3 motivos mais comuns aparecem como botões grandes no topo. O resto fica atrás do campo de busca.
+Quando operário abre modal de peça ruim, os 2-3 motivos mais comuns aparecem como botões grandes. O resto fica atrás do campo de busca.
 
 ---
 
@@ -228,153 +204,39 @@ Cada motivo tem uma **foto de exemplo** cadastrada no Admin. Isso ajuda o operá
 
 ---
 
-## Notificação em tempo real pro Admin/Supervisor
+## Notificação em tempo real pro Supervisor
 
-Quando operário registra peça ruim:
-
-```ts
-// Edge Function: register-defect
-async function registerDefect(defect: DefectInput) {
-  // 1. Grava defeito
-  const { data } = await supabase
-    .from('production_defects')
-    .insert(defect)
-    .select()
-    .single()
-
-  // 2. Dispara Realtime (Admin escuta esse canal)
-  await supabase.channel('defects').send({
-    type: 'broadcast',
-    event: 'new_defect',
-    payload: {
-      defectId: data.id,
-      tableId: defect.tableId,
-      pieceType: defect.pieceType,
-      reason: defect.reason,
-      photoUrl: data.photo_url,
-      operatorId: defect.operatorId,
-      timestamp: new Date().toISOString()
-    }
-  })
-
-  // 3. (Fase 2) Push notification pro Supervisor
-  // await sendPushNotification(supervisorId, 'Nova peça ruim registrada')
-
-  return data
-}
-```
-
-### No Admin: painel de defeitos em tempo real
-
-```
-┌─────────────────────────────────────────┐
-│  ⚠️ DEFEITOS HOJE (tempo real)          │
-├─────────────────────────────────────────┤
-│                                         │
-│  🟡 14:32 · MESA 01 · ALSINA            │
-│     Solda fria — Operário 0801          │
-│     [Ver foto] [Analisar]               │
-│                                         │
-│  🟡 14:15 · MESA 02 · CONTENEDOR       │
-│     Porosidad — Operário 0802          │
-│     [Ver foto] [Analisar]               │
-│                                         │
-│  (atualiza automaticamente)             │
-└─────────────────────────────────────────┘
-```
+Quando operário registra peça ruim, o Supervisor recebe notificação em tempo real com foto, mesa, peça, motivo e operador.
 
 ---
 
-## Novos papéis (FASE 2 — documentar, não implementar)
+## Papéis (v1 implementado, fase 2 planejada)
 
-> **Nota do owner (2026-12-21):** "Quero criar outros níveis de permissão... login para soldador (manual, sem máquinas), chefe de fábrica e supervisor. Cada um vê coisas diferentes. O do soldador é futuramente — por enquanto nem adicionei isso nos documentos. Apenas supervisor e chefe de fábrica."
-
-### Papéis planejados
-
-| Papel | Descrição | Permissões (fase 2) |
+| Papel | Status | Descrição |
 |---|---|---|
-| **SOLDADOR** | Solda manual, sem máquina FANUC | Futuro — registrar produção manual sem vínculo de mesa/célula |
-| **CHEFE_FABRICA** | Líder de equipe, nível médio | Ver produção da equipe, aprovar/rejeitar defeitos, não vê OEE global |
-| **SUPERVISOR** | Gerente de turno, nível alto | Ver tudo do turno, analisar defeitos em tempo real, relatórios |
+| **OWNER** | ✅ v1 | Dono da fábrica, autoridade administrativa |
+| **CHEFE_FABRICA** | ✅ v1 | Comanda a operação de solda |
+| **SUPERVISOR** | ✅ v1 | Subordinado ao chefe, gerencia turnos |
+| **SOLDADOR** | ✅ v1 | Solda manual, análise de dúvidas |
+| **OPERARIO** | ✅ v1 | Trabalhador da máquina |
+| **MANTIMENTO** | ✅ v1 | Resolve problemas técnicos |
+| **PARCEIRO** | ✅ v1 | Relação entre operários da mesma mesa |
 
-### Hierarquia de permissões (fase 2)
-
-```
-OWNER (dono)
-  └── SUPERVISOR (gerente de turno)
-        └── CHEFE_FABRICA (líder de equipe)
-              └── OPERARIO (trabalhador)
-              └── SOLDADOR (solda manual — futuro)
-```
-
-**Status:** ⏳ Fase 2 — não implementar na v1. Documentado aqui pra referência futura.
+> Ver `03-USER-ROLES-PERMISSIONS.md` para a matriz completa de permissões.
 
 ---
 
-## Schema adicional necessário
+## Schema (referência — ver 01-DATABASE-SCHEMA.md)
 
-### Tabela: production_defects
+> **Nota:** As tabelas abaixo são referenciadas no schema central. Este documento descreve o comportamento da UI, não o schema detalhado.
 
-```sql
-CREATE TABLE production_defects (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  sync_id UUID UNIQUE NOT NULL,
-  production_id UUID REFERENCES productions(id),
-  table_id UUID REFERENCES tables(id),
-  operator_id UUID REFERENCES operators(id),
-  factory_id UUID REFERENCES factories(id),
-
-  -- Peça
-  piece_type TEXT NOT NULL,           -- 'ALSINA', 'CONTENEDOR'...
-
-  -- Defeito
-  reason_code TEXT NOT NULL,          -- 'SOLD_FRIA', 'POROSIDAD'...
-  description TEXT NOT NULL,          -- texto obrigatório do operário
-  photo_path TEXT NOT NULL,           -- foto obrigatória
-
-  -- Análise (Admin/Supervisor)
-  analyzed_by UUID REFERENCES profiles(id),
-  analyzed_at TIMESTAMPTZ,
-  analysis_notes TEXT,
-  is_valid_defect BOOLEAN,            -- true = defeito real, false = falso positivo
-
-  created_at TIMESTAMPTZ DEFAULT now()
-);
-
--- Índices
-CREATE INDEX idx_defects_factory_date ON production_defects(factory_id, created_at DESC);
-CREATE INDEX idx_defects_unanalyzed ON production_defects(factory_id) WHERE analyzed_at IS NULL;
-```
-
-### Tabela: tables (mesas)
-
-```sql
-CREATE TABLE tables (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  factory_id UUID REFERENCES factories(id),
-  name TEXT NOT NULL,                 -- 'MESA 01', 'MESA 02'
-  code TEXT NOT NULL UNIQUE,          -- 'MESA-01'
-  cell_id UUID REFERENCES cells(id),  -- opcional: mesa vinculada a célula
-  is_active BOOLEAN DEFAULT true
-);
-```
-
-### Tabela: problem_reasons (motivos com foto)
-
-```sql
-CREATE TABLE problem_reasons (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  factory_id UUID REFERENCES factories(id),
-  code TEXT NOT NULL,                 -- 'SOLD_FRIA', 'POROSIDAD'
-  label TEXT NOT NULL,                -- 'Solda fria', 'Porosidad'
-  description TEXT,                   -- explicação técnica
-  example_photo_path TEXT,            -- foto de exemplo do defeito
-  is_active BOOLEAN DEFAULT true,
-  sort_order INT DEFAULT 0,
-
-  UNIQUE(factory_id, code)
-);
-```
+| Tabela | Descrição |
+|---|---|
+| `cells` | Mesas de trabalho |
+| `piece_productions` | Registro de produção (fonte de verdade) |
+| `piece_counters` | Cache dos contadores |
+| `production_defects` | Registro de defeitos com foto |
+| `problem_reasons` | Motivos de defeito com foto de exemplo |
 
 ---
 
@@ -382,13 +244,13 @@ CREATE TABLE problem_reasons (
 
 | Doc | O que mudar |
 |---|---|
-| `01-PRODUCT-REQUIREMENTS.md` | Adicionar FR-OP-011 (multi-mesa), FR-OP-012 (peça boa/ruim), FR-OP-013 (memória inteligente) |
+| `01-PRODUCT-REQUIREMENTS.md` | Adicionar FR-OP-011 (multi-mesa), FR-OP-012 (peça boa/ruim/retrabalho/em dúvida), FR-OP-013 (memória inteligente) |
 | `02-OPERATOR-PWA.md` | Substituir tela T3/T5 por interface de mesas |
-| `04-BACKEND-ARCHITECTURE.md` | Adicionar tabelas `tables`, `production_defects`, `problem_reasons` |
+| `04-BACKEND-ARCHITECTURE.md` | Referenciar tabelas do schema central |
 | `05-API-CONTRACTS.md` | Adicionar POST /register-defect, GET /smart-shortcuts |
-| `03-USER-ROLES-PERMISSIONS.md` | Adicionar SOLDADOR, CHEFE_FABRICA, SUPERVISOR (fase 2) |
+| `03-USER-ROLES-PERMISSIONS.md` | Matriz completa (já atualizada) |
 | `04-USER-FLOWS.md` | Adicionar fluxo de seleção de mesas e registro de defeito |
 
 ---
 
-*Próximo passo: owner aprova este design → atualizar docs dependentes.*
+*Documento vivo. Mudanças via PR + aprovação do owner.*
