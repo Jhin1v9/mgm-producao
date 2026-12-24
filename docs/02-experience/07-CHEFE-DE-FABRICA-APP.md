@@ -629,8 +629,8 @@ ALSINA: prazo em 2 dias, faltam 1.200 peças
 CREATE TABLE requests (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   factory_id UUID REFERENCES factories(id),
-  created_by UUID REFERENCES operators(id),  -- chefe de fábrica
-  assigned_to UUID REFERENCES operators(id),  -- funcionário (NULL = qualquer)
+  created_by UUID REFERENCES profiles(id),  -- chefe de fábrica
+  assigned_to UUID REFERENCES profiles(id),  -- funcionário (NULL = qualquer)
   description TEXT NOT NULL,
   priority TEXT CHECK (priority IN ('urgente', 'normal', 'baixa')),
   status TEXT CHECK (status IN ('pendente', 'aceito', 'fazendo', 'feito', 'cancelado')),
@@ -672,7 +672,7 @@ CREATE TABLE checklists (
   factory_id UUID REFERENCES factories(id),
   name TEXT NOT NULL,  -- 'Fim de turno', 'Início de turno'
   items JSONB NOT NULL,  -- ["Mesas limpas", "Utillajes no lugar", ...]
-  created_by UUID REFERENCES operators(id),
+  created_by UUID REFERENCES profiles(id),
   is_active BOOLEAN DEFAULT true
 );
 
@@ -681,7 +681,7 @@ CREATE TABLE shift_signatures (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   factory_id UUID REFERENCES factories(id),
   shift_id UUID REFERENCES shifts(id),
-  signed_by UUID REFERENCES operators(id),  -- chefe de fábrica
+  signed_by UUID REFERENCES profiles(id),  -- chefe de fábrica
   summary JSONB NOT NULL,  -- produção, defeitos, paradas
   notes TEXT,
   signature_data TEXT,  -- hash ou dados da assinatura
@@ -695,7 +695,7 @@ CREATE TABLE suggestions (
   type TEXT NOT NULL,  -- 'troca_mesa', 'prioridade', 'realocacao'
   payload JSONB NOT NULL,  -- dados da sugestão
   status TEXT CHECK (status IN ('pendente', 'aplicada', 'ignorada')),
-  applied_by UUID REFERENCES operators(id),
+  applied_by UUID REFERENCES profiles(id),
   created_at TIMESTAMPTZ DEFAULT now()
 );
 
@@ -703,7 +703,7 @@ CREATE TABLE suggestions (
 CREATE TABLE decision_log (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   factory_id UUID REFERENCES factories(id),
-  operator_id UUID REFERENCES operators(id),  -- quem decidiu
+  operator_id UUID REFERENCES profiles(id),  -- quem decidiu
   action TEXT NOT NULL,  -- 'definir_prazo', 'trocar_mesa', 'ajustar_meta'...
   payload JSONB NOT NULL,  -- o que mudou
   created_at TIMESTAMPTZ DEFAULT now()
