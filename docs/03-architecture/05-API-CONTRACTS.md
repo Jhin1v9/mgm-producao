@@ -255,6 +255,23 @@ GET /problem-reasons?factoryId=uuid&search=solda
 
 ## POST /create-piece
 
+**Autorização (decisão owner 2026-12-24):**
+| Papel | Pode criar? |
+|---|---|
+| OPERARIO | ✅ Sim |
+| SOLDADOR | ✅ Sim |
+| CHEFE_FABRICA | ✅ Sim |
+| OWNER | ✅ Sim |
+| SUPERVISOR | ❌ Não (sem decisão expressa) |
+| MANTIMENTO | ❌ Não |
+
+**Regras:**
+- Criação imediata, sem aprovação prévia
+- `created_by` = auth.uid(), `created_at` = now()
+- Isolamento por factory_id
+- Validação no backend (RLS policy), não só na UI
+- NÃO concede permissões de edição/exclusão/admin automaticamente
+
 **Request:**
 ```json
 {
