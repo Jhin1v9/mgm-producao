@@ -275,6 +275,7 @@
 | AST-13 | Papéis fora da allowlist não registram | SUPERVISOR ou PARCEIRO | ❌ "Papel não autorizado" | P0 |
 | AST-14 | Duplicado exato exige confirmação | Descrição idêntica na mesma máquina | Aviso mostrado; sem bloqueio por UNIQUE; entrada distinta permitida após confirmação | P1 |
 | AST-15 | Eventos em tempo real sem refresh | OWNER/CHEFE_FABRICA com painel aberto | Evento da RPC aparece imediatamente via Supabase Realtime, respeitando RLS | P0 |
+| AST-16 | Reutilização com identificador nulo | `p_robot_id`/`p_table_id` NULL, mas o registro existente tem valor diferente | ❌ Rejeitado — comparação estrita `IS DISTINCT FROM` (NULL só corresponde a NULL, sem omissão) | P0 |
 
 ---
 
@@ -341,9 +342,9 @@ npm run test:e2e         # Testes end-to-end (Playwright)
 | 13 — Aplicativos | 5 | 0 | 0 | ⏳ Não executado |
 | 14 — Auditoria | 4 | 0 | 0 | ⏳ Não executado |
 | 15 — Geolocalização | 5 | 0 | 0 | ⏳ Não executado |
-| 16 — Assistência Técnica | 15 | 0 | 0 | ⏳ Não executado |
+| 16 — Assistência Técnica | 16 | 0 | 0 | ⏳ Não executado |
 
-**Total: 124 testes**
+**Total: 125 testes**
 
 ---
 
