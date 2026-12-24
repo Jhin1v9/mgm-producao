@@ -1,8 +1,18 @@
 # 07-IMPLEMENTATION-PLAN.md — Plano de Implementação
 
-> **Status:** CONFIRMADO
-> **Última atualização:** 2026-12-21
+> **Status:** ⚠️ HISTÓRICO — SUBSTITUÍDO, não executar
+> **Última atualização:** 2026-12-25
 > **Versão:** 1.0.0
+>
+> **Documento substituído (decisão owner 2026-12-25).** O plano oficial de execução
+> é `AGENT-EXECUTION-PLAN.md` (8 fases, separação de autoridade
+> Swarm/Architect/OWNER). Não seguir as fases deste documento — divergências:
+> fases 0–5 antigas, papéis antigos (Product Analyst, Coordenador, Backend Dev,
+> QA Engineer), Fase 0 começando por documentação/monorepo.
+>
+> Conteúdo preservado como referência histórica — não apagar. Decisões e critérios
+> aqui descritos têm valor histórico, mas o contrato de execução vigente é o
+> AGENT-EXECUTION-PLAN.md.
 
 ---
 
