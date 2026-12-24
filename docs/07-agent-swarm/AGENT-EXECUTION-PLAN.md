@@ -1,7 +1,7 @@
 # AGENT-EXECUTION-PLAN.md — Manual de Execução do Agent Swarm
 
 > **Status:** ✅ APROVADO — contrato de execução
-> **Última atualização:** 2026-12-23
+> **Última atualização:** 2026-12-25
 > **Regra de ouro:** o owner define o produto. A documentação define o contrato. O Swarm constrói. Os testes comprovam.
 
 ---
@@ -12,7 +12,7 @@
 |---|---|---|
 | **Preparação** | ✅ CONCLUÍDA | Documentação funcional + contrato de qualidade + arquitetura + migração 0001 criada (não validada por execução) |
 | **Execução Swarm** | ⏳ AGUARDANDO | Implementação automatizada ponta a ponta |
-| **Validação** | ⏳ PENDENTE | 40 testes + testes E2E + aceite do owner |
+| **Validação** | ⏳ PENDENTE | 125 testes do TEST-PLAN (documentados, não executados) + E2E + aceite do owner |
 
 ---
 
@@ -20,7 +20,7 @@
 
 | Agente | Responsabilidade | Documentos obrigatórios |
 |---|---|---|
-| **Architect** | Arquitetura geral, coordenação entre agentes, resolução de conflitos | `00-PROJECT-OVERVIEW.md`, `01-TECHNICAL-ARCHITECTURE.md`, `02-MONOREPO-STRUCTURE.md` |
+| **Architect** | Arquitetura geral, coordenação entre agentes, resolução de conflitos, **aprovação técnica de PRs** — **sem autoridade de merge em `main`** | `00-PROJECT-OVERVIEW.md`, `01-TECHNICAL-ARCHITECTURE.md`, `02-MONOREPO-STRUCTURE.md` |
 | **Database** | PostgreSQL, Supabase, RLS, migrações, triggers, views | `01-DATABASE-SCHEMA.md`, `12-FLUXO-ETAPAS.md` |
 | **Security** | Auth, permissões, auditoria, proteção de credenciais | `03-USER-ROLES-PERMISSIONS.md`, `01-DATABASE-SCHEMA.md` (RLS) |
 | **Operator** | PWA dos operadores (mobile, offline-first) | `02-OPERATOR-PWA.md`, `05-OPERATOR-MESAS.md`, `01-DESIGN-SYSTEM.md` |
@@ -38,7 +38,7 @@ FASE 1: Fundação (Database + Security)
    ├── Migrações 0001-0009
    ├── Roles, RLS, funções, triggers
    ├── Seed data
-   └── pgTAP (40 testes do TEST-PLAN)
+   └── pgTAP (testes de banco do TEST-PLAN)
 
 FASE 2: Packages (Architect)
    ├── packages/core (tipos, constants, utils)
@@ -79,7 +79,7 @@ FASE 7: Integração (Integration + QA)
 > Não faz parte do MVP. Ver `05-FANUC-INTEGRATION.md` para especificação.
 
 FASE 8: Validação final (QA + Architect)
-   ├── 40 testes pgTAP passando
+   ├── 125 testes do TEST-PLAN passando
    ├── Testes E2E passando
    ├── Cobertura ≥ 80%
    └── Aceite do owner
@@ -111,20 +111,28 @@ FASE 8: Validação final (QA + Architect)
 
 ## 5. Regras de trabalho do Swarm
 
-### Autonomia vs Aprovação
+### Autonomia vs Aprovação — separação de autoridade
 
-| Ação | Autonomia do Swarm | Aprovação humana |
-|---|---|---|
-| Desenvolver código | ✅ Total | — |
-| Criar branches | ✅ Total | — |
-| Rodar testes locais | ✅ Total | — |
-| Commitar em branch | ✅ Total | — |
-| Abrir PR | ✅ Total | — |
-| Merge em `main` | — | ✅ Architect |
-| Deploy staging | — | ✅ Architect |
-| Deploy produção | — | ✅ Owner |
-| Alterar regra industrial | — | ✅ Owner |
-| Alterar credencial | — | ✅ Owner |
+| Responsabilidade | Autoridade |
+|---|---|
+| Desenvolvimento | ✅ Swarm (total) |
+| Revisão técnica de código | ✅ Swarm (entre agentes) |
+| Abrir PR | ✅ Swarm |
+| **Aprovação técnica de PRs** | ✅ **Architect** |
+| **Merge em `main`** | ✅ **OWNER** — após aprovação técnica do Architect |
+| **Deploy (staging e produção)** | ✅ **OWNER** |
+| **Alterar regra industrial** | ✅ **OWNER** |
+| Alterar credencial | ✅ Owner |
+
+> **Regras duras:**
+> - O **Architect não pode fazer merge em `main` por conta própria** — aprova o PR
+>   tecnicamente e o merge só acontece com autorização do OWNER.
+> - O **Swarm não faz deploy autónomo** — em nenhum ambiente.
+> - **Nenhum agente altera decisões industriais aprovadas** sem autorização
+>   explícita do OWNER.
+> - **Teste documentado não é teste executado** — evidência de execução é
+>   obrigatória antes de declarar qualquer fase concluída.
+> - Cada fase respeita a **sequência e os critérios de saída** do plano.
 
 ### Git
 
@@ -133,7 +141,7 @@ FASE 8: Validação final (QA + Architect)
 | Branches | `feat/<modulo>-<descricao>` (ex: `feat/database-migrations`) |
 | Commits | Conventional commits (`feat:`, `fix:`, `docs:`, `test:`) |
 | PRs | Obrigatório pra merge em `main` |
-| Reviews | Architect revisa todo PR antes de merge |
+| Reviews | Architect aprova tecnicamente todo PR; **merge executado só pelo OWNER** |
 | Proteção | `main` bloqueada pra push direto |
 
 ### Isolamento
@@ -188,13 +196,15 @@ FASE 8: Validação final (QA + Architect)
 | # | Proibição | Consequência |
 |---|---|---|
 | 1 | Declarar tarefa concluída sem evidência (teste, screenshot, log) | Rejeição do PR |
-| 2 | Alterar regra industrial inviolável | Rejeição do PR + rollback |
+| 2 | Alterar regra industrial inviolável **sem autorização do OWNER** | Rejeição do PR + rollback |
 | 3 | Commitar credencial, token, ou senha | Rejeição imediata + rotate |
 | 4 | Usar produção pra teste | Bloqueio + revisão de segurança |
 | 5 | Criar tabela sem RLS | Rejeição do PR |
 | 6 | Função SECURITY DEFINER sem justificativa | Rejeição do PR |
 | 7 | Bypassar o TEST-PLAN | Não mergeia |
 | 8 | Usar emoji na UI | Rejeição do PR |
+| 9 | Apresentar teste **documentado** como teste **executado** | Rejeição do PR |
+| 10 | Merge em `main` ou deploy sem autorização do OWNER | Bloqueio + revisão de processo |
 
 ---
 
