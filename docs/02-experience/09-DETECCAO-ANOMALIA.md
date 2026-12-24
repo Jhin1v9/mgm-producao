@@ -65,17 +65,24 @@ Contador geral:       05:18  (referência atual)
 Comparação:           Dentro do esperado ✅
 ```
 
-### Referência adaptativa
+### Referência oficial — máximo histórico válido
 
-O contador geral usa **mediana móvel** dos últimos 10 tempos válidos:
+O sistema usa o **maior tempo de ciclo válido já registrado** como referência para detecção:
 
 ```
-R_n = Mediana(T_{n-9}, ..., T_n)
+T_máximo_válido = max(T_1, T_2, ..., T_n)  -- apenas ciclos válidos e aprovados
 ```
 
-**Referências separadas por:** robô + peça + programa/versão + configuração do processo.
+**Chave contextual (uniformizada com FLUXO-ANOMALIA.md):**
+- Fábrica
+- Robô  
+- Peça
+- Versão do programa
+- Configuração do processo
 
 **Regra de ouro:** a referência só é atualizada por peça concluída em condições normais. Não atualiza por avaria, paragem intencional, falta de material, intervenção de manutenção ou ciclo incompleto.
+
+> **Nota:** Mediana móvel e percentis são **métricas estatísticas independentes** para análise. Elas **NUNCA** determinam o limite de anomalia. O limite usa **exclusivamente** o máximo histórico válido.
 
 ---
 
@@ -83,7 +90,7 @@ R_n = Mediana(T_{n-9}, ..., T_n)
 
 ### 1. Aprendizado do tempo padrão
 
-Após as **primeiras 10 peças** de cada combinação (peça + mesa + operário), o sistema estabelece a faixa normal:
+Após as **primeiras 10 peças** de cada combinação (fábrica + robô + peça + versão do programa + configuração do processo), o sistema estabelece a referência:
 
 ```typescript
 // Após 10 ciclos registrados
