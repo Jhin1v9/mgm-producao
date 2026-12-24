@@ -172,7 +172,7 @@ CREATE INDEX idx_maintenance_table ON maintenance_requests(table_id, requested_a
 ```sql
 CREATE TABLE profiles (
   id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
-  role TEXT NOT NULL CHECK (role IN ('OWNER','CHEFE_FABRICA','SUPERVISOR','SOLDADOR','OPERARIO','PARCEIRO','MANTIMENTO')),
+  role TEXT NOT NULL CHECK (role IN ('OWNER','CHEFE_FABRICA','SUPERVISOR','SOLDADOR','OPERARIO','MANTIMENTO')),  -- 6 papeis oficiais; PARCEIRO e relacao operacional, nao papel (14-PARCEIROS.md)
   full_name TEXT NOT NULL,
   phone TEXT,
   factory_id UUID NOT NULL REFERENCES factories(id),
@@ -270,15 +270,13 @@ CREATE TABLE shifts (
   end_time TIME NOT NULL,
   -- Turnos que cruzam meia-noite: end_time < start_time
   crosses_midnight BOOLEAN GENERATED ALWAYS AS (end_time < start_time) STORED,
-  is_partner_shift BOOLEAN NOT NULL DEFAULT false,  -- virtual p/ modo parceiro
   is_active BOOLEAN NOT NULL DEFAULT true,
 
   UNIQUE(factory_id, name)
 );
 
--- Turno virtual para modo parceiro (criado por factory)
-INSERT INTO shifts (factory_id, name, start_time, end_time, is_partner_shift)
-SELECT id, 'PARCEIRO', '00:00', '23:59', true FROM factories;
+-- Parceria NAO e turno (decisao 2026-12-25, ver 14-PARCEIROS.md):
+-- sem turno virtual PARCEIRO e sem is_partner_shift
 ```
 
 ## 7. operator_shifts
