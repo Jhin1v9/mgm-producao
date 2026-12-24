@@ -114,8 +114,9 @@ Semana 10:   Deploy staging + validação final
 
 > **FANUC integration:** fase futura — requer validação de hardware real. Os requisitos e
 > limitações conhecidos estão preservados em `docs/05-operations/05-FANUC-INTEGRATION.md`
-> (marcado como FUTURO). O MVP **não** cria dependência de hardware FANUC: a captura de
-> produção no v1 é manual ou semiautomática, com a automação FANUC integrada numa fase
+> (marcado como FUTURO). O MVP **não** cria dependência de hardware FANUC: a produção
+> no v1 é registada manualmente pelo operador na aplicação, e o sistema atualiza os
+> contadores a partir desses registos; a automação FANUC fica integrada numa fase
 > posterior, após validação em ambiente real.
 
 ---
