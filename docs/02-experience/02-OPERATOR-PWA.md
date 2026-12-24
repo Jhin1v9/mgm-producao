@@ -34,8 +34,9 @@
 
 ### Configuração da geofence
 
-- **Endereço referência:** Carrer de la Carrerada 1, Mollet del Vallès (Ferros Planes)
-- **Raio padrão:** 200 metros (ajustável por factory)
+- **Endereço:** Carrer de la Carrerada, Mollet del Vallès (Ferros Planes / Planes Group)
+- **Centro:** 41.5435000, 2.2215000
+- **Raio:** 150 metros (área vermelha do mapa)
 - **Precisão mínima:** 50 metros (se pior, rejeita)
 - **Tabela:** `factory_geofences` (center_lat, center_lng, radius_meters)
 
