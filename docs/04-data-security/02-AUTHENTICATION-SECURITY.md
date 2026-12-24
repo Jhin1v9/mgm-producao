@@ -418,3 +418,49 @@ $$;
 ---
 
 *Próximo documento: `03-MULTI-FACTORY-STRATEGY.md`*
+
+
+---
+
+## Vínculo auth.users ↔ profiles
+
+Cada `profile` tem um `auth.users` correspondente criado na migração. O vínculo é 1:1 pelo UUID.
+
+```sql
+-- Migração: cria auth.users para cada profile
+-- (executado via script de seed, não manualmente)
+INSERT INTO auth.users (id, email, encrypted_password, email_confirmed_at)
+SELECT 
+  p.id,                                    -- mesmo UUID
+  p.matricula || '@tasukete.internal',    -- email interno
+  crypt('TEMP_PASSWORD', gen_salt('bf')), -- senha temporária (nunca usada)
+  now()
+FROM profiles p
+ON CONFLICT (id) DO NOTHING;
+```
+
+> **Nota:** A senha real é o PIN, validado via `verify_pin()`. A senha do `auth.users` é um placeholder — nunca usada para login direto.
+
+### Garantia de identidade
+
+| Validação | Como |
+|---|---|
+| Usuário Auth = Profile | Mesmo UUID em ambas as tabelas |
+| Claims pertencem à identidade correta | Custom Access Token Hook busca por `user.id` |
+| Nenhuma sessão para usuário diferente | Hook só retorna dados do `profile` com `id = user.id` |
+| PIN não pode ser usado em outro perfil | `verify_pin` valida `profile_id` específico |
+
+---
+
+## Testes que devem validar o fluxo
+
+| ID | Teste | Como validar |
+|---|---|---|
+| AUTH-01 | Login com PIN válido retorna sessão | `verifyOtp` retorna `access_token` |
+| AUTH-02 | Login com PIN inválido incrementa tentativas | `failed_attempts` aumenta |
+| AUTH-03 | 5 tentativas falhas bloqueiam por 15min | `locked_until` no futuro |
+| AUTH-04 | Sessão renova automaticamente | Client renova sem intervenção |
+| AUTH-05 | Logout invalida sessão | `signOut` remove do servidor |
+| AUTH-06 | Claims no JWT correspondem ao profile | `auth.jwt() -> 'app_metadata' ->> 'profile_id'` = UUID do profile |
+| AUTH-07 | PIN de um profile não funciona em outro | `verify_pin` retorna false |
+| AUTH-08 | Usuário sem fábrica não loga | Retorna 403 |
