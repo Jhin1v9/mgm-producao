@@ -79,7 +79,7 @@ FASE 7: Integração (Integration + QA)
 > Não faz parte do MVP. Ver `05-FANUC-INTEGRATION.md` para especificação.
 
 FASE 8: Validação final (QA + Architect)
-   ├── 125 testes do TEST-PLAN passando
+   ├── 125 casos do TEST-PLAN executados e aprovados, com evidência correspondente à ferramenta e ao tipo de teste definido para cada caso
    ├── Testes E2E passando
    ├── Cobertura ≥ 80%
    └── Aceite do owner
