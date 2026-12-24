@@ -365,7 +365,7 @@ A mesma regra de seleção de fábrica é usada no **login** e no **Custom Acces
 |---|---|---|
 | 1 | Usuário tem exatamente 1 membership | Usa essa fábrica |
 | 2 | Usuário tem membership `is_default = true` | Usa a default |
-| 3 | Usuário tem várias, nenhuma default | Usa a mais antiga (`joined_at ASC`) |
+| 3 | Usuário tem várias, nenhuma default | Usa a mais antiga (`joined_at ASC, factory_id ASC` — desempate determinístico) |
 | 4 | Usuário não tem membership | ❌ Bloqueia login/sessão |
 
 ### Implementação (função reutilizável)
@@ -402,17 +402,22 @@ BEGIN
     RETURN v_factory_id;
   END IF;
 
-  -- Várias: default primeiro, depois mais antiga
+  -- Várias: default primeiro, depois mais antiga, desempate por factory_id
   SELECT factory_id INTO v_factory_id
   FROM factory_memberships
   WHERE profile_id = p_profile_id
-  ORDER BY is_default DESC, joined_at ASC
+  ORDER BY is_default DESC, joined_at ASC, factory_id ASC
   LIMIT 1;
 
   RETURN v_factory_id;
 END;
 $$;
-```
+
+-- Permissões mínimas (B12)
+-- Só o backend (via service_role) e o Supabase Auth podem executar
+REVOKE EXECUTE ON FUNCTION get_active_factory(UUID) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION get_active_factory(UUID) TO service_role;
+GRANT EXECUTE ON FUNCTION get_active_factory(UUID) TO supabase_auth_admin;
 
 ### Uso no login (Edge Function)
 
